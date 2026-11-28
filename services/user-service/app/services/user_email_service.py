@@ -187,7 +187,9 @@ def get_user_email_service(
         user_email_confirmation_token_repository: UserEmailConfirmationTokenRepository = Depends(
             get_user_email_confirmation_token_repository
         ),
-        token_service: TokenService = Depends(get_token_service)
+        token_service: TokenService = Depends(
+            get_token_service
+        )
 ) -> UserEmailService:
     """
     Monta o serviço responsável pelos fluxos de e-mail relacionados

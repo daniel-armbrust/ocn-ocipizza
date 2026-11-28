@@ -2,6 +2,10 @@
 # services/user_authentication_service.py
 #
 
+# Todas as operações de autenticação utilizam o banco primário. Login, criação
+# e revogação de sessões exigem consistência imediata para impedir o uso de
+# credenciais, permissões ou refresh tokens desatualizados.
+
 from datetime import timedelta
 from uuid import UUID
 
@@ -49,15 +53,14 @@ class UserAuthenticationService:
     delegadas aos serviços especializados.
     """
 
-    def __init__(
-            self,
-            user_repository: UserRepository,
-            user_refresh_token_repository: UserRefreshTokenRepository,
-            user_password_service: UserPasswordService,
-            jwt_service: JwtService,
-            token_service: TokenService,
-            unit_of_work: UnitOfWork,
-            refresh_token_expiration_days: int) -> None:
+    def __init__(self,
+                 user_repository: UserRepository,
+                 user_refresh_token_repository: UserRefreshTokenRepository,
+                 user_password_service: UserPasswordService,
+                 jwt_service: JwtService,
+                 token_service: TokenService,
+                 unit_of_work: UnitOfWork,
+                 refresh_token_expiration_days: int) -> None:
         """
         Inicializa o serviço responsável pela autenticação dos usuários.
 
@@ -259,16 +262,24 @@ class UserAuthenticationService:
 
 
 def get_user_authentication_service(
-    user_repository: UserRepository = Depends(get_user_repository),
+    user_repository: UserRepository = Depends(
+        get_user_repository
+    ),
     user_refresh_token_repository: UserRefreshTokenRepository = Depends(
         get_user_refresh_token_repository
     ),
     user_password_service: UserPasswordService = Depends(
         get_user_password_service
     ),
-    jwt_service: JwtService = Depends(get_jwt_service),
-    token_service: TokenService = Depends(get_token_service),
-    unit_of_work: UnitOfWork = Depends(get_unit_of_work),
+    jwt_service: JwtService = Depends(
+        get_jwt_service
+    ),
+    token_service: TokenService = Depends(
+        get_token_service
+    ),
+    unit_of_work: UnitOfWork = Depends(
+        get_unit_of_work
+    ),
     refresh_token_expiration_days=(
         settings.refresh_token_expiration_days
     )

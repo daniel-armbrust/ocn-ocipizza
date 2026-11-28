@@ -100,10 +100,9 @@ ou publicar mensagens sem passar pelo serviço responsável.
 - O provider é selecionado por `MESSAGING_PROVIDER`.
 - RabbitMQ utiliza `QUEUE_NAME`, `RABBITMQ_HOST`, `RABBITMQ_PORT`,
   `RABBITMQ_USERNAME` e `RABBITMQ_PASSWORD`.
-- OCI Queue utiliza `OCI_QUEUE_ID`, `OCI_QUEUE_MESSAGES_ENDPOINT` e
-  `OCI_REGION`, autenticando por Instance Principal.
-- `OCI_QUEUE_MESSAGES_ENDPOINT` deve ser o `messagesEndpoint` específico da
-  fila, não o endpoint administrativo.
+- OCI Queue utiliza `OCI_QUEUE_ID` e autenticação por Instance Principal. O
+  endpoint de mensagens e a região são obtidos automaticamente a partir dos
+  metadados da fila e do signer da instância.
 - O `UserEmailService` publica solicitações; o `user-service` não envia e-mails
   diretamente.
 - Os tipos atualmente publicados são `USER_CONFIRMATION` e

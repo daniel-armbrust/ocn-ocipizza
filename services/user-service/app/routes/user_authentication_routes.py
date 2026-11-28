@@ -35,7 +35,9 @@ router = APIRouter()
 )
 def login(
     payload: UserLoginRequest,
-    service: UserAuthenticationService = Depends(get_user_authentication_service)
+    service: UserAuthenticationService = Depends(
+        get_user_authentication_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Autentica um usuário através de e-mail e senha.
@@ -93,6 +95,45 @@ def login(
 #
 # POST: /auth/logout
 #
+@router.post(
+    '/auth/logout',
+    status_code=status.HTTP_200_OK,
+    response_model=JSendSuccessResponse
+)
+def logout(
+    payload: UserLogoutRequest,
+    service: UserAuthenticationService = Depends(
+        get_user_authentication_service
+    )
+) -> JSendSuccessResponse | JSONResponse:
+    """
+    Encerra a sessão associada ao refresh token informado.
+
+    A operação é idempotente: tokens inexistentes ou já revogados também
+    resultam em sucesso e não revelam informações sobre sessões armazenadas.
+
+    Args:
+        payload: Refresh token associado à sessão que será encerrada.
+        service: Serviço responsável pela revogação da sessão.
+
+    Returns:
+        Resposta JSend indicando a conclusão do logout.
+    """
+
+    try:
+        service.logout(payload.refresh_token)
+    except UserAuthenticationError:
+        return fail_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            'USER_LOGOUT_ERROR',
+            'Error logging out user.'
+        )
+
+    return success_response(
+        {
+            'message': 'User logged out successfully.'
+        }
+    )
 
 #
 # POST: /auth/refresh

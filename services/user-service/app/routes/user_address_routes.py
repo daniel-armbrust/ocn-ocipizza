@@ -20,6 +20,11 @@ from app.exceptions.user_address_exceptions import (
 )
 
 from app.services.user_address_service import UserAddressService, get_user_address_service
+from app.services.user_address_query_service import (
+    UserAddressQueryService,
+    get_user_address_query_service
+)
+
 from app.dependencies.authentication import get_current_user_id
 
 from app.schemas.jsend_schema import JSendSuccessResponse
@@ -36,8 +41,12 @@ router = APIRouter()
     response_model=JSendSuccessResponse
 )
 def get_user_addresses(
-    current_user_id: UUID = Depends(get_current_user_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    current_user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: UserAddressQueryService = Depends(
+        get_user_address_query_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Retorna os endereços de entrega do usuário autenticado.
@@ -80,8 +89,12 @@ def get_user_addresses(
 )
 def get_user_address(
     address_id: UUID,
-    current_user_id: UUID = Depends(get_current_user_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    current_user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: UserAddressQueryService = Depends(
+        get_user_address_query_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Retorna um endereço específico do usuário autenticado.
@@ -127,8 +140,12 @@ def get_user_address(
 )
 def create_user_address(
     payload: UserAddressCreateRequest,
-    current_user_id: UUID = Depends(get_current_user_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    current_user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Cadastra um novo endereço para o usuário autenticado.
@@ -181,8 +198,12 @@ def create_user_address(
 def update_user_address(
     address_id: UUID,
     payload: UserAddressUpdateRequest,
-    current_user_id: UUID = Depends(get_current_user_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    current_user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Atualiza um endereço do usuário autenticado.
@@ -230,8 +251,12 @@ def update_user_address(
 )
 def delete_user_address(
     address_id: UUID,
-    current_user_id: UUID = Depends(get_current_user_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    current_user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Remove um endereço do usuário autenticado.
@@ -275,8 +300,12 @@ def delete_user_address(
 )
 def set_default_user_address(
     address_id: UUID,
-    current_user_id: UUID = Depends(get_current_user_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    current_user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Define um endereço como padrão para o usuário autenticado.

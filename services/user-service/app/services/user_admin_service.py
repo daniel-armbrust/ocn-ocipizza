@@ -2,18 +2,24 @@
 # services/user_admin_service.py
 #
 
+# As operações administrativas que alteram dados utilizam o banco primário.
+# Consultas que toleram consistência eventual são responsabilidade do
+# UserAdminQueryService e utilizam o banco secundário regional.
+
 from uuid import UUID, uuid4
 
 from fastapi import Depends
 
-from app.dependencies.database import get_unit_of_work, get_user_repository
+from app.dependencies.database import (
+    get_user_repository,
+    get_unit_of_work
+)
 
 from app.exceptions.user_exceptions import (
     UserAlreadyExistsError,
     UserCreationError,
     UserDeletionError,
     UserNotFoundError,
-    UserQueryError,
     UserUpdateError
 )
 
@@ -40,15 +46,15 @@ from app.services.user_password_service import (
 from app.utils.utils import normalize_email, now_utc
 
 
-class UserServiceAdmin:
+class UserAdminService:
     """Serviço responsável pelos casos de uso administrativos de usuários."""
 
     def __init__(
-        self,
-        unit_of_work: UnitOfWork,
-        user_password_service: UserPasswordService,
-        user_email_service: UserEmailService,
-        user_repository: UserRepository) -> None:
+            self,
+            unit_of_work: UnitOfWork,
+            user_password_service: UserPasswordService,
+            user_email_service: UserEmailService,
+            user_repository: UserRepository) -> None:
         """
         Inicializa o serviço administrativo de usuários.
 
@@ -245,74 +251,15 @@ class UserServiceAdmin:
             self.unit_of_work.rollback()
             raise UserDeletionError('Error deleting user.') from ex
 
-    def get_by_id(self, user_id: UUID) -> User:
-        """
-        Retorna um usuário pelo identificador.
 
-        Args:
-            user_id: Identificador UUID do usuário.
-
-        Returns:
-            Usuário encontrado.
-
-        Raises:
-            UserNotFoundError: Caso o usuário não seja encontrado.
-        """
-
-        user = self.user_repository.get_by_id(user_id)
-
-        if user is None:
-            raise UserNotFoundError('User not found.')
-
-        return user
-
-    def get_all(self,
-                email: str | None = None,
-                confirmed: bool | None = None,
-                is_admin: bool | None = None,
-                is_kitchen: bool | None = None,
-                limit: int = 50,
-                offset: int = 0) -> list[User]:
-        """
-        Retorna os usuários de acordo com os filtros administrativos.
-
-        Args:
-            email: Parte do endereço de e-mail utilizada como filtro.
-            confirmed: Filtra pelo estado de confirmação.
-            is_admin: Filtra pelo privilégio administrativo.
-            is_kitchen: Filtra usuários de acordo com o acesso às 
-                funcionalidades da cozinha.
-            limit: Quantidade máxima de usuários retornados.
-            offset: Quantidade de registros ignorados.
-
-        Returns:
-            Lista de usuários encontrados.
-
-        Raises:
-            UserQueryError: Caso ocorra uma falha durante a consulta.
-        """
-
-        try:
-            return self.user_repository.get_all(
-                email=email,
-                confirmed=confirmed,
-                is_admin=is_admin,
-                is_kitchen=is_kitchen,
-                limit=limit,
-                offset=offset
-            )
-        except Exception as ex:
-            raise UserQueryError('Error retrieving users.') from ex
-
-
-def get_user_service_admin(
+def get_user_admin_service(
     unit_of_work: UnitOfWork = Depends(get_unit_of_work),
     user_password_service: UserPasswordService = Depends(
         get_user_password_service
     ),
     user_email_service: UserEmailService = Depends(get_user_email_service),
     user_repository: UserRepository = Depends(get_user_repository)
-) -> UserServiceAdmin:
+) -> UserAdminService:
     """
     Monta o serviço administrativo de usuários.
 
@@ -323,10 +270,10 @@ def get_user_service_admin(
         user_repository: Repositório utilizado para persistência.
 
     Returns:
-        Instância de `UserServiceAdmin`.
+        Instância de `UserAdminService`.
     """
 
-    return UserServiceAdmin(
+    return UserAdminService(
         unit_of_work=unit_of_work,
         user_password_service=user_password_service,
         user_email_service=user_email_service,

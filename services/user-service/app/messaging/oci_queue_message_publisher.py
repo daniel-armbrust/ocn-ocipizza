@@ -90,13 +90,16 @@ class OCIQueueMessagePublisher(MessagePublisher):
         Returns:
             Cliente OCI Queue configurado para publicação e consumo de 
                 mensagens.
+
+        Raises:
+            ValueError: Quando o método de autenticação OCI não é suportado
+                pelo publicador.
         """
 
         if self._client is None:
             # Utiliza o arquivo de configuração OCI para autenticação,
             # normalmente durante a execução local da aplicação.
             if settings.oci_auth_mode == 'config_file':
-
                 config = oci.config.from_file(
                     file_location=settings.oci_config_file,
                     profile_name=settings.oci_config_profile
@@ -141,6 +144,12 @@ class OCIQueueMessagePublisher(MessagePublisher):
                     config=config,
                     signer=signer,
                     service_endpoint=queue.messages_endpoint
+                )
+
+            else:
+                raise ValueError(
+                    'Método de autenticação OCI não suportado pelo '
+                    f'OCI Queue: {settings.oci_auth_mode}'
                 )
 
         return self._client

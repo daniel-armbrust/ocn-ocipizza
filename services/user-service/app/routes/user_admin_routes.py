@@ -39,8 +39,13 @@ from app.exceptions.user_authentication_exceptions import UserAuthenticationErro
 from app.exceptions.user_password_exceptions import UserPasswordMismatchError
 
 from app.services.user_admin_service import (
-    UserServiceAdmin,
-    get_user_service_admin
+    UserAdminService,
+    get_user_admin_service
+)
+
+from app.services.user_admin_query_service import (
+    UserAdminQueryService,
+    get_user_admin_query_service
 )
 
 from app.services.user_authentication_service import (
@@ -56,6 +61,11 @@ from app.services.user_password_service import (
 from app.services.user_address_service import (
     UserAddressService,
     get_user_address_service
+)
+
+from app.services.user_address_query_service import (
+    UserAddressQueryService,
+    get_user_address_query_service
 )
 
 from app.dependencies.authentication import get_current_admin_id
@@ -75,8 +85,12 @@ router = APIRouter()
 )
 def create_user(
     payload: UserAdminCreateRequest,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserServiceAdmin = Depends(get_user_service_admin)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAdminService = Depends(
+        get_user_admin_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Cria um novo usuário através de uma operação administrativa.
@@ -130,8 +144,12 @@ def list_users(
     is_kitchen: bool | None = None,
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    _: UUID = Depends(get_current_admin_id),
-    service: UserServiceAdmin = Depends(get_user_service_admin)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAdminQueryService = Depends(
+        get_user_admin_query_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Retorna os usuários cadastrados de acordo com os filtros informados.
@@ -189,7 +207,9 @@ def list_users(
 def get_user(
     user_id: UUID,
     _: UUID = Depends(get_current_admin_id),
-    service: UserServiceAdmin = Depends(get_user_service_admin)
+    service: UserAdminQueryService = Depends(
+        get_user_admin_query_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Retorna os dados de um usuário específico.
@@ -238,8 +258,12 @@ def get_user(
 def update_user(
     user_id: UUID,
     payload: UserAdminUpdateRequest,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserServiceAdmin = Depends(get_user_service_admin)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAdminService = Depends(
+        get_user_admin_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Atualiza os dados de um usuário através de uma operação administrativa.
@@ -294,8 +318,12 @@ def update_user(
 def set_admin_password(
     user_id: UUID,
     payload: UserAdminPasswordUpdateRequest,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserPasswordService = Depends(get_user_password_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserPasswordService = Depends(
+        get_user_password_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Define administrativamente uma nova senha para um usuário.
@@ -350,8 +378,12 @@ def set_admin_password(
 )
 def confirm_user(
     user_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserServiceAdmin = Depends(get_user_service_admin)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAdminService = Depends(
+        get_user_admin_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Confirma administrativamente o cadastro de um usuário.
@@ -400,8 +432,12 @@ def confirm_user(
 )
 def revoke_user_sessions(
     user_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserAuthenticationService = Depends(get_user_authentication_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAuthenticationService = Depends(
+        get_user_authentication_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Revoga todas as sessões de um usuário.
@@ -451,8 +487,12 @@ def revoke_user_sessions(
 )
 def delete_user(
     user_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserServiceAdmin = Depends(get_user_service_admin)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAdminService = Depends(
+        get_user_admin_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Remove um usuário através de uma operação administrativa.
@@ -499,8 +539,12 @@ def delete_user(
 )
 def get_admin_user_addresses(
     user_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAddressQueryService = Depends(
+        get_user_address_query_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Retorna os endereços cadastrados para um usuário.
@@ -545,8 +589,12 @@ def get_admin_user_addresses(
 def create_admin_user_address(
     user_id: UUID,
     payload: UserAddressCreateRequest,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Cadastra um novo endereço para um usuário.
@@ -601,8 +649,12 @@ def update_admin_user_address(
     user_id: UUID,
     address_id: UUID,
     payload: UserAddressUpdateRequest,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Atualiza um endereço pertencente a um usuário.
@@ -652,8 +704,12 @@ def update_admin_user_address(
 def delete_admin_user_address(
     user_id: UUID,
     address_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Remove um endereço pertencente a um usuário.
@@ -699,8 +755,12 @@ def delete_admin_user_address(
 def set_admin_default_user_address(
     user_id: UUID,
     address_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: UserAddressService = Depends(get_user_address_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: UserAddressService = Depends(
+        get_user_address_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Define um endereço como padrão para um usuário.

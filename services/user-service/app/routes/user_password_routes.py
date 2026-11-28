@@ -47,8 +47,12 @@ router = APIRouter()
 )
 def update_password(
     payload: UserPasswordUpdateRequest,
-    current_user_id: UUID = Depends(get_current_user_id),
-    service: UserPasswordService = Depends(get_user_password_service)
+    current_user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: UserPasswordService = Depends(
+        get_user_password_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Atualiza a senha do usuário autenticado.
@@ -126,7 +130,9 @@ def update_password(
 )
 def request_password_reset(
     payload: UserPasswordResetRequest,
-    service: UserPasswordService = Depends(get_user_password_service)
+    service: UserPasswordService = Depends(
+        get_user_password_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Solicita a redefinição da senha de um usuário.
@@ -178,7 +184,9 @@ def request_password_reset(
 )
 def confirm_password_reset(
     payload: UserPasswordResetConfirmRequest,
-    service: UserPasswordService = Depends(get_user_password_service)
+    service: UserPasswordService = Depends(
+        get_user_password_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Confirma a redefinição da senha de um usuário.

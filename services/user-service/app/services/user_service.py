@@ -2,6 +2,10 @@
 # services/user_service.py
 # 
 
+# As operações que alteram usuários utilizam o banco primário. Consultas que
+# toleram consistência eventual são responsabilidade do UserQueryService e
+# utilizam o banco secundário regional.
+
 from uuid import uuid4, UUID
 from datetime import datetime
 
@@ -22,10 +26,8 @@ from app.exceptions.user_exceptions import (
     UserCreationError, 
     UserNotFoundError, 
     UserUpdateError,
-    UserDeletionError,
     UserEmailConfirmationError,
-    UserInvalidEmailConfirmationTokenError,
-    UserQueryError
+    UserInvalidEmailConfirmationTokenError
 ) 
 
 from app.repositories.unit_of_work import UnitOfWork
@@ -204,32 +206,6 @@ class UserService:
 
         return user
 
-    def delete(self, user_id: UUID) -> None:
-        """
-        Remove um usuário existente. 
-        
-        Args: 
-            user_id: Identificador UUID do usuário. 
-        
-        Returns: 
-            None. 
-        
-        Raises: 
-            UserNotFoundError: Se o usuário não for encontrado. 
-        """
-
-        user = self.user_repository.get_by_id(user_id) 
-        
-        if user is None: 
-            raise UserNotFoundError('User not found.')
-        
-        try: 
-            self.user_repository.delete(user_id) 
-            self.unit_of_work.commit() 
-        except Exception: 
-            self.unit_of_work.rollback() 
-            raise UserDeletionError('Error deleting the user.')
-
     def confirm_email(self, token: str) -> None:
         """
         Confirma o endereço de e-mail associado ao cadastro de um usuário.
@@ -317,27 +293,6 @@ class UserService:
             self.unit_of_work.rollback()
             raise UserEmailConfirmationError('Error confirming user email.') from ex        
 
-    def get_by_id(self, user_id: UUID) -> User:
-        """
-        Retorna um usuário a partir de seu identificador.
-
-        Args:
-            user_id: Identificador UUID do usuário.
-
-        Returns:
-            Usuário correspondente ao identificador informado.
-
-        Raises:
-            UserNotFoundError: Caso o usuário não seja encontrado.
-        """
-        
-        user = self.user_repository.get_by_id(user_id) 
-        
-        if user is None: 
-            raise UserNotFoundError('User not found.') 
-        
-        return user
-
     def get_by_email(self, email: str) -> User:
         """
         Busca um usuário pelo endereço de e-mail. 
@@ -360,44 +315,6 @@ class UserService:
             raise UserNotFoundError('User not found.') 
         
         return user
-
-    def get_all(self,
-                email: str | None = None,
-                confirmed: bool | None = None,
-                is_admin: bool | None = None,
-                is_kitchen: bool | None = None,
-                limit: int = 50,
-                offset: int = 0) -> list[User]:
-        """
-        Retorna os usuários cadastrados de acordo com os filtros informados.
-
-        Args:
-            email: Parte do endereço de e-mail utilizada como filtro.
-            confirmed: Filtra usuários de acordo com o estado de confirmação.
-            is_admin: Filtra usuários de acordo com o privilégio administrativo.
-            is_kitchen: Filtra usuários de acordo com o acesso às funcionalidades 
-                da cozinha.
-            limit: Quantidade máxima de usuários retornados.
-            offset: Quantidade de registros ignorados antes do retorno.
-
-        Returns:
-            Lista contendo os usuários encontrados.
-
-        Raises:
-            UserQueryError: Caso ocorra uma falha durante a consulta.
-        """
-
-        try:
-            return self.user_repository.get_all(
-                email=email,
-                confirmed=confirmed,
-                is_admin=is_admin,
-                is_kitchen=is_kitchen,
-                limit=limit,
-                offset=offset
-            )
-        except Exception as ex:
-            raise UserQueryError('Error retrieving users.') from ex
 
     def _validate_email_confirmation_token(self,
                                            email_confirmation_token: UserEmailConfirmationToken | None,

@@ -783,10 +783,26 @@ O `refresh_token` permite solicitar futuramente um novo access token sem
 informar novamente o e-mail e a senha. Ele não deve ser enviado no cabeçalho
 das requisições autenticadas nem exposto em logs.
 
-> Estado atual: as rotas `/auth/refresh` e `/auth/logout` ainda não estão
-> implementadas. O `refresh_token` é emitido na resposta de login para manter
-> o contrato preparado para essa evolução, mas não pode ser renovado ou
-> revogado por uma rota HTTP neste momento.
+Para encerrar a sessão, envie o refresh token para a rota de logout:
+
+```bash
+curl --request POST \
+  --url http://localhost:8002/auth/logout \
+  --header 'Accept: application/json' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "refresh_token": "REFRESH_TOKEN"
+  }'
+```
+
+O logout revoga o refresh token no banco primário e é idempotente: tokens
+inexistentes ou já revogados também retornam `200 OK`. O access token JWT já
+emitido permanece válido até sua expiração, limitada a 15 minutos na
+configuração padrão.
+
+> Estado atual: a rota `/auth/refresh` ainda não está implementada. O logout
+> impede novas renovações da sessão, mas não antecipa a expiração de um access
+> token JWT já emitido.
 
 A API responderá com `401 Unauthorized` quando o e-mail ou a senha forem
 inválidos, com `403 Forbidden` quando o e-mail do usuário ainda não estiver
@@ -1005,7 +1021,6 @@ perfis de acesso da conta criada, atualizada ou consultada. A claim
 | --- | --- | --- |
 | Criar usuário | `POST` | `/admin/users` |
 | Listar usuários | `GET` | `/admin/users` |
-| Listar usuários pela rota administrativa legada | `GET` | `/users` |
 | Consultar usuário | `GET` | `/admin/users/{user_id}` |
 | Atualizar usuário | `PUT` | `/admin/users/{user_id}` |
 | Definir senha | `PUT` | `/admin/users/{user_id}/password` |
@@ -1071,24 +1086,6 @@ para o mais antigo.
 | `is_kitchen` | Filtra pelo acesso às funcionalidades da cozinha; aceita `true` ou `false`. |
 | `limit` | Define a quantidade máxima de usuários retornados; o padrão é `50`. |
 | `offset` | Define a quantidade de registros ignorados antes do retorno; o padrão é `0`. |
-
-##### Listar usuários pela rota administrativa `/users`
-
-A rota `GET /users` também é administrativa e oferece os mesmos filtros de
-listagem. Ela exige a claim `is_admin` igual a `true`, apesar de não utilizar o
-prefixo `/admin`:
-
-```bash
-curl --request GET \
-  --url 'http://localhost:8002/users?email=example.com&confirmed=true&is_admin=false&is_kitchen=true&limit=50&offset=0' \
-  --header 'Authorization: Bearer ADMIN_ACCESS_TOKEN' \
-  --header 'Accept: application/json'
-```
-
-Os parâmetros `email`, `confirmed`, `is_admin`, `is_kitchen`, `limit` e `offset`
-possuem o mesmo comportamento descrito para `GET /admin/users`. A resposta
-`200 OK` retorna os registros em `data.users`; quando nenhum registro atender
-aos filtros, esse campo será uma lista vazia.
 
 ##### Consultar um usuário
 

@@ -2,6 +2,10 @@
 # services/user_address_service.py
 #
 
+# As operações que alteram endereços utilizam o banco primário. Consultas que
+# toleram consistência eventual são responsabilidade do
+# UserAddressQueryService e utilizam o banco secundário regional.
+
 from uuid import uuid4, UUID
 
 from fastapi import Depends
@@ -54,47 +58,6 @@ class UserAddressService:
 
         self.unit_of_work = unit_of_work
         self.user_address_repository = user_address_repository
-
-    def get_by_user_id(self, user_id: UUID) -> list[UserAddress]:
-        """
-        Retorna todos os endereços cadastrados pelo usuário.
-
-        Args:
-            user_id: Identificador único do usuário.
-
-        Returns:
-            Lista contendo os endereços cadastrados pelo usuário.
-        """
-
-        return self.user_address_repository.get_by_user_id(user_id)
-
-    def get_by_id(self,
-                  address_id: UUID,
-                  user_id: UUID) -> UserAddress:
-        """
-        Retorna um endereço pertencente ao usuário.
-
-        Args:
-            address_id: Identificador único do endereço.
-            user_id: Identificador único do usuário proprietário do endereço.
-
-        Returns:
-            O endereço encontrado.
-
-        Raises:
-            UserAddressNotFoundError: Quando o endereço não existir ou não
-                pertencer ao usuário.
-        """
-
-        address = self.user_address_repository.get_by_id_and_user_id(
-            address_id,
-            user_id
-        )
-
-        if address is None:
-            raise UserAddressNotFoundError('User address not found.')
-
-        return address
 
     def create(self,
                user_id: UUID,
@@ -320,7 +283,9 @@ class UserAddressService:
 
 
 def get_user_address_service(
-        unit_of_work: UnitOfWork = Depends(get_unit_of_work),
+        unit_of_work: UnitOfWork = Depends(
+            get_unit_of_work
+        ),
         user_address_repository: UserAddressRepository = Depends(
             get_user_address_repository
         )
