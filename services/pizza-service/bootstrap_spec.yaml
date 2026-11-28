@@ -20,6 +20,7 @@ env:
     NOSQL_TABLE_NAME: "pizzas"
     OBJECTSTORAGE_PROVIDER: "oci"
     OBJECTSTORAGE_BUCKET: "pizza-images"
+    OBJECTSTORAGE_WRITE_REGION: "sa-saopaulo-1"
     OCI_AUTH_MODE: "resource_principal"
 
 steps:

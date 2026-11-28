@@ -45,9 +45,15 @@ router = APIRouter()
 )
 def create_pizza(
     image: Annotated[UploadFile, File()],
-    payload: PizzaCreateRequest = Depends(get_pizza_create_form),
-    _: UUID = Depends(get_current_admin_id),
-    service: PizzaService = Depends(get_pizza_service)
+    payload: PizzaCreateRequest = Depends(
+        get_pizza_create_form
+    ),
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Cria uma nova pizza e armazena sua respectiva imagem.
@@ -97,10 +103,16 @@ def create_pizza(
 )
 def update_pizza(
     pizza_id: UUID,
-    payload: PizzaUpdateRequest = Depends(get_pizza_update_form),
+    payload: PizzaUpdateRequest = Depends(
+        get_pizza_update_form
+    ),
     image: Annotated[UploadFile | None, File()] = None,
-    _: UUID = Depends(get_current_admin_id),
-    service: PizzaService = Depends(get_pizza_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Atualiza os dados de uma pizza e, quando informado,
@@ -165,8 +177,12 @@ def update_pizza(
 )
 def delete_pizza(
     pizza_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: PizzaService = Depends(get_pizza_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Remove uma pizza e sua respectiva imagem.

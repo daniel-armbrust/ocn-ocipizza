@@ -2,10 +2,6 @@
 # services/user_admin_service.py
 #
 
-# As operações administrativas que alteram dados utilizam o banco primário.
-# Consultas que toleram consistência eventual são responsabilidade do
-# UserAdminQueryService e utilizam o banco secundário regional.
-
 from uuid import UUID, uuid4
 
 from fastapi import Depends
@@ -47,7 +43,15 @@ from app.utils.utils import normalize_email, now_utc
 
 
 class UserAdminService:
-    """Serviço responsável pelos casos de uso administrativos de usuários."""
+    """
+    Serviço responsável pelos casos de uso administrativos de usuários.
+
+    Esta camada concentra as operações administrativas que alteram usuários e
+    utiliza o banco primário para garantir consistência imediata e controle
+    transacional. As consultas administrativas que toleram consistência
+    eventual são responsabilidade do `UserAdminQueryService` e utilizam o
+    banco secundário regional.
+    """
 
     def __init__(
             self,

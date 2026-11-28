@@ -7,7 +7,10 @@ from uuid import UUID
 from fastapi import APIRouter, status, Depends, Query, Response
 from fastapi.responses import JSONResponse
 
-from app.services.pizza_service import PizzaService, get_pizza_service
+from app.services.pizza_query_service import (
+    PizzaQueryService,
+    get_pizza_query_service
+)
 
 from app.exceptions.pizza_exception import PizzaQueryError, PizzaNotFoundError
 
@@ -31,7 +34,9 @@ def list_pizzas(
     available: bool | None = None,
     limit: int = Query(default=10, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    service: PizzaService = Depends(get_pizza_service)
+    service: PizzaQueryService = Depends(
+        get_pizza_query_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Retorna as pizzas cadastradas de acordo com os filtros informados.
@@ -83,8 +88,10 @@ def list_pizzas(
     response_model=JSendSuccessResponse
 )
 def get_pizza(
-        pizza_id: UUID,
-        service: PizzaService = Depends(get_pizza_service)
+    pizza_id: UUID,
+    service: PizzaQueryService = Depends(
+        get_pizza_query_service
+    )
 ) -> JSendSuccessResponse | JSONResponse:
     """
     Retorna uma pizza através de seu identificador.
@@ -135,7 +142,9 @@ def get_pizza(
 )
 def get_pizza_image(
     pizza_id: UUID,
-    service: PizzaService = Depends(get_pizza_service)
+    service: PizzaQueryService = Depends(
+        get_pizza_query_service
+    )
 ) -> Response | JSONResponse:
     """
     Retorna a imagem associada à pizza informada.

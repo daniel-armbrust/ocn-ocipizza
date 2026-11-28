@@ -92,6 +92,7 @@ for variable in \
     NOSQL_TABLE_NAME NOSQL_ENDPOINT NOSQL_COMPARTMENT_ID \
     DATABASE_URL HTTP_CLIENT_TIMEOUT \
     OBJECTSTORAGE_PROVIDER OBJECTSTORAGE_ENDPOINT OBJECTSTORAGE_BUCKET \
+    OBJECTSTORAGE_WRITE_REGION \
     OBJECTSTORAGE_ACCESS_KEY OBJECTSTORAGE_SECRET_KEY \
     OBJECTSTORAGE_COMPARTMENT_ID OCI_REGION OCI_AUTH_MODE \
     OCI_CONFIG_FILE OCI_CONFIG_PROFILE JWT_ISSUER JWT_AUDIENCE \
@@ -170,6 +171,7 @@ DATABASE_URL=
 OBJECTSTORAGE_PROVIDER=minio
 OBJECTSTORAGE_ENDPOINT=http://localhost:9000
 OBJECTSTORAGE_BUCKET=pizza-images
+OBJECTSTORAGE_WRITE_REGION=
 OBJECTSTORAGE_ACCESS_KEY=minioadmin
 OBJECTSTORAGE_SECRET_KEY=minioadmin
 OBJECTSTORAGE_COMPARTMENT_ID=
@@ -209,6 +211,7 @@ ensure_env_variable 'DATABASE_URL' ''
 ensure_env_variable 'OBJECTSTORAGE_PROVIDER' 'minio'
 ensure_env_variable 'OBJECTSTORAGE_ENDPOINT' 'http://localhost:9000'
 ensure_env_variable 'OBJECTSTORAGE_BUCKET' 'pizza-images'
+ensure_env_variable 'OBJECTSTORAGE_WRITE_REGION' ''
 ensure_env_variable 'OBJECTSTORAGE_ACCESS_KEY' 'minioadmin'
 ensure_env_variable 'OBJECTSTORAGE_SECRET_KEY' 'minioadmin'
 ensure_env_variable 'OBJECTSTORAGE_COMPARTMENT_ID' ''
@@ -253,6 +256,7 @@ export HTTP_CLIENT_TIMEOUT="${HTTP_CLIENT_TIMEOUT:-10.0}"
 export OBJECTSTORAGE_PROVIDER="${OBJECTSTORAGE_PROVIDER:-minio}"
 export OBJECTSTORAGE_ENDPOINT="${OBJECTSTORAGE_ENDPOINT:-http://localhost:9000}"
 export OBJECTSTORAGE_BUCKET="${OBJECTSTORAGE_BUCKET:-pizza-images}"
+export OBJECTSTORAGE_WRITE_REGION="${OBJECTSTORAGE_WRITE_REGION:-}"
 export OBJECTSTORAGE_ACCESS_KEY="${OBJECTSTORAGE_ACCESS_KEY:-minioadmin}"
 export OBJECTSTORAGE_SECRET_KEY="${OBJECTSTORAGE_SECRET_KEY:-minioadmin}"
 export OBJECTSTORAGE_COMPARTMENT_ID="${OBJECTSTORAGE_COMPARTMENT_ID:-}"
@@ -283,6 +287,12 @@ if [ "${OBJECTSTORAGE_PROVIDER}" != 'minio' ] && \
     echo "Provider Object Storage não suportado: ${OBJECTSTORAGE_PROVIDER}"
     echo "Utilize OBJECTSTORAGE_PROVIDER=minio ou "\
         "OBJECTSTORAGE_PROVIDER=oci."
+    exit 1
+fi
+
+if [ "${OBJECTSTORAGE_PROVIDER}" = 'oci' ] && \
+   [ -z "${OBJECTSTORAGE_WRITE_REGION}" ]; then
+    echo 'Erro: OBJECTSTORAGE_WRITE_REGION é obrigatória no provider OCI.'
     exit 1
 fi
 
@@ -323,13 +333,13 @@ if [ "${PERSISTENCE_PROVIDER}" = "nosql" ]; then
     python <<'PYTHON'
 from app.config.settings import settings
 from app.repositories.nosql.connection import create_nosql_handle
+
 from borneo import (
     GetTableRequest,
     TableLimits,
     TableNotFoundException,
-    TableRequest,
+    TableRequest
 )
-
 
 table_name = settings.nosql_table_name
 handle = create_nosql_handle()
@@ -463,7 +473,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={
             'paramstyle': 'named'
-        },
+        }
     )
 
     with context.begin_transaction():
@@ -726,15 +736,13 @@ PYTHON
     python <<'PYTHON'
 import mimetypes
 
-from io import BytesIO
 from pathlib import Path
-from urllib.parse import urlparse
 
 import oci
-from minio import Minio
 from minio.error import S3Error
 
 from app.config.settings import settings
+from app.services.objectstorage_write_service import ObjectStorageWriteService
 
 seeds_directory = Path('seeds')
 image_paths = sorted(seeds_directory.glob('*.jpg'))
@@ -746,78 +754,16 @@ if not image_paths:
 
 provider = settings.objectstorage_provider
 bucket = settings.objectstorage_bucket
+storage_service = ObjectStorageWriteService()
+client = storage_service.client
+namespace = storage_service.namespace
 
 if provider == 'minio':
-    if not settings.objectstorage_access_key:
-        raise ValueError(
-            'OBJECTSTORAGE_ACCESS_KEY is required when '
-            'OBJECTSTORAGE_PROVIDER is minio.'
-        )
-
-    if not settings.objectstorage_secret_key:
-        raise ValueError(
-            'OBJECTSTORAGE_SECRET_KEY is required when '
-            'OBJECTSTORAGE_PROVIDER is minio.'
-        )
-
-    endpoint = urlparse(settings.objectstorage_endpoint)
-
-    if not endpoint.netloc:
-        raise ValueError('OBJECTSTORAGE_ENDPOINT is invalid.')
-
-    client = Minio(
-        endpoint.netloc,
-        access_key=settings.objectstorage_access_key,
-        secret_key=settings.objectstorage_secret_key,
-        secure=endpoint.scheme == 'https'
-    )
-
     # Cria o bucket local com a política privada padrão do MinIO.
     if not client.bucket_exists(bucket):
         client.make_bucket(bucket)
 
-    namespace = None
-
 elif provider == 'oci':
-    if settings.oci_auth_mode == 'config_file':
-        if not settings.oci_config_file:
-            raise ValueError(
-                'OCI_CONFIG_FILE is required when OCI_AUTH_MODE '
-                'is config_file.'
-            )
-
-        config = oci.config.from_file(
-            file_location=settings.oci_config_file,
-            profile_name=settings.oci_config_profile or 'DEFAULT'
-        )
-
-        config['region'] = settings.oci_region
-        client = oci.object_storage.ObjectStorageClient(config=config)
-        region = settings.oci_region
-
-    elif settings.oci_auth_mode == 'instance_principal':
-        signer = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
-        region = signer.region or settings.oci_region
-        
-        client = oci.object_storage.ObjectStorageClient(
-            config={'region': region},
-            signer=signer
-        )
-    elif settings.oci_auth_mode == 'resource_principal':
-        signer = oci.auth.signers.get_resource_principals_signer()
-        region = signer.region
-
-        client = oci.object_storage.ObjectStorageClient(
-            config={'region': region},
-            signer=signer
-        )
-    else:
-        raise ValueError(
-            f'Unsupported OCI authentication mode: {settings.oci_auth_mode}'
-        )
-
-    namespace = client.get_namespace().data
-
     try:
         client.get_bucket(
             namespace_name=namespace,
@@ -878,22 +824,11 @@ for image_path in image_paths:
 
     image_data = image_path.read_bytes()
 
-    if provider == 'minio':
-        client.put_object(
-            bucket_name=bucket,
-            object_name=object_name,
-            data=BytesIO(image_data),
-            length=len(image_data),
-            content_type=content_type
-        )
-    else:
-        client.put_object(
-            namespace_name=namespace,
-            bucket_name=bucket,
-            object_name=object_name,
-            put_object_body=image_data,
-            content_type=content_type
-        )
+    storage_service.upload_object(
+        object_name=object_name,
+        data=image_data,
+        content_type=content_type
+    )
 
     print(f'Imagem de demonstração enviada: {object_name}')
 PYTHON

@@ -33,8 +33,8 @@ class Settings(BaseSettings):
         'production'
     ] = 'production'
 
-    # Região opcional para desenvolvimento local. Em execução na OCI, o
-    # Instance Principal identifica automaticamente a região do ambiente.
+    # Região opcional para desenvolvimento local. Em execução na OCI, 
+    # será identificado automaticamente a região do ambiente.
     oci_region: str | None = None
 
     # URL base pública utilizada para construir links 

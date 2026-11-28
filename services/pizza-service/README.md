@@ -44,6 +44,11 @@ exclusão exigem um access token JWT emitido pelo `user-service`, com a claim
 publicadas pelo endpoint JWKS; ele não realiza uma chamada ao `user-service`
 para cada requisição.
 
+As consultas públicas são coordenadas pelo `PizzaQueryService` e utilizam os
+recursos regionais de leitura, sujeitos à consistência eventual da replicação.
+O `PizzaService` permanece responsável pelas operações de criação, atualização
+e exclusão realizadas nos recursos primários de escrita.
+
 ### Dependências Python
 
 As bibliotecas Python são instaladas a partir do arquivo `requirements.txt`:
@@ -169,7 +174,8 @@ O `.env` criado pelo bootstrap utiliza:
 
 Se o `.env` já existir, seu conteúdo é preservado. Nesse caso, confira se ele
 contém `OBJECTSTORAGE_ENDPOINT`, `OBJECTSTORAGE_BUCKET`,
-`OBJECTSTORAGE_ACCESS_KEY` e `OBJECTSTORAGE_SECRET_KEY`.
+`OBJECTSTORAGE_WRITE_REGION`, `OBJECTSTORAGE_ACCESS_KEY` e
+`OBJECTSTORAGE_SECRET_KEY`.
 
 Para utilizar os recursos OCI no bootstrap, altere `NOSQL_PROVIDER` e/ou
 `OBJECTSTORAGE_PROVIDER` para `oci` e configure `OCI_AUTH_MODE`,
@@ -185,6 +191,7 @@ Exemplo mínimo para autenticação OCI por arquivo de configuração:
 NOSQL_PROVIDER=oci
 NOSQL_COMPARTMENT_ID=ocid1.compartment.oc1..xxxxxxxx
 OBJECTSTORAGE_PROVIDER=oci
+OBJECTSTORAGE_WRITE_REGION=sa-saopaulo-1
 OCI_AUTH_MODE=config_file
 OCI_CONFIG_FILE=/home/seu-usuario/.oci/config
 OCI_CONFIG_PROFILE=DEFAULT
@@ -198,6 +205,7 @@ do signer disponibilizado pelo executor:
 NOSQL_PROVIDER=oci
 NOSQL_COMPARTMENT_ID=ocid1.compartment.oc1..xxxxxxxx
 OBJECTSTORAGE_PROVIDER=oci
+OBJECTSTORAGE_WRITE_REGION=sa-saopaulo-1
 OCI_AUTH_MODE=resource_principal
 ```
 
@@ -311,9 +319,10 @@ alembic upgrade head
 
 ## Object Storage e URLs das imagens
 
-O `ObjectStorageService` envia, substitui e remove os arquivos de imagem no
-bucket. A leitura das imagens ocorre pelo endpoint da aplicação, sem expor o
-bucket privado diretamente ao cliente.
+O `ObjectStorageReadService` lê as imagens no bucket da região local. O
+`ObjectStorageWriteService` envia, substitui e remove as imagens sempre no
+bucket primário definido por `OBJECTSTORAGE_WRITE_REGION`. A leitura ocorre
+pelo endpoint da aplicação, sem expor o bucket privado diretamente ao cliente.
 
 Na criação, o arquivo recebido no campo `image` é enviado ao Object Storage
 depois da persistência da pizza. O campo `image` é obrigatório e deve possuir
@@ -340,9 +349,10 @@ desenvolvimento. O bucket local permanece privado; o bootstrap apenas garante
 sua existência e envia as imagens de demonstração.
 
 No provider OCI, o serviço utiliza `OCI_AUTH_MODE` para autenticação, obtém o
-namespace do tenancy e constrói a URL a partir da região, bucket e
-`image_name`. O bucket OCI deve estar disponível para a identidade utilizada
-na autenticação.
+namespace da tenancy e utiliza a região local para leituras. Uploads e
+exclusões são enviados à região configurada em `OBJECTSTORAGE_WRITE_REGION`.
+Os buckets OCI devem estar disponíveis para a identidade utilizada na
+autenticação.
 
 ### Validação futura das imagens
 
@@ -636,6 +646,7 @@ expõem detalhes internos e retornam `INTERNAL_SERVER_ERROR`.
 | `OBJECTSTORAGE_PROVIDER` | `local` | Backend de objetos: `local` ou `oci`. |
 | `OBJECTSTORAGE_ENDPOINT` | `http://object-storage:9000` | Endpoint utilizado pelo provider local. |
 | `OBJECTSTORAGE_BUCKET` | `pizza-images` | Nome do bucket de imagens. |
+| `OBJECTSTORAGE_WRITE_REGION` | — | Região do bucket primário utilizado para uploads e exclusões no provider OCI. |
 | `OBJECTSTORAGE_COMPARTMENT_ID` | — | Mantida para compatibilidade de configuração; o bootstrap não cria buckets na OCI. |
 | `OBJECTSTORAGE_ACCESS_KEY` | — | Chave do MinIO, obrigatória no provider local. |
 | `OBJECTSTORAGE_SECRET_KEY` | — | Chave secreta do MinIO, obrigatória no provider local. |

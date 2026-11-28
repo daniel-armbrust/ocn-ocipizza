@@ -11,7 +11,6 @@ from app.exceptions.pizza_exception import (
     PizzaCreationError,
     PizzaDeletionError,
     PizzaNotFoundError,
-    PizzaQueryError,
     PizzaUpdateError
 )
 
@@ -23,14 +22,13 @@ from app.dependencies.database import get_pizza_repository
 from app.dependencies.database import UnitOfWork, get_unit_of_work
 
 from app.schemas.pizza_schema import (
-    PizzaCategory,
     PizzaCreateRequest,
     PizzaUpdateRequest
 )
 
-from app.services.objectstorage_service import (
-    ObjectStorageService, 
-    get_objectstorage_service
+from app.services.objectstorage_write_service import (
+    ObjectStorageWriteService,
+    get_objectstorage_write_service
 )
 
 from app.utils.utils import now_utc
@@ -41,17 +39,18 @@ class PizzaService:
     Serviço responsável pelos casos de uso relacionados às pizzas.
 
     Esta camada concentra as regras de negócio utilizadas para criação,
-    consulta, atualização e remoção das pizzas.
+    atualização e remoção das pizzas. As consultas que toleram consistência
+    eventual são responsabilidade do `PizzaQueryService`.
 
     O serviço não possui conhecimento sobre a tecnologia utilizada
     para persistência dos dados. O acesso aos dados é realizado através
     da abstração `PizzaRepository`.
     """
 
-    def __init__(self, 
+    def __init__(self,
                  pizza_repository: PizzaRepository,
                  unit_of_work: UnitOfWork,
-                 objectstorage_service: ObjectStorageService) -> None:
+                 objectstorage_write_service: ObjectStorageWriteService) -> None:
         """
         Inicializa o serviço responsável pelos casos de uso
         relacionados às pizzas.
@@ -59,6 +58,9 @@ class PizzaService:
         Args:
             pizza_repository: Repositório utilizado para persistir
                 e consultar os dados das pizzas.
+            unit_of_work: Unidade de trabalho das operações de persistência.
+            objectstorage_write_service: Serviço utilizado para gravar e
+                remover imagens no bucket primário.
 
         Returns:
             None.
@@ -66,79 +68,7 @@ class PizzaService:
 
         self.pizza_repository = pizza_repository
         self.unit_of_work = unit_of_work
-        self.objectstorage_service = objectstorage_service
-
-    def get_all(self,
-                category: PizzaCategory | None = None,
-                available: bool | None = None,
-                limit: int = 10,
-                offset: int = 0) -> list[Pizza]:
-        """
-        Retorna as pizzas cadastradas de acordo com os filtros informados.
-
-        Args:
-            category: Categoria utilizada para filtrar as pizzas.
-            available: Indica se o resultado deve ser filtrado
-                pela disponibilidade.
-            limit: Quantidade máxima de pizzas retornadas.
-            offset: Quantidade de registros ignorados antes do retorno.
-
-        Returns:
-            Lista de pizzas encontradas.
-        """
-
-        return self.pizza_repository.get_all(
-            category=category,
-            available=available,
-            limit=limit,
-            offset=offset
-        )
-
-    def get_by_id(self, pizza_id: UUID) -> Pizza:
-        """
-        Retorna uma pizza através de seu identificador.
-
-        Args:
-            pizza_id: Identificador UUID da pizza.
-
-        Returns:
-            Pizza encontrada.
-
-        Raises:
-            PizzaNotFoundError: Caso a pizza não seja encontrada.
-            PizzaQueryError: Caso ocorra uma falha durante a consulta.
-        """
-
-        try:
-            pizza = self.pizza_repository.get_by_id(pizza_id)
-        except Exception as ex:
-            raise PizzaQueryError('Error retrieving pizza.') from ex
-
-        if pizza is None:
-            raise PizzaNotFoundError('Pizza not found.')
-
-        return pizza
-
-    def get_image(self, pizza_id: UUID) -> tuple[bytes, str]:
-        """
-        Retorna a imagem associada à pizza informada.
-
-        Args:
-            pizza_id: Identificador UUID da pizza.
-
-        Returns:
-            Conteúdo binário da imagem e seu tipo MIME.
-
-        Raises:
-            PizzaNotFoundError: Caso a pizza não seja encontrada.
-            PizzaQueryError: Caso ocorra uma falha durante a consulta.
-        """
-
-        pizza = self.get_by_id(pizza_id)
-
-        return self.objectstorage_service.get_object(
-            pizza.image_name
-        )
+        self.objectstorage_write_service = objectstorage_write_service
 
     def create(self,
                payload: PizzaCreateRequest,
@@ -205,7 +135,7 @@ class PizzaService:
         try:
             # Envia a imagem para o Object Storage somente após a
             # persistência da pizza ter sido confirmada.
-            self.objectstorage_service.upload_object(
+            self.objectstorage_write_service.upload_object(
                 object_name=pizza.image_name,
                 data=image_data,
                 content_type=content_type
@@ -279,11 +209,7 @@ class PizzaService:
 
             # Atualiza apenas os atributos informados na requisição.
             for field, value in update_data.items():
-                setattr(
-                    pizza,
-                    field,
-                    value
-                )
+                setattr(pizza, field, value)
 
             pizza.updated_at = now_utc()
 
@@ -302,7 +228,7 @@ class PizzaService:
         # a atualização da pizza ter sido confirmada.
         if image_data is not None:
             try:
-                self.objectstorage_service.upload_object(
+                self.objectstorage_write_service.upload_object(
                     object_name=pizza.image_name,
                     data=image_data,
                     content_type=content_type
@@ -311,7 +237,7 @@ class PizzaService:
                 # Remove a imagem anterior somente quando o nome do objeto
                 # tiver sido alterado.
                 if previous_image_name != pizza.image_name:
-                    self.objectstorage_service.delete_object(
+                    self.objectstorage_write_service.delete_object(
                         previous_image_name
                     )
 
@@ -361,7 +287,7 @@ class PizzaService:
         try:
             # Remove a imagem somente após a exclusão da pizza
             # ter sido confirmada no repositório.
-            self.objectstorage_service.delete_object(image_name)
+            self.objectstorage_write_service.delete_object(image_name)
         except Exception as ex:
             # TODO: Implementar tratamento de inconsistência entre a remoção
             # da pizza e a exclusão da imagem no Object Storage, incluindo
@@ -403,10 +329,12 @@ def get_pizza_service(
         pizza_repository: PizzaRepository = Depends(
             get_pizza_repository
         ),
-        unit_of_work: UnitOfWork = Depends(get_unit_of_work),
-        objectstorage_service: ObjectStorageService = Depends(
-            get_objectstorage_service
-        )
+        unit_of_work: UnitOfWork = Depends(
+            get_unit_of_work
+        ),
+        objectstorage_write_service: ObjectStorageWriteService = Depends(
+            get_objectstorage_write_service
+        ),
 ) -> PizzaService:
     """
     Fornece o serviço responsável pelos casos de uso relacionados
@@ -423,5 +351,5 @@ def get_pizza_service(
     return PizzaService(
         pizza_repository=pizza_repository,
         unit_of_work=unit_of_work,
-        objectstorage_service=objectstorage_service
+        objectstorage_write_service=objectstorage_write_service
     )

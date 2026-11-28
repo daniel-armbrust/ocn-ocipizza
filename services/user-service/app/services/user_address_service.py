@@ -2,10 +2,6 @@
 # services/user_address_service.py
 #
 
-# As operações que alteram endereços utilizam o banco primário. Consultas que
-# toleram consistência eventual são responsabilidade do
-# UserAddressQueryService e utilizam o banco secundário regional.
-
 from uuid import uuid4, UUID
 
 from fastapi import Depends
@@ -38,6 +34,11 @@ MAX_ADDRESSES_PER_USER = 3
 class UserAddressService:
     """
     Serviço responsável pelas regras de negócio dos endereços dos usuários.
+
+    Esta camada concentra as operações que alteram endereços e utiliza o banco
+    primário para garantir consistência imediata e controle transacional. As
+    consultas que toleram consistência eventual são responsabilidade do
+    `UserAddressQueryService` e utilizam o banco secundário regional.
     """
 
     def __init__(self,

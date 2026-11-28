@@ -2,10 +2,6 @@
 # services/user_address_query_service.py
 #
 
-# As consultas deste serviço utilizam o banco secundário regional. Como a
-# replicação a partir do banco primário é assíncrona, os resultados possuem
-# consistência eventual e podem não refletir imediatamente uma escrita recente.
-
 from uuid import UUID
 
 from fastapi import Depends
@@ -17,7 +13,14 @@ from app.repositories.user_address_repository import UserAddressRepository
 
 
 class UserAddressQueryService:
-    """Serviço responsável pelas consultas de endereços dos usuários."""
+    """
+    Serviço responsável pelas consultas de endereços dos usuários.
+
+    Esta camada concentra os casos de uso exclusivamente de leitura e utiliza
+    o banco secundário regional. Como a replicação a partir do banco primário
+    é assíncrona, os resultados possuem consistência eventual e podem não
+    refletir imediatamente uma escrita recente.
+    """
 
     def __init__(self,
                  user_address_repository: UserAddressRepository) -> None:

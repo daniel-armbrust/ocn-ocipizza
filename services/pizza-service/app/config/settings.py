@@ -30,21 +30,29 @@ class Settings(BaseSettings):
         'production'
     ] = 'production'
 
-    # Região opcional para desenvolvimento local. Em execução na OCI, o
-    # Instance Principal identifica automaticamente a região do ambiente.
+    # Região opcional para desenvolvimento local. Em execução na OCI,
+    # será identificado automaticamente a região do ambiente.
     oci_region: str | None = None
 
     # Provider de persistência.
+    # TODO: Implementar suporte ao MySQL neste serviço.
     persistence_provider: Literal['nosql', 'sqlalchemy'] = 'nosql'
 
     # Oracle NoSQL
-    nosql_provider: Literal['local', 'oci']
+    nosql_provider: Literal['local', 'oci'] = 'oci'
     nosql_table_name: str = 'pizzas'
     nosql_endpoint: str | None = None
     nosql_compartment_id: str | None = None
 
-    # TODO: SQLAlchemy
-    database_url: str | None = None
+    # SQLAlchemy
+    #   URL de conexão com o MySQL primário, utilizada para escrita
+    #   e leituras que exigem consistência imediata.
+    database_write_url: str | None = None
+
+    # SQLAlchemy
+    #   URL de conexão com o MySQL regional, utilizada para leituras
+    #   que toleram consistência eventual.
+    database_read_url: str | None = None
 
     # Timeout padrão utilizado nas chamadas HTTP realizadas 
     # aos microserviços.
@@ -56,7 +64,10 @@ class Settings(BaseSettings):
     jwt_jwks_url: str
 
     # Object Storage
-    objectstorage_provider: Literal['minio', 'oci']
+    objectstorage_provider: Literal['minio', 'oci'] = 'oci'
+
+    # Região primária do Object Storage utilizada para operações de escrita.
+    objectstorage_write_region: str | None = None
     
     # Object Storage Bucket para as imagens das pizzas.
     objectstorage_bucket: str = 'pizza-images'
@@ -72,20 +83,17 @@ class Settings(BaseSettings):
     log_level: str = 'INFO'
     oci_log_id: str | None = None
 
-    # Define o método de autenticação utilizado para acessar os
-    # serviços OCI:
-    #   "None" desabilita a autenticação OCI, permitindo o uso de
-    #       serviços locais.
-    #   "config_file" utiliza as credenciais configuradas na máquina
-    #       de desenvolvimento.
-    #   "instance_principal" utiliza a identidade da instância Compute
-    #       no OCI.
-    #   "resource_principal" utiliza a identidade do recurso OCI, como 
-    #       um Build Pipeline ou Deployment Pipeline do OCI DevOps.
+    # Define o método de autenticação utilizado para acessar os serviços OCI:
+    #   None: desabilita a autenticação OCI, permitindo o uso de serviços locais.
+    #   "config_file": utiliza as credenciais configuradas na máquina de desenvolvimento.
+    #   "instance_principal": utiliza a identidade de uma instância Compute.
+    #   "resource_principal": utiliza a identidade do recurso OCI, como Container Instances.
+    #   "workload_identity": utiliza a identidade do workload executado no OKE.
     oci_auth_mode: Literal[
         'config_file',
         'instance_principal',
         'resource_principal',
+        'workload_identity'
     ] | None = None
 
     # Caminho do arquivo de configuração e profile usados para

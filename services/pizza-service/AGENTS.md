@@ -24,8 +24,10 @@ quando forem necessárias.
 - `models/`: representa o modelo interno da pizza e suas categorias.
 - `dependencies/`: fornece autenticação, repositórios, unidade de trabalho e
   Object Storage.
-- `services/objectstorage_service.py`: abstrai MinIO no desenvolvimento e OCI
-  Object Storage fora desse ambiente.
+- `services/objectstorage_read_service.py`: lê imagens no MinIO local ou no
+  bucket regional do OCI Object Storage.
+- `services/objectstorage_write_service.py`: grava e remove imagens no MinIO
+  local ou no bucket primário do OCI Object Storage.
 
 As rotas não devem acessar repositórios ou clientes de storage diretamente nem
 conter regras de negócio.

@@ -2,10 +2,6 @@
 # services/user_admin_query_service.py
 #
 
-# As consultas deste serviço utilizam o banco secundário regional. Como a
-# replicação a partir do banco primário é assíncrona, os resultados possuem
-# consistência eventual e podem não refletir imediatamente uma escrita recente.
-
 from uuid import UUID
 
 from fastapi import Depends
@@ -22,7 +18,14 @@ from app.repositories.user_repository import UserRepository
 
 
 class UserAdminQueryService:
-    """Serviço responsável pelas consultas administrativas de usuários."""
+    """
+    Serviço responsável pelas consultas administrativas de usuários.
+
+    Esta camada concentra os casos de uso administrativos exclusivamente de
+    leitura e utiliza o banco secundário regional. Como a replicação a partir
+    do banco primário é assíncrona, os resultados possuem consistência
+    eventual e podem não refletir imediatamente uma alteração administrativa.
+    """
 
     def __init__(self, user_repository: UserRepository) -> None:
         """
