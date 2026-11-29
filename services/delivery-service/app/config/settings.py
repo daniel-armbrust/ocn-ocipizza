@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     nosql_endpoint: str | None = None
     nosql_compartment_id: str | None = None
 
+    # URLs reservadas para a futura implementação do provider MySQL.
+    database_write_url: str | None = None
+    database_read_url: str | None = None
+
     # SQLAlchemy
     #   URL de conexão com o MySQL primário, utilizada para escrita
     #   e leituras que exigem consistência imediata.

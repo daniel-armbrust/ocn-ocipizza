@@ -26,9 +26,10 @@ definidos pela aplicação.
 - Em desenvolvimento, o Oracle NoSQL local deve ser preparado pelo
   `bootstrap.sh`. O bootstrap pode recriar a tabela e remover os dados locais;
   não o execute contra dados que precisem ser preservados.
-- O suporte ao MySQL será implementado futuramente. Não adicione estruturas
-  parciais desse provider sem implementar repositório, unidade de trabalho,
-  configuração e documentação correspondentes.
+- O suporte ao MySQL será implementado futuramente. As estruturas existentes
+  em `repositories/orm/` e `repositories/sqlalchemy/` são scaffolds mantidos
+  intencionalmente, mas não devem ser conectadas ao runtime antes da
+  implementação completa do provider e de sua documentação.
 
 ## Organização do código
 

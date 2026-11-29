@@ -31,7 +31,9 @@ ambiente local de desenvolvimento, utilize o script `bootstrap.sh`.
 | `user-service` | Publica o JWKS e emite os access tokens JWT utilizados na autenticação. |
 
 O Oracle NoSQL é o único provider implementado atualmente. O suporte ao MySQL
-será desenvolvido futuramente e não faz parte do runtime atual.
+será desenvolvido futuramente e não faz parte do runtime atual. As estruturas
+em `repositories/orm/` e `repositories/sqlalchemy/` permanecem no projeto como
+scaffolding, sem serem carregadas pelas dependências da aplicação.
 
 Na OCI, `delivery_areas` é uma Global Active Table com uma réplica em GRU e
 outra em VCP. Cada instância do `delivery-service` identifica automaticamente
@@ -53,6 +55,9 @@ As bibliotecas são instaladas a partir do arquivo `requirements.txt`:
 | FastAPI | 0.141.1 | Implementação da API REST e injeção de dependências. |
 | pydantic-settings | 2.10.1 | Leitura e validação das configurações de ambiente. |
 | HTTPX | 0.28.1 | Consulta assíncrona ao JWKS publicado pelo `user-service`. |
+| SQLAlchemy | 2.0.43 | Scaffolding do futuro provider relacional. |
+| Alembic | 1.16.5 | Dependência reservada para futuras migrations relacionais. |
+| PyMySQL | 1.1.2 | Driver reservado para a futura conexão MySQL. |
 | PyJWT com extra `crypto` | `>=2.10,<3` | Validação de access tokens JWT assinados com RS256. |
 | cryptography | 50.0.2 | Primitivas criptográficas utilizadas na validação dos tokens JWT. |
 | OCI SDK | 2.189.0 | Envio de logs ao OCI Logging. |
