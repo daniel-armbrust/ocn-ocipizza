@@ -9,7 +9,11 @@ from sqlalchemy.orm import Session
 from app.config.settings import settings
 
 from app.repositories.sqlalchemy.connection import get_session
-from app.repositories.nosql.connection import get_nosql_handle
+
+from app.repositories.nosql.connection import (
+    get_nosql_handle,
+    get_write_nosql_handle,
+)
 
 from app.repositories.unit_of_work import UnitOfWork
 from app.repositories.sqlalchemy.sqlalchemy_unit_of_work import SqlAlchemyUnitOfWork
@@ -51,7 +55,7 @@ def get_unit_of_work(
     )
 
 
-def get_order_repository(
+def get_read_order_repository(
     session: Session | None = Depends(get_session),
     handle: NoSQLHandle | None = Depends(get_nosql_handle)
 ) -> OrderRepository:
@@ -75,14 +79,52 @@ def get_order_repository(
             handle=_require_nosql_handle(handle),
             table_name=settings.nosql_table_name,
 
-            # Contorna a ordenação global incompatível com o 
-            # NoSQL local em ambiente de desenvolvimento 
+            # Contorna a ordenação global incompatível com o
+            # Oracle NoSQL executado localmente
             # (ghcr.io/oracle/nosql:latest-ce).
-            use_client_side_sort=settings.app_env == 'development'
+            use_client_side_sort=settings.nosql_provider == 'local',
         )
 
     if settings.persistence_provider == 'sqlalchemy':
         _require_sqlalchemy_session(session)
+        raise RuntimeError(
+            'SQLAlchemy order repository is not implemented.'
+        )
+
+    raise RuntimeError(
+        'Unsupported persistence provider: '
+        f'{settings.persistence_provider}'
+    )
+
+
+def get_write_order_repository(
+    session: Session | None = Depends(get_session),
+    handle: NoSQLHandle | None = Depends(get_write_nosql_handle),
+) -> OrderRepository:
+    """
+    Fornece o repositório direcionado à região única de escrita.
+
+    Args:
+        session: Sessão disponibilizada para um futuro provider relacional.
+        handle: Handle Oracle NoSQL configurado para `ORDER_WRITE_REGION`.
+
+    Returns:
+        Repositório de pedidos configurado para comandos de escrita.
+
+    Raises:
+        RuntimeError: Quando o provider não for suportado.
+    """
+
+    if settings.persistence_provider == 'nosql':
+        return NosqlOrderRepository(
+            handle=_require_nosql_handle(handle),
+            table_name=settings.nosql_table_name,
+            use_client_side_sort=settings.nosql_provider == 'local',
+        )
+
+    if settings.persistence_provider == 'sqlalchemy':
+        _require_sqlalchemy_session(session)
+
         raise RuntimeError(
             'SQLAlchemy order repository is not implemented.'
         )

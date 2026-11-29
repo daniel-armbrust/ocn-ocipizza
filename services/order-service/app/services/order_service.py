@@ -33,7 +33,7 @@ from app.services.order_email_service import (
 )
 
 from app.repositories.order_repository import OrderRepository
-from app.dependencies.database import get_order_repository
+from app.dependencies.database import get_write_order_repository
 
 from app.repositories.unit_of_work import UnitOfWork
 from app.dependencies.database import get_unit_of_work
@@ -45,10 +45,11 @@ from app.utils.utils import now_utc
 
 class OrderService:
     """
-    Implementa os casos de uso relacionados aos pedidos.
+    Implementa os comandos relacionados ao ciclo de vida dos pedidos.
 
-    A camada de serviço constrói o domínio e controla a unidade de trabalho
-    sem conhecer o provider utilizado para persistência.
+    Esta camada concentra criação, atualização e remoção. As consultas
+    expostas pelas rotas pertencem ao `OrderQueryService`, que utiliza a
+    réplica Global Active da região atual com consistência eventual.
     """
 
     def __init__(self,
@@ -74,163 +75,6 @@ class OrderService:
         self.unit_of_work = unit_of_work
         self.order_email_service = order_email_service
 
-    def get_by_user_id(self,
-                       user_id: UUID,
-                       limit: int = 10,
-                       offset: int = 0) -> list[Order]:
-        """
-        Retorna uma página dos pedidos pertencentes ao usuário.
-
-        Args:
-            user_id: Identificador do usuário autenticado.
-            limit: Quantidade máxima de pedidos retornados.
-            offset: Quantidade de pedidos ignorados antes do retorno.
-
-        Returns:
-            Pedidos encontrados, do mais recente para o mais antigo.
-
-        Raises:
-            OrderQueryError: Quando o repositório não conseguir concluir a
-                consulta.
-        """
-
-        try:
-            return self.order_repository.get_by_user_id(
-                user_id=user_id,
-                limit=limit,
-                offset=offset
-            )
-        except Exception as ex:
-            raise OrderQueryError('Error retrieving orders.') from ex
-
-    def get_by_id(self, user_id: UUID, order_id: UUID) -> Order:
-        """
-        Retorna um pedido pertencente ao usuário autenticado.
-
-        A ausência do pedido e a tentativa de consultar um pedido de outro
-        usuário produzem a mesma resposta para não revelar sua existência.
-
-        Args:
-            user_id: Identificador do usuário autenticado.
-            order_id: Identificador do pedido solicitado.
-
-        Returns:
-            Pedido encontrado e pertencente ao usuário.
-
-        Raises:
-            OrderNotFoundError: Quando o pedido não existir ou pertencer a
-                outro usuário.
-            OrderQueryError: Quando o repositório não conseguir concluir a
-                consulta.
-        """
-
-        try:
-            order = self.order_repository.get_by_id(
-                order_id=order_id,
-                user_id=user_id
-            )
-        except Exception as ex:
-            raise OrderQueryError('Error retrieving order.') from ex
-
-        # A validação do proprietário impede que um UUID conhecido seja usado
-        # para consultar os dados históricos do pedido de outro usuário.
-        if order is None or order.user_id != user_id:
-            raise OrderNotFoundError('Order not found.')
-
-        return order
-
-    def get_all(self,
-                order_status: OrderStatus | None = None,
-                payment_status: PaymentStatus | None = None,
-                limit: int = 10,
-                offset: int = 0) -> list[Order]:
-        """
-        Retorna uma página de pedidos para acompanhamento administrativo.
-
-        Args:
-            order_status: Estado do pedido utilizado como filtro opcional.
-            payment_status: Estado do pagamento utilizado como filtro
-                opcional.
-            limit: Quantidade máxima de pedidos retornados.
-            offset: Quantidade de pedidos ignorados antes do retorno.
-
-        Returns:
-            Pedidos correspondentes aos filtros informados.
-
-        Raises:
-            OrderQueryError: Quando o repositório não conseguir concluir a
-                consulta.
-        """
-
-        try:
-            return self.order_repository.get_all(
-                order_status=order_status,
-                payment_status=payment_status,
-                limit=limit,
-                offset=offset
-            )
-        except Exception as ex:
-            raise OrderQueryError('Error retrieving orders.') from ex
-
-    def get_by_id_for_admin(self, order_id: UUID) -> Order:
-        """
-        Retorna um pedido para acompanhamento administrativo.
-
-        Diferentemente da consulta do usuário, esta operação não restringe o
-        pedido por proprietário, pois a autorização administrativa já foi
-        validada pela dependência da rota.
-
-        Args:
-            order_id: Identificador do pedido solicitado.
-
-        Returns:
-            Pedido encontrado.
-
-        Raises:
-            OrderNotFoundError: Quando o pedido não existir.
-            OrderQueryError: Quando o repositório não conseguir concluir a
-                consulta.
-        """
-
-        try:
-            order = self.order_repository.get_by_id(order_id=order_id)
-        except Exception as ex:
-            raise OrderQueryError('Error retrieving order.') from ex
-
-        if order is None:
-            raise OrderNotFoundError('Order not found.')
-
-        return order
-
-    def get_summary(self) -> dict[str, int]:
-        """
-        Retorna os indicadores de pedidos do painel administrativo.
-
-        Returns:
-            Quantidades de pedidos de hoje e dos estados operacionais.
-
-        Raises:
-            OrderQueryError: Quando o repositório não conseguir concluir as
-                consultas agregadas.
-        """
-
-        # Define o início do dia em UTC usado no indicador orders_today.
-        today_start = now_utc().replace(
-            hour=0,
-            minute=0,
-            second=0,
-            microsecond=0
-        )
-
-        try:
-            return self.order_repository.get_summary(
-                created_since=today_start
-            )
-        except Exception as ex:
-            raise OrderQueryError(
-                'Error retrieving order summary.'
-            ) from ex
-
     def update_status_for_admin(self,
                                 order_id: UUID,
                                 order_status: OrderStatus) -> Order:
@@ -250,7 +94,7 @@ class OrderService:
             OrderUpdateError: Quando não for possível persistir a alteração.
         """
 
-        order = self.get_by_id_for_admin(order_id=order_id)
+        order = self._get_order_from_write_region(order_id=order_id)
         order.status = order_status
         order.updated_at = now_utc()
 
@@ -290,7 +134,7 @@ class OrderService:
             OrderDeleteError: Quando não for possível removê-lo.
         """
 
-        order = self.get_by_id_for_admin(order_id=order_id)
+        order = self._get_order_from_write_region(order_id=order_id)
 
         try:
             self.order_repository.delete(order)
@@ -428,6 +272,34 @@ class OrderService:
 
         return created_order
 
+    def _get_order_from_write_region(self, order_id: UUID) -> Order:
+        """
+        Carrega um pedido na região única de escrita.
+
+        Esta consulta faz parte da própria operação de atualização ou
+        remoção e utiliza o mesmo repositório regional do comando.
+
+        Args:
+            order_id: Identificador do pedido solicitado.
+
+        Returns:
+            Pedido encontrado na região de escrita.
+
+        Raises:
+            OrderNotFoundError: Quando o pedido não existir.
+            OrderQueryError: Quando o repositório não concluir a consulta.
+        """
+
+        try:
+            order = self.order_repository.get_by_id(order_id=order_id)
+        except Exception as ex:
+            raise OrderQueryError('Error retrieving order.') from ex
+
+        if order is None:
+            raise OrderNotFoundError('Order not found.')
+
+        return order
+
     @staticmethod
     def _resolve_idempotent_order(order: Order,
                                   user_id: UUID,
@@ -467,9 +339,15 @@ class OrderService:
 
 
 def get_order_service(
-    order_repository: OrderRepository = Depends(get_order_repository),
-    unit_of_work: UnitOfWork = Depends(get_unit_of_work),
-    order_email_service: OrderEmailService = Depends(get_order_email_service)
+    order_repository: OrderRepository = Depends(
+        get_write_order_repository
+    ),
+    unit_of_work: UnitOfWork = Depends(
+        get_unit_of_work
+    ),
+    order_email_service: OrderEmailService = Depends(
+        get_order_email_service
+    )
 ) -> OrderService:
     """
     Fornece o serviço configurado para os casos de uso de pedidos.

@@ -39,7 +39,30 @@ def get_nosql_handle() -> Generator[NoSQLHandle | None, None, None]:
         handle.close()
 
 
-def create_nosql_handle() -> NoSQLHandle:
+def get_write_nosql_handle() -> Generator[NoSQLHandle | None, None, None]:
+    """
+    Fornece um handle direcionado à região única de escrita.
+
+    Yields:
+        Handle configurado para `ORDER_WRITE_REGION` quando o provider for
+        OCI NoSQL. No ambiente local, utiliza o mesmo endpoint das leituras.
+    """
+
+    if settings.persistence_provider != 'nosql':
+        yield None
+        return
+
+    handle = create_nosql_handle(
+        region=settings.order_write_region
+    )
+
+    try:
+        yield handle
+    finally:
+        handle.close()
+
+
+def create_nosql_handle(region: str | None = None) -> NoSQLHandle:
     """
     Cria um handle Oracle NoSQL para uso fora da injeção do FastAPI.
 
@@ -61,7 +84,7 @@ def create_nosql_handle() -> NoSQLHandle:
         return _create_local_nosql_handle()
     
     if settings.nosql_provider == 'oci':
-        return _create_oci_nosql_handle()
+        return _create_oci_nosql_handle(region=region)
     
     raise ValueError(
         f'Unsupported NoSQL provider: {settings.nosql_provider}'
@@ -99,7 +122,7 @@ def _create_local_nosql_handle() -> NoSQLHandle:
     return NoSQLHandle(config)
 
 
-def _create_oci_nosql_handle() -> NoSQLHandle:
+def _create_oci_nosql_handle(region: str | None = None) -> NoSQLHandle:
     """
     Cria um handle para acesso ao Oracle NoSQL Database Cloud Service.
 
@@ -111,13 +134,13 @@ def _create_oci_nosql_handle() -> NoSQLHandle:
             definida ou o modo de autenticação não seja suportado.
     """
 
-    region = None  
+    target_region = region
 
     # Utiliza o arquivo de configuração OCI para autenticação,
     # normalmente durante a execução local da aplicação.
     if settings.oci_auth_mode == 'config_file':
 
-        if not settings.oci_region:
+        if not target_region and not settings.oci_region:
             raise ValueError(
                 'OCI_REGION is required when NOSQL_PROVIDER is oci.'
             )
@@ -134,7 +157,7 @@ def _create_oci_nosql_handle() -> NoSQLHandle:
         )
 
         # Obtém a região a partir do arquivo de configuração.
-        region = settings.oci_region
+        target_region = target_region or settings.oci_region
 
     # Utiliza a identidade da própria Compute Instance para autenticação,
     # evitando o uso de chaves e credenciais armazenadas localmente.
@@ -145,9 +168,9 @@ def _create_oci_nosql_handle() -> NoSQLHandle:
 
         # Obtém a região automaticamente com base na localidade 
         # em que a aplicação está sendo executada no OCI.
-        region = authorization_provider.get_region()
+        target_region = target_region or authorization_provider.get_region()
 
-        if not region:
+        if not target_region:
             raise ValueError(
                 'Unable to determine OCI region '
                 'from Instance Principal.'
@@ -166,7 +189,7 @@ def _create_oci_nosql_handle() -> NoSQLHandle:
         )
 
     config = (
-        NoSQLHandleConfig(region)
+        NoSQLHandleConfig(target_region)
         .set_authorization_provider(authorization_provider)
         .set_default_compartment(settings.nosql_compartment_id)
     )

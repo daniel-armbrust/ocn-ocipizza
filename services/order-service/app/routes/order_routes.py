@@ -14,6 +14,10 @@ from app.schemas.jsend_schema import JSendSuccessResponse
 from app.schemas.order_schema import OrderCreateRequest, OrderResponse
 
 from app.services.order_service import OrderService, get_order_service
+from app.services.order_query_service import (
+    OrderQueryService,
+    get_order_query_service,
+)
 
 router = APIRouter()
 
@@ -28,8 +32,12 @@ router = APIRouter()
 def get_orders(
     limit: int = Query(default=10, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    user_id: UUID = Depends(get_current_user_id),
-    service: OrderService = Depends(get_order_service)
+    user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: OrderQueryService = Depends(
+        get_order_query_service
+    )
 ) -> JSendSuccessResponse:
     """
     Retorna os pedidos pertencentes ao usuário autenticado.
@@ -71,8 +79,12 @@ def get_orders(
 )
 def get_order(
     order_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-    service: OrderService = Depends(get_order_service)
+    user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: OrderQueryService = Depends(
+        get_order_query_service
+    )
 ) -> JSendSuccessResponse:
     """
     Retorna um pedido pertencente ao usuário autenticado.
@@ -107,8 +119,12 @@ def get_order(
 )
 def create_order(
     payload: OrderCreateRequest,
-    user_id: UUID = Depends(get_current_user_id),
-    service: OrderService = Depends(get_order_service)
+    user_id: UUID = Depends(
+        get_current_user_id
+    ),
+    service: OrderService = Depends(
+        get_order_service
+    )
 ) -> JSendSuccessResponse:
     """
     Cria um pedido para o usuário autenticado.

@@ -103,6 +103,7 @@ NOSQL_PROVIDER=local
 NOSQL_TABLE_NAME=orders
 NOSQL_ENDPOINT=http://localhost:18080
 NOSQL_COMPARTMENT_ID=
+ORDER_WRITE_REGION=sa-saopaulo-1
 
 # SQLAlchemy
 DATABASE_URL=
@@ -165,6 +166,7 @@ ensure_env_variable 'RABBITMQ_USERNAME' 'oci_pizza'
 ensure_env_variable 'RABBITMQ_PASSWORD' 'oci_pizza'
 ensure_env_variable 'NOSQL_PROVIDER' 'local'
 ensure_env_variable 'NOSQL_COMPARTMENT_ID' ''
+ensure_env_variable 'ORDER_WRITE_REGION' 'sa-saopaulo-1'
 ensure_env_variable 'OCI_REGION' 'sa-saopaulo-1'
 ensure_env_variable 'OCI_AUTH_MODE' ''
 ensure_env_variable 'OCI_CONFIG_FILE' ''
@@ -185,7 +187,7 @@ declare -A ENVIRONMENT_OVERRIDES
 for variable in \
     APP_NAME APP_ENV DEBUG LOG_LEVEL OCI_LOG_ID \
     PERSISTENCE_PROVIDER NOSQL_PROVIDER NOSQL_TABLE_NAME NOSQL_ENDPOINT \
-    NOSQL_COMPARTMENT_ID DATABASE_URL HTTP_CLIENT_TIMEOUT \
+    NOSQL_COMPARTMENT_ID ORDER_WRITE_REGION DATABASE_URL HTTP_CLIENT_TIMEOUT \
     OCI_REGION OCI_AUTH_MODE OCI_CONFIG_FILE \
     OCI_CONFIG_PROFILE MESSAGING_PROVIDER QUEUE_NAME OCI_QUEUE_ID \
     QUEUE_COMPARTMENT_ID RABBITMQ_HOST RABBITMQ_PORT RABBITMQ_USERNAME \
@@ -216,6 +218,7 @@ export NOSQL_PROVIDER="${NOSQL_PROVIDER:-local}"
 export NOSQL_TABLE_NAME="${NOSQL_TABLE_NAME:-orders}"
 export NOSQL_ENDPOINT="${NOSQL_ENDPOINT:-http://localhost:18080}"
 export NOSQL_COMPARTMENT_ID="${NOSQL_COMPARTMENT_ID:-}"
+export ORDER_WRITE_REGION="${ORDER_WRITE_REGION:-sa-saopaulo-1}"
 
 export DATABASE_URL="${DATABASE_URL:-}"
 export HTTP_CLIENT_TIMEOUT="${HTTP_CLIENT_TIMEOUT:-10.0}"
@@ -321,6 +324,7 @@ if os.environ['OCI_AUTH_MODE'] == 'config_file':
         file_location=os.environ['OCI_CONFIG_FILE'],
         profile_name=os.environ.get('OCI_CONFIG_PROFILE')
     )
+
     config['region'] = os.environ['OCI_REGION']
     queue_admin_client = oci.queue.QueueAdminClient(config=config)
 else:
@@ -359,7 +363,6 @@ from borneo import TableLimits, TableRequest
 
 from app.repositories.nosql.connection import create_nosql_handle
 
-
 table_name = settings.nosql_table_name
 
 # O Oracle NoSQL limita o tenant a quatro operações DDL por minuto. O
@@ -373,7 +376,6 @@ if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', table_name):
     raise ValueError('NOSQL_TABLE_NAME possui um identificador inválido.')
 
 handle = create_nosql_handle()
-
 
 def execute_ddl(
     statement: str,
@@ -515,6 +517,7 @@ from uuid import UUID
 from app.config.settings import settings
 from app.dependencies.messaging import get_message_publisher
 from app.messaging.message_publisher import MessagePublisher
+
 from app.models.order import (
     CustomerSnapshot,
     DeliveryAddressSnapshot,
@@ -523,12 +526,14 @@ from app.models.order import (
     OrderStatus,
     PaymentStatus
 )
+
 from app.repositories.nosql.connection import create_nosql_handle
+
 from app.repositories.nosql.nosql_order_repository import (
     NosqlOrderRepository
 )
-from app.services.order_email_service import OrderEmailService
 
+from app.services.order_email_service import OrderEmailService
 
 demo_user_id = UUID('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
 demo_order_id = UUID('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')

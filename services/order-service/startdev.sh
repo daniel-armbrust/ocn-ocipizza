@@ -13,7 +13,7 @@ declare -A ENVIRONMENT_OVERRIDES
 
 for variable in \
     APP_NAME APP_ENV DEBUG LOG_LEVEL OCI_LOG_ID PERSISTENCE_PROVIDER NOSQL_PROVIDER \
-    NOSQL_TABLE_NAME NOSQL_ENDPOINT NOSQL_COMPARTMENT_ID \
+    NOSQL_TABLE_NAME NOSQL_ENDPOINT NOSQL_COMPARTMENT_ID ORDER_WRITE_REGION \
     DATABASE_URL HTTP_CLIENT_TIMEOUT \
     OCI_REGION OCI_AUTH_MODE OCI_CONFIG_FILE OCI_CONFIG_PROFILE \
     JWT_ISSUER JWT_AUDIENCE JWT_JWKS_URL MESSAGING_PROVIDER QUEUE_NAME \
@@ -47,6 +47,7 @@ export NOSQL_PROVIDER="${NOSQL_PROVIDER:-local}"
 export NOSQL_TABLE_NAME="${NOSQL_TABLE_NAME:-orders}"
 export NOSQL_ENDPOINT="${NOSQL_ENDPOINT:-http://localhost:18080}"
 export NOSQL_COMPARTMENT_ID="${NOSQL_COMPARTMENT_ID:-}"
+export ORDER_WRITE_REGION="${ORDER_WRITE_REGION:-sa-saopaulo-1}"
 
 export DATABASE_URL="${DATABASE_URL:-}"
 export HTTP_CLIENT_TIMEOUT="${HTTP_CLIENT_TIMEOUT:-10.0}"
@@ -131,12 +132,12 @@ import oci.queue
 
 from oci.auth.signers import InstancePrincipalsSecurityTokenSigner
 
-
 if os.environ['OCI_AUTH_MODE'] == 'config_file':
     config = oci.config.from_file(
         file_location=os.environ['OCI_CONFIG_FILE'],
         profile_name=os.environ.get('OCI_CONFIG_PROFILE')
     )
+
     config['region'] = os.environ['OCI_REGION']
     queue_admin_client = oci.queue.QueueAdminClient(config=config)
 else:
@@ -145,7 +146,6 @@ else:
         config={'region': signer.region},
         signer=signer
     )
-
 
 queue_collection = queue_admin_client.list_queues(
     compartment_id=os.environ['QUEUE_COMPARTMENT_ID'],

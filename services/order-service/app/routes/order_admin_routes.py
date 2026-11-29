@@ -23,6 +23,10 @@ from app.schemas.order_schema import (
 from app.responses.jsend import success_response
 
 from app.services.order_service import OrderService, get_order_service
+from app.services.order_query_service import (
+    OrderQueryService,
+    get_order_query_service,
+)
 
 router = APIRouter()
 
@@ -39,8 +43,12 @@ def get_orders(
     payment_status: PaymentStatus | None = Query(default=None),
     limit: int = Query(default=10, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
-    _: UUID = Depends(get_current_order_operator_id),
-    service: OrderService = Depends(get_order_service)
+    _: UUID = Depends(
+        get_current_order_operator_id
+    ),
+    service: OrderQueryService = Depends(
+        get_order_query_service
+    )
 ) -> JSendSuccessResponse:
     """
     Retorna os pedidos disponíveis para acompanhamento administrativo.
@@ -84,8 +92,12 @@ def get_orders(
     response_model=JSendSuccessResponse
 )
 def get_order_summary(
-    _: UUID = Depends(get_current_order_operator_id),
-    service: OrderService = Depends(get_order_service)
+    _: UUID = Depends(
+        get_current_order_operator_id
+    ),
+    service: OrderQueryService = Depends(
+        get_order_query_service
+    )
 ) -> JSendSuccessResponse:
     """
     Retorna os indicadores agregados do painel de pedidos.
@@ -117,8 +129,12 @@ def get_order_summary(
 )
 def get_order(
     order_id: UUID,
-    _: UUID = Depends(get_current_order_operator_id),
-    service: OrderService = Depends(get_order_service)
+    _: UUID = Depends(
+        get_current_order_operator_id
+    ),
+    service: OrderQueryService = Depends(
+        get_order_query_service
+    )
 ) -> JSendSuccessResponse:
     """
     Retorna um pedido para acompanhamento administrativo.
@@ -154,8 +170,12 @@ def get_order(
 def update_order_status(
     order_id: UUID,
     payload: OrderStatusUpdateRequest,
-    _: UUID = Depends(get_current_order_operator_id),
-    service: OrderService = Depends(get_order_service)
+    _: UUID = Depends(
+        get_current_order_operator_id
+    ),
+    service: OrderService = Depends(
+        get_order_service
+    )
 ) -> JSendSuccessResponse:
     """
     Atualiza administrativamente o status de um pedido.
@@ -193,8 +213,12 @@ def update_order_status(
 )
 def delete_order(
     order_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: OrderService = Depends(get_order_service)
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: OrderService = Depends(
+        get_order_service
+    )
 ) -> JSendSuccessResponse:
     """
     Remove administrativamente um pedido.

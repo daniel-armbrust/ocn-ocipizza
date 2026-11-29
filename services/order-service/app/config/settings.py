@@ -34,8 +34,9 @@ class Settings(BaseSettings):
     # será identificado automaticamente a região do ambiente.
     oci_region: str | None = None
 
-    # Persistência
-    persistence_provider: Literal['nosql', 'sqlalchemy'] = 'nosql'
+    # Provider de persistência.
+    # TODO: Implementar suporte ao MySQL neste serviço.
+    persistence_provider: Literal['nosql'] = 'nosql'
 
     # Oracle NoSQL
     nosql_provider: Literal['local', 'oci']
@@ -43,8 +44,18 @@ class Settings(BaseSettings):
     nosql_endpoint: str | None = None
     nosql_compartment_id: str | None = None
 
+    # Região única utilizada pelos comandos de escrita de pedidos.
+    order_write_region: str = 'sa-saopaulo-1'
+
     # SQLAlchemy
-    database_url: str | None = None
+    #   URL de conexão com o MySQL primário, utilizada para escrita
+    #   e leituras que exigem consistência imediata.
+    database_write_url: str | None = None
+
+    # SQLAlchemy
+    #   URL de conexão com o MySQL regional, utilizada para leituras
+    #   que toleram consistência eventual.
+    database_read_url: str | None = None
 
     # Mensageria
     messaging_provider: Literal['rabbitmq', 'oci_queue'] = 'oci_queue'
@@ -73,17 +84,17 @@ class Settings(BaseSettings):
     log_level: str = 'INFO'
     oci_log_id: str | None = None
 
-    # Define o método de autenticação utilizado para acessar os
-    # serviços OCI:
-    #   None desabilita a autenticação OCI, permitindo o uso de
-    #       serviços locais.
-    #   "config_file" utiliza as credenciais configuradas na máquina
-    #       de desenvolvimento.
-    #   "instance_principal" utiliza a identidade da instância Compute
-    #       no OCI.
+    # Define o método de autenticação utilizado para acessar os serviços OCI:
+    #   None: desabilita a autenticação OCI, permitindo serviços locais.
+    #   "config_file": utiliza as credenciais da máquina de desenvolvimento.
+    #   "instance_principal": utiliza a identidade de uma instância Compute.
+    #   "resource_principal": utiliza a identidade de um recurso OCI.
+    #   "workload_identity": utiliza a identidade do workload no OKE.
     oci_auth_mode: Literal[
         'config_file',
         'instance_principal',
+        'resource_principal',
+        'workload_identity'
     ] | None = None
 
     # Caminho do arquivo de configuração e profile usados para

@@ -209,8 +209,19 @@ desenvolvimento, `NOSQL_ENDPOINT` é obrigatório e aponta para o Oracle NoSQL
 local.
 
 Fora de `development`, cada instância do serviço acessa o Oracle NoSQL da
-região OCI em que está sendo executada. A autenticação utiliza Instance
-Principal e `OCI_REGION` é obrigatória para selecionar a região.
+região OCI em que está sendo executada. Com Instance Principal, essa região
+é identificada automaticamente.
+
+As consultas HTTP são concentradas no `OrderQueryService` e utilizam a
+réplica Global Active da região atual. Como a replicação entre regiões é
+assíncrona, essas consultas possuem consistência eventual. Criações,
+atualizações e remoções permanecem no `OrderService`.
+
+O `OrderService` direciona seus comandos para `ORDER_WRITE_REGION`, cujo valor
+padrão é `sa-saopaulo-1`. Assim, os pods de GRU e VCP consultam a réplica
+local, mas criam e alteram pedidos somente na região escritora. Em um failover,
+a região deve ser alterada de forma coordenada para evitar escritas simultâneas
+nas duas regiões.
 
 A tabela `orders` contém os campos:
 
@@ -330,7 +341,8 @@ O logging é configurado durante a inicialização da aplicação:
 - Os logs são sempre enviados para `stdout`
 - Fora de `development`, eles também são enviados ao OCI Logging pela Logging
   Ingestion API
-- A autenticação no OCI Logging utiliza Instance Principal
+- A autenticação no OCI Logging utiliza a estratégia definida por
+  `OCI_AUTH_MODE`.
 - Fora de `development`, `OCI_LOG_ID` é obrigatório
 - Exceções inesperadas e falhas internas de criação, consulta ou atualização
   são registradas antes da resposta HTTP 500
@@ -770,7 +782,8 @@ Os handlers globais utilizam códigos com o prefixo `ORDER_SERVICE_`:
 | `NOSQL_TABLE_NAME` | `orders` | Nome da tabela Oracle NoSQL. |
 | `NOSQL_ENDPOINT` | — | Endpoint Oracle NoSQL obrigatório em desenvolvimento. |
 | `NOSQL_COMPARTMENT_ID` | — | OCID do compartment relacionado ao NoSQL. |
-| `OCI_REGION` | — | Região Oracle NoSQL obrigatória fora de desenvolvimento. |
+| `ORDER_WRITE_REGION` | `sa-saopaulo-1` | Região única utilizada para criar, atualizar e remover pedidos. |
+| `OCI_REGION` | — | Região utilizada com autenticação por arquivo de configuração. |
 | `DATABASE_URL` | — | URL reservada para o provider SQLAlchemy. |
 | `MESSAGING_PROVIDER` | Obrigatório | Provider de mensageria: `rabbitmq` ou `oci_queue`. |
 | `QUEUE_NAME` | `notifications-queue` | Nome lógico da fila de notificações. |
@@ -780,7 +793,7 @@ Os handlers globais utilizam códigos com o prefixo `ORDER_SERVICE_`:
 | `RABBITMQ_USERNAME` | — | Usuário obrigatório para RabbitMQ. |
 | `RABBITMQ_PASSWORD` | — | Senha obrigatória para RabbitMQ. |
 | `OCI_QUEUE_ID` | — | OCID obrigatório para OCI Queue. |
-| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file` ou `instance_principal`. |
+| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file`, `instance_principal`, `resource_principal` ou `workload_identity`. |
 | `OCI_CONFIG_FILE` | — | Arquivo de configuração OCI quando `OCI_AUTH_MODE=config_file`. |
 | `OCI_CONFIG_PROFILE` | `DEFAULT` | Profile utilizado no arquivo de configuração OCI. |
 | `HTTP_CLIENT_TIMEOUT` | `10.0` | Timeout da consulta HTTP ao JWKS, em segundos. |
