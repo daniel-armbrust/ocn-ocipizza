@@ -23,7 +23,14 @@ def get_oci_credentials() -> tuple[dict, object | None]:
 
     # Autenticação por arquivo de configuração local.
     if settings.oci_auth_mode == 'config_file':
-        config = oci.config.from_file(profile_name=settings.oci_config_profile)
+        config_file_args = {
+            'profile_name': settings.oci_config_profile
+        }
+
+        if settings.oci_config_file:
+            config_file_args['file_location'] = settings.oci_config_file
+
+        config = oci.config.from_file(**config_file_args)
         return config, None
 
     # Autenticação pela identidade da instância Compute.

@@ -334,7 +334,7 @@ def get_pizza_service(
         ),
         objectstorage_write_service: ObjectStorageWriteService = Depends(
             get_objectstorage_write_service
-        ),
+        )
 ) -> PizzaService:
     """
     Fornece o serviço responsável pelos casos de uso relacionados

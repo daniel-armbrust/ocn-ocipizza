@@ -15,16 +15,20 @@ definidos pela aplicação.
 
 ## Persistência
 
-- O provider atualmente implementado é o Oracle NoSQL.
-- A seleção do provider deve ocorrer pela configuração existente, sem criar
-  conexões diretamente nas rotas ou nos serviços.
+- O Oracle NoSQL é o único provider atualmente implementado.
+- Na OCI, a tabela `delivery_areas` utiliza Global Active Tables em GRU e VCP.
+  Cada instância do serviço deve acessar a réplica da própria região.
+- Leituras e escritas podem ocorrer nas duas regiões. Como a replicação é
+  assíncrona, operações realizadas em regiões diferentes estão sujeitas à
+  consistência eventual.
 - O acesso aos dados deve ser feito por `repositories/` e pela injeção de
   dependências definida em `dependencies/database.py`.
 - Em desenvolvimento, o Oracle NoSQL local deve ser preparado pelo
   `bootstrap.sh`. O bootstrap pode recriar a tabela e remover os dados locais;
   não o execute contra dados que precisem ser preservados.
-- Não adicione um provider alternativo sem implementar seu repositório,
-  unidade de trabalho, configuração e documentação correspondente.
+- O suporte ao MySQL será implementado futuramente. Não adicione estruturas
+  parciais desse provider sem implementar repositório, unidade de trabalho,
+  configuração e documentação correspondentes.
 
 ## Organização do código
 
@@ -32,6 +36,10 @@ definidos pela aplicação.
   resposta JSend.
 - `services/`: concentra regras de normalização de CEP, consulta de faixas e
   operações CRUD das áreas.
+- `services/delivery_area_query_service.py`: concentra as consultas realizadas
+  na réplica NoSQL da região atual.
+- `services/delivery_area_service.py`: concentra os comandos administrativos
+  de criação, atualização e exclusão.
 - `repositories/`: encapsula a persistência das áreas de entrega.
 - `schemas/`: define os contratos de entrada e saída da API.
 - `models/`: representa o modelo interno de uma área de entrega.

@@ -15,7 +15,7 @@ declare -A ENVIRONMENT_OVERRIDES
 for variable in \
     APP_NAME APP_ENV DEBUG LOG_LEVEL OCI_LOG_ID PERSISTENCE_PROVIDER \
     NOSQL_PROVIDER NOSQL_TABLE_NAME NOSQL_ENDPOINT NOSQL_COMPARTMENT_ID \
-    DATABASE_URL HTTP_CLIENT_TIMEOUT OCI_REGION OCI_AUTH_MODE OCI_CONFIG_FILE \
+    HTTP_CLIENT_TIMEOUT OCI_REGION OCI_AUTH_MODE OCI_CONFIG_FILE \
     OCI_CONFIG_PROFILE JWT_ISSUER JWT_AUDIENCE JWT_JWKS_URL; do
     if [[ -v "$variable" ]]; then
         ENVIRONMENT_OVERRIDES["$variable"]="${!variable}"
@@ -46,7 +46,6 @@ export NOSQL_TABLE_NAME="${NOSQL_TABLE_NAME:-delivery_areas}"
 export NOSQL_ENDPOINT="${NOSQL_ENDPOINT:-http://localhost:18080}"
 export NOSQL_COMPARTMENT_ID="${NOSQL_COMPARTMENT_ID:-}"
 
-export DATABASE_URL="${DATABASE_URL:-}"
 export HTTP_CLIENT_TIMEOUT="${HTTP_CLIENT_TIMEOUT:-10.0}"
 
 export OCI_REGION="${OCI_REGION:-sa-saopaulo-1}"
@@ -60,8 +59,7 @@ export JWT_JWKS_URL="${JWT_JWKS_URL:-http://localhost:8002/.well-known/jwks.json
 
 # Valida as configurações antes de iniciar a aplicação para evitar falhas
 # tardias durante a criação do cliente de persistência.
-if [ "${PERSISTENCE_PROVIDER}" != 'nosql' ] && \
-   [ "${PERSISTENCE_PROVIDER}" != 'sqlalchemy' ]; then
+if [ "${PERSISTENCE_PROVIDER}" != 'nosql' ]; then
     echo "Provider de persistência não suportado: ${PERSISTENCE_PROVIDER}"
     exit 1
 fi
@@ -83,10 +81,11 @@ fi
 
 if [ "${NOSQL_PROVIDER}" = 'oci' ]; then
     if [ "${OCI_AUTH_MODE}" != 'config_file' ] && \
-       [ "${OCI_AUTH_MODE}" != 'instance_principal' ]; then
+       [ "${OCI_AUTH_MODE}" != 'instance_principal' ] && \
+       [ "${OCI_AUTH_MODE}" != 'resource_principal' ]; then
         echo "Modo de autenticação OCI não suportado: ${OCI_AUTH_MODE}"
-        echo "Utilize OCI_AUTH_MODE=config_file ou "\
-            "OCI_AUTH_MODE=instance_principal."
+        echo 'Utilize OCI_AUTH_MODE=config_file, instance_principal ou '
+        echo 'resource_principal.'
         exit 1
     fi
 fi

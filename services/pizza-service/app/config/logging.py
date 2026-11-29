@@ -7,8 +7,6 @@ import sys
 from datetime import datetime, timezone
 from uuid import uuid4
 
-import oci
-
 from oci.loggingingestion import LoggingClient
 
 from oci.loggingingestion.models import (
@@ -18,6 +16,7 @@ from oci.loggingingestion.models import (
 )
 
 from app.config.settings import settings
+from app.dependencies.oci_credentials import get_oci_credentials
 
 
 class OciLoggingHandler(logging.Handler):
@@ -39,43 +38,13 @@ class OciLoggingHandler(logging.Handler):
 
         super().__init__()
 
-        config: dict[str, str] = {}
+        config, signer = get_oci_credentials()
+        client_args = {'config': config}
 
-        if settings.oci_auth_mode == 'config_file':
-            if not settings.oci_config_file:
-                raise ValueError(
-                    'OCI_CONFIG_FILE is required when OCI_AUTH_MODE '
-                    'is config_file.'
-                )
+        if signer is not None:
+            client_args['signer'] = signer
 
-            config = oci.config.from_file(
-                file_location=settings.oci_config_file,
-                profile_name=settings.oci_config_profile or 'DEFAULT'
-            )
-
-            if settings.oci_region:
-                config['region'] = settings.oci_region
-
-            signer = None
-
-        elif settings.oci_auth_mode == 'instance_principal':
-            signer = oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
-            config['region'] = signer.region
-
-        elif settings.oci_auth_mode == 'resource_principal':
-            signer = oci.auth.signers.get_resource_principals_signer()
-            config['region'] = signer.region
-
-        else:
-            raise ValueError(
-                'Unsupported OCI authentication mode: '
-                f'{settings.oci_auth_mode}'
-            )
-
-        self.client = LoggingClient(
-            config=config,
-            signer=signer
-        )
+        self.client = LoggingClient(**client_args)
 
         self.log_id = log_id
         self.source = source

@@ -15,7 +15,7 @@
 #  6. Carrega as variáveis definidas no arquivo .env.
 #  7. Identifica o provider de persistência configurado.
 #  8. Valida o provider NoSQL e as configurações obrigatórias do ambiente.
-#  9. Garante a tabela de áreas de entrega no backend NoSQL selecionado.
+#  9. Prepara a tabela local ou verifica a tabela criada pelo Terraform na OCI.
 # 10. Cadastra as áreas de entrega de Sorocaba no ambiente de desenvolvimento.
 # 11. Finaliza o bootstrap deixando o serviço pronto para execução.
 #
@@ -103,9 +103,6 @@ NOSQL_TABLE_NAME=delivery_areas
 NOSQL_ENDPOINT=http://localhost:18080
 NOSQL_COMPARTMENT_ID=
 
-# SQLAlchemy
-DATABASE_URL=
-
 # Timeout das chamadas HTTP, em segundos
 HTTP_CLIENT_TIMEOUT=10.0
 
@@ -138,7 +135,7 @@ declare -A ENVIRONMENT_OVERRIDES
 for variable in \
     APP_NAME APP_ENV DEBUG LOG_LEVEL OCI_LOG_ID PERSISTENCE_PROVIDER \
     NOSQL_PROVIDER NOSQL_TABLE_NAME NOSQL_ENDPOINT NOSQL_COMPARTMENT_ID \
-    DATABASE_URL HTTP_CLIENT_TIMEOUT OCI_REGION OCI_AUTH_MODE OCI_CONFIG_FILE \
+    HTTP_CLIENT_TIMEOUT OCI_REGION OCI_AUTH_MODE OCI_CONFIG_FILE \
     OCI_CONFIG_PROFILE JWT_ISSUER JWT_AUDIENCE JWT_JWKS_URL; do
     if [[ -v "$variable" ]]; then
         ENVIRONMENT_OVERRIDES["$variable"]="${!variable}"
@@ -167,7 +164,6 @@ export NOSQL_TABLE_NAME="${NOSQL_TABLE_NAME:-delivery_areas}"
 export NOSQL_ENDPOINT="${NOSQL_ENDPOINT:-http://localhost:18080}"
 export NOSQL_COMPARTMENT_ID="${NOSQL_COMPARTMENT_ID:-}"
 
-export DATABASE_URL="${DATABASE_URL:-}"
 export HTTP_CLIENT_TIMEOUT="${HTTP_CLIENT_TIMEOUT:-10.0}"
 
 export OCI_REGION="${OCI_REGION:-sa-saopaulo-1}"
@@ -195,10 +191,11 @@ fi
 
 if [ "${NOSQL_PROVIDER}" = 'oci' ] && \
    [ "${OCI_AUTH_MODE}" != 'config_file' ] && \
-   [ "${OCI_AUTH_MODE}" != 'instance_principal' ]; then
+   [ "${OCI_AUTH_MODE}" != 'instance_principal' ] && \
+   [ "${OCI_AUTH_MODE}" != 'resource_principal' ]; then
     echo "Modo de autenticação OCI não suportado: ${OCI_AUTH_MODE}"
-    echo 'Utilize OCI_AUTH_MODE=config_file ou '
-    echo 'OCI_AUTH_MODE=instance_principal.'
+    echo 'Utilize OCI_AUTH_MODE=config_file, instance_principal ou '
+    echo 'resource_principal.'
     exit 1
 fi
 
@@ -222,57 +219,78 @@ fi
 echo 'Inicializando persistência Oracle NoSQL...'
 
 python <<'PYTHON'
-import time
-
 from app.config.settings import settings
-from borneo import TableLimits, TableRequest
+
+from borneo import (
+    GetTableRequest,
+    TableLimits,
+    TableNotFoundException,
+    TableRequest
+)
 
 from app.repositories.nosql.connection import create_nosql_handle
-
 
 table_name = settings.nosql_table_name
 
 handle = create_nosql_handle()
 
-statement = f'''
-    CREATE TABLE IF NOT EXISTS {table_name} (
-        id STRING,
-        name STRING,
-        zip_code_start STRING,
-        zip_code_end STRING,
-        delivery_fee NUMBER,
-        estimated_minutes INTEGER,
-        active BOOLEAN,
-        created_at TIMESTAMP(3),
-        updated_at TIMESTAMP(3),
-        PRIMARY KEY (id)
-    )
-'''
+try:
+    if settings.nosql_provider == 'oci':
+        print(f'Verificando a tabela OCI NoSQL {table_name}...')
 
-print(f'Garantindo a tabela {table_name}...')
+        try:
+            handle.get_table(
+                GetTableRequest().set_table_name(table_name)
+            )
+        except TableNotFoundException as ex:
+            raise RuntimeError(
+                f'A tabela OCI NoSQL {table_name} não existe. '
+                'Crie a infraestrutura com Terraform antes de executar '
+                'o bootstrap.'
+            ) from ex
 
-# O Oracle NoSQL exige limites de capacidade durante a criação da tabela.
-# Estes valores iniciais são fixos para manter o bootstrap previsível.
-table_limits = TableLimits(
-    read_units=5,
-    write_units=5,
-    storage_gb=1
-)
+        print(f'Tabela OCI NoSQL {table_name} encontrada na região atual.')
+    else:
+        import time
 
-request = (
-    TableRequest()
-    .set_statement(statement)
-    .set_table_limits(table_limits)
-)
-result = handle.table_request(request)
-result.wait_for_completion(handle, 60000, 1000)
+        statement = f'''
+            CREATE TABLE IF NOT EXISTS {table_name} (
+                id STRING,
+                name STRING,
+                zip_code_start STRING,
+                zip_code_end STRING,
+                delivery_fee NUMBER,
+                estimated_minutes INTEGER,
+                active BOOLEAN,
+                created_at TIMESTAMP(3),
+                updated_at TIMESTAMP(3),
+                PRIMARY KEY (id)
+            )
+        '''
 
-# Respeita o limite de quatro operações DDL por minuto do Oracle NoSQL.
-time.sleep(16)
+        print(f'Garantindo a tabela local {table_name}...')
 
-print(f'Tabela {table_name} pronta para utilização.')
+        table_limits = TableLimits(
+            read_units=5,
+            write_units=5,
+            storage_gb=1
+        )
 
-handle.close()
+        request = (
+            TableRequest()
+            .set_statement(statement)
+            .set_table_limits(table_limits)
+        )
+
+        result = handle.table_request(request)
+        result.wait_for_completion(handle, 60000, 1000)
+
+        # Respeita o limite de operações DDL do Oracle NoSQL local.
+        time.sleep(16)
+
+        print(f'Tabela local {table_name} pronta para utilização.')
+finally:
+    handle.close()
 PYTHON
 
 # Este bootstrap cadastra os dados de demonstração somente no ambiente de
@@ -295,7 +313,6 @@ from app.repositories.nosql.connection import create_nosql_handle
 from app.repositories.nosql.nosql_delivery_area_repository import (
     NosqlDeliveryAreaRepository
 )
-
 
 # As faixas abaixo correspondem aos dados de entrega de Sorocaba utilizados
 # no ambiente de desenvolvimento. Mantê-las no bootstrap torna a preparação
@@ -334,10 +351,12 @@ DELIVERY_AREAS_CSV = '''zip_code_start,zip_code_end,delivery_fee,estimated_minut
 '''
 
 handle = create_nosql_handle()
+
 repository = NosqlDeliveryAreaRepository(
     handle=handle,
     table_name=os.getenv('NOSQL_TABLE_NAME', 'delivery_areas')
 )
+
 created_at = datetime.now(timezone.utc)
 expected_delivery_area_ids = []
 
@@ -354,6 +373,7 @@ for position, row in enumerate(
         NAMESPACE_URL,
         f'ocipizza:delivery-area:{zip_code_start}:{zip_code_end}'
     )
+    
     expected_delivery_area_ids.append(delivery_area_id)
 
     if repository.get_by_id(delivery_area_id) is not None:

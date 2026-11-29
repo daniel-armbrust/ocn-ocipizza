@@ -14,6 +14,11 @@ from app.services.delivery_area_service import (
     get_delivery_area_service
 )
 
+from app.services.delivery_area_query_service import (
+    DeliveryAreaQueryService,
+    get_delivery_area_query_service
+)
+
 from app.schemas.jsend_schema import JSendSuccessResponse
 
 from app.schemas.delivery_area_schema import (
@@ -38,9 +43,11 @@ def get_delivery_areas(
     active: bool | None = None,
     limit: int = 10,
     offset: int = 0,
-    _: UUID = Depends(get_current_admin_id),
-    service: DeliveryAreaService = Depends(
-        get_delivery_area_service
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: DeliveryAreaQueryService = Depends(
+        get_delivery_area_query_service
     )
 ) -> JSendSuccessResponse:
     """
@@ -85,9 +92,11 @@ def get_delivery_areas(
 )
 def get_delivery_area(
     delivery_area_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
-    service: DeliveryAreaService = Depends(
-        get_delivery_area_service
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: DeliveryAreaQueryService = Depends(
+        get_delivery_area_query_service
     )
 ) -> JSendSuccessResponse | JSONResponse:
     """
@@ -125,15 +134,17 @@ def get_delivery_area(
 #
 @router.post(
         '/admin/delivery/areas',
-    status_code=status.HTTP_201_CREATED,
-    response_model=JSendSuccessResponse
+        status_code=status.HTTP_201_CREATED,
+        response_model=JSendSuccessResponse
 )
 def create_delivery_area(
-        payload: DeliveryAreaCreateRequest,
-        _: UUID = Depends(get_current_admin_id),
-        service: DeliveryAreaService = Depends(
-            get_delivery_area_service
-        )
+    payload: DeliveryAreaCreateRequest,
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
+    service: DeliveryAreaService = Depends(
+        get_delivery_area_service
+    )
 ) -> JSendSuccessResponse:
     """
     Cria uma nova área de entrega.
@@ -171,7 +182,9 @@ def create_delivery_area(
 def update_delivery_area(
     delivery_area_id: UUID,
     payload: DeliveryAreaUpdateRequest,
-    _: UUID = Depends(get_current_admin_id),
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
     service: DeliveryAreaService = Depends(
         get_delivery_area_service
     )
@@ -220,7 +233,9 @@ def update_delivery_area(
 )
 def delete_delivery_area(
     delivery_area_id: UUID,
-    _: UUID = Depends(get_current_admin_id),
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
     service: DeliveryAreaService = Depends(
         get_delivery_area_service
     )
@@ -265,7 +280,9 @@ def delete_delivery_area(
 def update_delivery_area_active(
     delivery_area_id: UUID,
     active: bool,
-    _: UUID = Depends(get_current_admin_id),
+    _: UUID = Depends(
+        get_current_admin_id
+    ),
     service: DeliveryAreaService = Depends(
         get_delivery_area_service
     )

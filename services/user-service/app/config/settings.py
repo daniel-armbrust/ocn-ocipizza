@@ -34,9 +34,9 @@ class Settings(BaseSettings):
     # será identificado automaticamente a região do ambiente.
     oci_region: str | None = None
 
-    # Persistência
+    # Provider de persistência.
     # TODO: Implementar suporte ao OCI NoSQL neste serviço.
-    persistence_provider: Literal['nosql', 'sqlalchemy'] = 'sqlalchemy'
+    persistence_provider: Literal['sqlalchemy'] = 'sqlalchemy'
 
     # SQLAlchemy
     #   URL de conexão com o MySQL primário, utilizada para escrita

@@ -9,9 +9,9 @@ from fastapi.responses import JSONResponse
 
 from app.dependencies.authentication import get_current_user_id
 
-from app.services.delivery_area_service import (
-    DeliveryAreaService,
-    get_delivery_area_service
+from app.services.delivery_area_query_service import (
+    DeliveryAreaQueryService,
+    get_delivery_area_query_service,
 )
 
 from app.schemas.jsend_schema import JSendSuccessResponse
@@ -29,9 +29,11 @@ router = APIRouter()
 )
 def get_delivery_quote(
     zip_code: str,
-    _: UUID = Depends(get_current_user_id),
-    service: DeliveryAreaService = Depends(
-        get_delivery_area_service
+    _: UUID = Depends(
+        get_current_user_id
+    ),
+    service: DeliveryAreaQueryService = Depends(
+        get_delivery_area_query_service
     )
 ) -> JSendSuccessResponse | JSONResponse:
     """

@@ -24,7 +24,7 @@ def get_oci_credentials() -> tuple[dict, object | None]:
     # Autenticação por arquivo de configuração local.
     if settings.oci_auth_mode == 'config_file':
         config_file_args = {
-            'profile_name': settings.oci_config_profile,
+            'profile_name': settings.oci_config_profile
         }
 
         if settings.oci_config_file:

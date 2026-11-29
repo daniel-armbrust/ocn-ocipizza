@@ -36,7 +36,7 @@ class Settings(BaseSettings):
 
     # Provider de persistência.
     # TODO: Implementar suporte ao MySQL neste serviço.
-    persistence_provider: Literal['nosql', 'sqlalchemy'] = 'nosql'
+    persistence_provider: Literal['nosql'] = 'nosql'
 
     # Oracle NoSQL
     nosql_provider: Literal['local', 'oci'] = 'oci'

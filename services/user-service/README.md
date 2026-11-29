@@ -74,7 +74,7 @@ definidas em `requirements.txt`.
 | `QUEUE_NAME` | `notifications-queue` | Nome lógico da fila utilizada pelo provider de mensageria. |
 | `OCI_QUEUE_ID` | — | OCID da fila utilizada pelo provider OCI Queue. |
 | `OCI_REGION` | `sa-saopaulo-1` | Região dos serviços OCI utilizados pela instância. |
-| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file`, `instance_principal` ou `resource_principal`. |
+| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file`, `instance_principal`, `resource_principal` ou `workload_identity`. |
 | `OCI_CONFIG_FILE` | — | Caminho do arquivo de configuração OCI quando `OCI_AUTH_MODE=config_file`. |
 | `OCI_CONFIG_PROFILE` | `DEFAULT` | Profile usado no arquivo de configuração OCI. |
 | `REFRESH_TOKEN_EXPIRATION_DAYS` | `30` | Validade do refresh token em dias. |
@@ -409,7 +409,7 @@ O logging é configurado durante a inicialização da aplicação:
 
 - Em `development`, os logs são enviados para `stdout`.
 - Nos demais ambientes, os logs são enviados ao OCI Logging pela Logging
-  Ingestion API, com autenticação via Instance Principal.
+  Ingestion API, conforme a estratégia definida por `OCI_AUTH_MODE`.
 - Fora de `development`, `OCI_LOG_ID` é obrigatório e deve conter o OCID do
   Custom Log utilizado para ingestão.
 - `LOG_LEVEL` define o nível global dos logs e utiliza `INFO` como padrão.

@@ -14,22 +14,18 @@ from app.config.settings import settings
 logger = logging.getLogger(__name__)
 
 
-def get_nosql_handle() -> Generator[NoSQLHandle | None, None, None]:
+def get_nosql_handle() -> Generator[NoSQLHandle, None, None]:
     """
     Fornece um handle compartilhado para acesso ao Oracle NoSQL.
 
     Yields:
-        Handle configurado quando o provider for NoSQL. Para providers
-        diferentes, retorna None sem abrir uma conexão.
+        Handle configurado para o Oracle NoSQL local ou para a réplica
+        regional do OCI NoSQL.
 
     Raises:
         ValueError: Caso alguma configuração obrigatória não esteja
             definida.
     """
-
-    if settings.persistence_provider != 'nosql':
-        yield None
-        return
 
     handle = create_nosql_handle()
 
@@ -46,8 +42,8 @@ def create_nosql_handle() -> NoSQLHandle:
     Em ambiente de desenvolvimento, utiliza o Oracle NoSQL local
     configurado por endpoint.
 
-    Nos demais ambientes, utiliza Instance Principal para
-    autenticação no Oracle NoSQL Database Cloud Service.
+    Na OCI, a região é obtida automaticamente da identidade do recurso para
+    que cada instância utilize a réplica Global Active regional.
 
     Returns:
         Handle configurado para acesso ao Oracle NoSQL.
@@ -111,7 +107,7 @@ def _create_oci_nosql_handle() -> NoSQLHandle:
             definida ou o modo de autenticação não seja suportado.
     """
 
-    region = None  
+    region = None
 
     # Utiliza o arquivo de configuração OCI para autenticação,
     # normalmente durante a execução local da aplicação.
@@ -151,6 +147,20 @@ def _create_oci_nosql_handle() -> NoSQLHandle:
             raise ValueError(
                 'Unable to determine OCI region '
                 'from Instance Principal.'
+            )
+
+    # Utiliza Resource Principal em automações e recursos OCI que fornecem
+    # essa identidade, obtendo também a região de execução automaticamente.
+    elif settings.oci_auth_mode == 'resource_principal':
+        authorization_provider = (
+            SignatureProvider.create_with_resource_principal()
+        )
+        
+        region = authorization_provider.get_region()
+
+        if not region:
+            raise ValueError(
+                'Unable to determine OCI region from Resource Principal.'
             )
 
     else:

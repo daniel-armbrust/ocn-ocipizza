@@ -27,13 +27,22 @@ ambiente local de desenvolvimento, utilize o script `bootstrap.sh`.
 
 | Componente | Responsabilidade |
 | --- | --- |
-| Oracle NoSQL | Provider primário e atualmente implementado para persistência das áreas de entrega. |
+| Oracle NoSQL | Provider de persistência das áreas de entrega, distribuído entre GRU e VCP por Global Active Tables. |
 | `user-service` | Publica o JWKS e emite os access tokens JWT utilizados na autenticação. |
 
-O Oracle NoSQL é o provider padrão do serviço. Embora existam dependências e
-estruturas iniciais para SQLAlchemy no projeto, o repositório relacional de
-áreas de entrega ainda não implementa as operações de persistência e o
-bootstrap aceita somente `PERSISTENCE_PROVIDER=nosql`.
+O Oracle NoSQL é o único provider implementado atualmente. O suporte ao MySQL
+será desenvolvido futuramente e não faz parte do runtime atual.
+
+Na OCI, `delivery_areas` é uma Global Active Table com uma réplica em GRU e
+outra em VCP. Cada instância do `delivery-service` identifica automaticamente
+sua região e utiliza a réplica regional para leituras e escritas. A replicação
+entre regiões é assíncrona; por isso, uma leitura feita em outra região logo
+após uma alteração está sujeita à consistência eventual.
+
+As consultas são concentradas em `DeliveryAreaQueryService`, enquanto os
+comandos administrativos permanecem em `DeliveryAreaService`. Ambos utilizam
+a réplica NoSQL da região atual; essa separação organiza as responsabilidades
+e não representa bancos primário e secundário.
 
 ### Dependências Python
 
@@ -44,9 +53,6 @@ As bibliotecas são instaladas a partir do arquivo `requirements.txt`:
 | FastAPI | 0.141.1 | Implementação da API REST e injeção de dependências. |
 | pydantic-settings | 2.10.1 | Leitura e validação das configurações de ambiente. |
 | HTTPX | 0.28.1 | Consulta assíncrona ao JWKS publicado pelo `user-service`. |
-| SQLAlchemy | 2.0.43 | Estrutura do provider relacional alternativo. |
-| Alembic | 1.16.5 | Versionamento previsto para o schema relacional. |
-| PyMySQL | 1.1.2 | Driver previsto para a conexão MySQL. |
 | PyJWT com extra `crypto` | `>=2.10,<3` | Validação de access tokens JWT assinados com RS256. |
 | cryptography | 50.0.2 | Primitivas criptográficas utilizadas na validação dos tokens JWT. |
 | OCI SDK | 2.189.0 | Envio de logs ao OCI Logging. |
@@ -57,8 +63,9 @@ O ambiente de execução utiliza Python 3.11.
 ## `bootstrap.sh` — Bootstrap do ambiente local
 
 O script `bootstrap.sh` prepara o ambiente Python, cria a configuração local,
-identifica o provider NoSQL selecionado, garante a tabela e cadastra as áreas
-de entrega utilizadas em desenvolvimento.
+identifica o provider NoSQL selecionado, prepara a tabela local ou verifica a
+tabela criada pelo Terraform na OCI e cadastra as áreas de entrega utilizadas
+em desenvolvimento.
 
 Ele é um script de preparação do ambiente, não o processo principal da API:
 deve ser executado antes da primeira inicialização ou quando for necessário
@@ -125,8 +132,8 @@ docker compose ps delivery-service
 4. Cria o arquivo `.env`, caso ele ainda não exista
 5. Carrega as configurações locais
 6. Carrega e valida `NOSQL_PROVIDER` e as configurações obrigatórias do OCI
-7. Garante a tabela configurada em `NOSQL_TABLE_NAME`
-8. Cria a tabela com `read_units=5`, `write_units=5` e `storage_gb=1`
+7. Garante a tabela local ou verifica sua existência na região atual da OCI
+8. No ambiente local, cria a tabela com `read_units=5`, `write_units=5` e `storage_gb=1`
 9. Em `APP_ENV=development`, cadastra as 30 faixas de CEP de demonstração
 10. Confirma que os 30 registros foram efetivamente persistidos
 
@@ -151,7 +158,6 @@ O `.env` criado pelo bootstrap utiliza:
 - Tabela `delivery_areas`
 - Oracle NoSQL em `http://localhost:18080`
 - `NOSQL_COMPARTMENT_ID` vazio para o provider local
-- `DATABASE_URL` vazia enquanto o provider SQLAlchemy não for utilizado
 - Timeout HTTP de 10 segundos
 - Região OCI `sa-saopaulo-1`
 - `OCI_AUTH_MODE` vazio (`None` no Python)
@@ -216,7 +222,14 @@ exige `NOSQL_COMPARTMENT_ID` e autentica conforme `OCI_AUTH_MODE`:
 Quando `NOSQL_PROVIDER=local`, `OCI_AUTH_MODE` pode permanecer vazio e seu
 valor será `None` no Python.
 
-`OCI_REGION` identifica a região quando o modo `config_file` é utilizado.
+`OCI_REGION` identifica a região somente quando o modo `config_file` é
+utilizado. Com `instance_principal` ou `resource_principal`, a região é obtida
+automaticamente da identidade OCI, fazendo com que a aplicação utilize a
+réplica Global Active regional.
+
+Na OCI, a tabela é criada pelo Terraform. O bootstrap somente verifica se ela
+existe na região atual e falha com uma mensagem explícita quando a
+infraestrutura ainda não estiver disponível.
 
 A tabela `delivery_areas` contém os campos:
 
@@ -242,7 +255,7 @@ O logging é configurado durante a inicialização da aplicação:
 - Os logs são sempre enviados para `stdout`.
 - Fora de `development`, eles também são enviados ao OCI Logging pela Logging
   Ingestion API.
-- A autenticação no OCI Logging utiliza Instance Principal.
+- A autenticação no OCI Logging utiliza o modo definido em `OCI_AUTH_MODE`.
 - Fora de `development`, `OCI_LOG_ID` é obrigatório.
 - Exceções inesperadas são registradas antes da resposta HTTP 500.
 
@@ -456,16 +469,15 @@ Os handlers globais utilizam códigos com o prefixo `DELIVERY_SERVICE_`:
 | `APP_NAME` | `delivery-service` | Nome da aplicação. |
 | `APP_ENV` | `development` | Ambiente de execução. |
 | `DEBUG` | `false` | Ativa o modo de depuração. |
-| `PERSISTENCE_PROVIDER` | `nosql` | Provider de persistência; atualmente o serviço funciona com `nosql`. |
+| `PERSISTENCE_PROVIDER` | `nosql` | Provider de persistência; somente `nosql` é aceito atualmente. |
 | `NOSQL_PROVIDER` | `local` | Backend NoSQL: `local` ou `oci`. |
 | `NOSQL_TABLE_NAME` | `delivery_areas` | Nome da tabela Oracle NoSQL. |
 | `NOSQL_ENDPOINT` | `http://localhost:18080` | Endpoint do Oracle NoSQL local quando `NOSQL_PROVIDER=local`. |
 | `NOSQL_COMPARTMENT_ID` | — | OCID obrigatório quando `NOSQL_PROVIDER=oci`. |
 | `OCI_REGION` | `sa-saopaulo-1` | Região usada no acesso ao OCI NoSQL com arquivo de configuração. |
-| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file` ou `instance_principal`. |
+| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia no ambiente local, `config_file`, `instance_principal`, `resource_principal` ou `workload_identity`. |
 | `OCI_CONFIG_FILE` | — | Caminho do arquivo OCI quando `OCI_AUTH_MODE=config_file`. |
 | `OCI_CONFIG_PROFILE` | `DEFAULT` | Profile do arquivo de configuração OCI. |
-| `DATABASE_URL` | — | URL reservada para o provider SQLAlchemy. |
 | `HTTP_CLIENT_TIMEOUT` | `10.0` | Timeout da consulta HTTP ao JWKS, em segundos. |
 | `JWT_ISSUER` | `user-service` | Emissor esperado no access token. |
 | `JWT_AUDIENCE` | `ocipizza` | Audiência esperada no access token. |

@@ -7,8 +7,6 @@ import sys
 from datetime import datetime, timezone
 from uuid import uuid4
 
-import oci
-
 from oci.loggingingestion import LoggingClient
 
 from oci.loggingingestion.models import (
@@ -18,6 +16,7 @@ from oci.loggingingestion.models import (
 )
 
 from app.config.settings import settings
+from app.dependencies.oci_credentials import get_oci_credentials
 
 
 class OciLoggingHandler(logging.Handler):
@@ -25,7 +24,7 @@ class OciLoggingHandler(logging.Handler):
     Handler responsável por enviar logs da aplicação para o
     OCI Logging através da Logging Ingestion API.
 
-    A autenticação é realizada utilizando Instance Principal.
+    A autenticação utiliza a estratégia definida por OCI_AUTH_MODE.
     """
 
     def __init__(self, log_id: str, source: str) -> None:
@@ -39,14 +38,13 @@ class OciLoggingHandler(logging.Handler):
 
         super().__init__()
 
-        signer = (
-            oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
-        )
+        config, signer = get_oci_credentials()
+        client_args = {'config': config}
 
-        self.client = LoggingClient(
-            config={},
-            signer=signer
-        )
+        if signer is not None:
+            client_args['signer'] = signer
+
+        self.client = LoggingClient(**client_args)
 
         self.log_id = log_id
         self.source = source
@@ -101,8 +99,8 @@ def configure_logging() -> None:
     Configura o logging global da aplicação.
 
     Os logs são sempre enviados para stdout. Fora do ambiente de
-    desenvolvimento, também são enviados para o OCI Logging utilizando
-    Instance Principal.
+    desenvolvimento, também são enviados para o OCI Logging utilizando a
+    estratégia definida por OCI_AUTH_MODE.
 
     Raises:
         ValueError: Caso o OCID do OCI Logging não esteja configurado

@@ -281,7 +281,7 @@ administradas pelo Terraform.
 
 #### Autenticação OCI
 
-`OCI_AUTH_MODE` possui quatro estados possíveis:
+`OCI_AUTH_MODE` possui cinco estados possíveis:
 
 - não definida ou vazia: resulta em `None` no Python, não configura
   autenticação OCI e deve ser utilizada quando os providers forem locais;
@@ -298,6 +298,9 @@ administradas pelo Terraform.
   recurso OCI, como um Build Pipeline ou Deployment Pipeline do OCI DevOps.
   Não utiliza arquivo de configuração. A região é obtida automaticamente do
   Resource Principal signer.
+- `workload_identity`: utiliza a identidade do workload executado no OKE e
+  dispensa credenciais estáticas. Esse modo permanece preparado para workloads
+  executados em clusters compatíveis.
 
 Quando `NOSQL_PROVIDER=oci`, o bootstrap exige `NOSQL_COMPARTMENT_ID` e um modo
 de autenticação OCI diferente de `None`.
@@ -637,7 +640,7 @@ expõem detalhes internos e retornam `INTERNAL_SERVER_ERROR`.
 | `DATABASE_URL` | — | URL de conexão utilizada pelo SQLAlchemy. |
 | `HTTP_CLIENT_TIMEOUT` | `10.0` | Timeout, em segundos, das chamadas HTTP ao JWKS. |
 | `OCI_REGION` | — | Região utilizada com `config_file`. O `.env` local usa `sa-saopaulo-1`; Instance Principal e Resource Principal obtêm a região automaticamente do signer. |
-| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file`, `instance_principal` ou `resource_principal`. |
+| `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file`, `instance_principal`, `resource_principal` ou `workload_identity`. |
 | `OCI_CONFIG_FILE` | — | Caminho do arquivo de configuração OCI quando aplicável. |
 | `OCI_CONFIG_PROFILE` | `DEFAULT` | Profile do arquivo de configuração OCI. |
 | `JWT_ISSUER` | `user-service` | Emissor esperado no JWT. |

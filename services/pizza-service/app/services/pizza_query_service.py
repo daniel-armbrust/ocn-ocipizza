@@ -132,7 +132,7 @@ def get_pizza_query_service(
     ),
     objectstorage_read_service: ObjectStorageReadService = Depends(
         get_objectstorage_read_service
-    ),
+    )
 ) -> PizzaQueryService:
     """
     Monta o serviço conectado aos recursos regionais de leitura.
