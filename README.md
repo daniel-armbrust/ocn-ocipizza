@@ -144,8 +144,29 @@ Para consultar os comandos disponíveis:
 make help
 ```
 
-Para iniciar a infraestrutura, aguardar sua disponibilidade e iniciar todos os
-microsserviços:
+Na primeira execução, reconstrua as imagens, inicialize a infraestrutura,
+execute os bootstraps e, por fim, inicie os serviços da aplicação:
+
+```bash
+make rebuild
+make development-bootstrap
+make development-services
+```
+
+O alvo `development-bootstrap` inicia e aguarda a infraestrutura antes de
+executar, em ordem, os scripts `bootstrap.sh` disponíveis. Os bootstraps podem
+criar ou atualizar estruturas e dados de demonstração, portanto não precisam
+ser executados em toda inicialização.
+
+Depois que o ambiente estiver preparado, utilize o alvo abaixo para iniciar a
+infraestrutura e os serviços da aplicação:
+
+```bash
+make development-up
+```
+
+O alvo `development` possui o mesmo fluxo de inicialização do
+`development-up` e pode ser utilizado diretamente:
 
 ```bash
 make development
@@ -218,18 +239,34 @@ reconstroem MySQL, NoSQL, RabbitMQ, Redis, Object Storage ou Mailpit:
 ```bash
 make build
 make rebuild
-make development-rebuild
 ```
 
 `build` utiliza o cache disponível. `rebuild` reconstrói as imagens sem cache.
-`development-rebuild` reconstrói os microsserviços e inicia o ambiente de
-desenvolvimento novamente.
-
-### Logs e encerramento
+Quando nenhum serviço é informado, todos os microsserviços habilitados no
+Docker Compose são processados. Para construir somente uma imagem, acrescente o
+nome do serviço ao comando:
 
 ```bash
-make development-logs
+make build pizza-service
+make rebuild user-service
+```
+
+Também é possível selecionar mais de um serviço:
+
+```bash
+make rebuild pizza-service user-service
+```
+
+### Encerramento
+
+```bash
 make development-down
+```
+
+Para acompanhar os logs diretamente pelo Docker Compose:
+
+```bash
+docker compose logs --follow
 ```
 
 Também é possível utilizar diretamente o Compose:

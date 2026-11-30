@@ -21,7 +21,7 @@ def get_jwt_service() -> JwtService:
     A origem das chaves é definida através da configuração
     `JWT_KEY_PROVIDER`.
 
-    Quando o provider é `local`, as chaves são carregadas
+    Quando o provider é `file`, as chaves são carregadas
     a partir de arquivos locais.
 
     Quando o provider é `oci`, a chave privada é obtida através
@@ -35,7 +35,7 @@ def get_jwt_service() -> JwtService:
             não seja suportado.
     """
 
-    if settings.jwt_key_provider == 'local':
+    if settings.jwt_key_provider == 'file':
         private_key = _load_local_private_key()
         public_key = _load_local_public_key()
 

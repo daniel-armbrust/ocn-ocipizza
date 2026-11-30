@@ -411,7 +411,7 @@ QUEUE_NAME=notifications-queue
 OCI_QUEUE_ID=
 
 # JWT
-JWT_KEY_PROVIDER=local
+JWT_KEY_PROVIDER=file
 JWT_ISSUER=user-service
 JWT_AUDIENCE=ocipizza
 JWT_ACCESS_TOKEN_EXPIRATION_MINUTES=15
@@ -449,7 +449,7 @@ ensure_env_variable 'OCI_REGION' 'sa-saopaulo-1'
 ensure_env_variable 'OCI_AUTH_MODE' ''
 ensure_env_variable 'OCI_CONFIG_FILE' ''
 ensure_env_variable 'OCI_CONFIG_PROFILE' 'DEFAULT'
-ensure_env_variable 'JWT_KEY_PROVIDER' 'local'
+ensure_env_variable 'JWT_KEY_PROVIDER' 'file'
 ensure_env_variable 'JWT_ISSUER' 'user-service'
 ensure_env_variable 'JWT_AUDIENCE' 'ocipizza'
 ensure_env_variable 'JWT_ACCESS_TOKEN_EXPIRATION_MINUTES' '15'
@@ -493,7 +493,7 @@ export OCI_REGION="${OCI_REGION:-sa-saopaulo-1}"
 export OCI_AUTH_MODE="${OCI_AUTH_MODE:-}"
 export OCI_CONFIG_FILE="${OCI_CONFIG_FILE:-${HOME}/.oci/config}"
 export OCI_CONFIG_PROFILE="${OCI_CONFIG_PROFILE:-DEFAULT}"
-export JWT_KEY_PROVIDER="${JWT_KEY_PROVIDER:-local}"
+export JWT_KEY_PROVIDER="${JWT_KEY_PROVIDER:-file}"
 export JWT_ISSUER="${JWT_ISSUER:-user-service}"
 export JWT_AUDIENCE="${JWT_AUDIENCE:-ocipizza}"
 export JWT_ACCESS_TOKEN_EXPIRATION_MINUTES="${JWT_ACCESS_TOKEN_EXPIRATION_MINUTES:-15}"

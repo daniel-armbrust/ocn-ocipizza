@@ -78,7 +78,7 @@ definidas em `requirements.txt`.
 | `OCI_CONFIG_FILE` | — | Caminho do arquivo de configuração OCI quando `OCI_AUTH_MODE=config_file`. |
 | `OCI_CONFIG_PROFILE` | `DEFAULT` | Profile usado no arquivo de configuração OCI. |
 | `REFRESH_TOKEN_EXPIRATION_DAYS` | `30` | Validade do refresh token em dias. |
-| `JWT_KEY_PROVIDER` | `local` | Provider das chaves JWT: `local` ou `oci`. |
+| `JWT_KEY_PROVIDER` | `file` | Provider das chaves JWT: `file` ou `oci`. |
 | `JWT_ISSUER` | `user-service` | Emissor incluído e esperado nos access tokens. |
 | `JWT_AUDIENCE` | `ocipizza` | Audiência incluída e esperada nos access tokens. |
 | `JWT_ACCESS_TOKEN_EXPIRATION_MINUTES` | `15` | Validade do access token em minutos. |

@@ -1,3 +1,5 @@
+name: ocipizza
+
 services:
 
   # Microserviço responsável pelo gerenciamento do catálogo 
@@ -18,7 +20,7 @@ services:
       OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}
 
       # Provider de persistência.
-      PERSISTENCE_PROVIDER: ${PERSISTENCE_PROVIDER:-nosql}
+      PERSISTENCE_PROVIDER: ${PIZZA_SERVICE_PERSISTENCE_PROVIDER:-nosql}
 
       # Use local para conectar ao container abaixo ou oci para utilizar
       # o Oracle NoSQL Database Cloud Service.
@@ -33,7 +35,7 @@ services:
       
       OBJECTSTORAGE_ENDPOINT: http://objectstorage:9000
       OBJECTSTORAGE_BUCKET: pizza-images
-      OBJECTSTORAGE_WRITE_REGION: ${OBJECTSTORAGE_WRITE_REGION:-sa-saopaulo-1}
+      OBJECTSTORAGE_WRITE_REGION: ${PIZZA_SERVICE_OBJECTSTORAGE_WRITE_REGION:-sa-saopaulo-1}
             
       OBJECTSTORAGE_ACCESS_KEY: minioadmin
       OBJECTSTORAGE_SECRET_KEY: minioadmin
@@ -74,9 +76,9 @@ services:
       OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}
 
       # Provider de persistência.
-      PERSISTENCE_PROVIDER: ${PERSISTENCE_PROVIDER:-sqlalchemy}
-      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL:-mysql+pymysql://user_service:user_service@mysql:3306/users}
-      DATABASE_READ_URL: ${DATABASE_READ_URL:-mysql+pymysql://user_service:user_service@mysql:3306/users}
+      PERSISTENCE_PROVIDER: ${USER_SERVICE_PERSISTENCE_PROVIDER:-sqlalchemy}
+      DATABASE_WRITE_URL: ${USER_SERVICE_DATABASE_WRITE_URL:-mysql+pymysql://user_service:user_service@mysql:3306/users}
+      DATABASE_READ_URL: ${USER_SERVICE_DATABASE_READ_URL:-mysql+pymysql://user_service:user_service@mysql:3306/users}
 
       # Mensageria
       MESSAGING_PROVIDER: ${MESSAGING_PROVIDER:-rabbitmq}
@@ -91,7 +93,7 @@ services:
       
       # Configurações utilizadas na geração e validação 
       # dos tokens JWT.
-      JWT_KEY_PROVIDER: local
+      JWT_KEY_PROVIDER: file
       JWT_ISSUER: user-service
       JWT_AUDIENCE: ocipizza
       JWT_ACCESS_TOKEN_EXPIRATION_MINUTES: 15
@@ -108,8 +110,9 @@ services:
       OCI_CONFIG_PROFILE: ${OCI_CONFIG_PROFILE:-DEFAULT}
     volumes:
       - ${HOME}/.oci-container:/app/.oci:ro
-      - ./services/user-service/secrets/jwt_private_key.pem:/run/secrets/jwt_private_key.pem:ro
-      - ./services/user-service/secrets/jwt_public_key.pem:/run/secrets/jwt_public_key.pem:ro
+      # Monta o diretório para evitar que o Docker crie diretórios com
+      # nomes de arquivos quando as chaves ainda não foram geradas.
+      - ./services/user-service/secrets:/run/secrets:ro
     depends_on:
       mysql:
         condition: service_healthy
@@ -134,7 +137,7 @@ services:
       OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}
 
       # Provider de persistência.
-      PERSISTENCE_PROVIDER: ${PERSISTENCE_PROVIDER:-nosql}
+      PERSISTENCE_PROVIDER: ${DELIVERY_SERVICE_PERSISTENCE_PROVIDER:-nosql}
 
       NOSQL_PROVIDER: ${NOSQL_PROVIDER:-local}
       NOSQL_ENDPOINT: http://nosql:8080
@@ -174,12 +177,13 @@ services:
       OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}
 
       # Provider de persistência.
-      PERSISTENCE_PROVIDER: ${PERSISTENCE_PROVIDER:-nosql}
+      PERSISTENCE_PROVIDER: ${ORDER_SERVICE_PERSISTENCE_PROVIDER:-nosql}
 
       NOSQL_PROVIDER: ${NOSQL_PROVIDER:-local}
       NOSQL_ENDPOINT: http://nosql:8080
       NOSQL_TABLE_NAME: orders
       NOSQL_COMPARTMENT_ID: ${NOSQL_COMPARTMENT_ID:-}
+      ORDER_WRITE_REGION: ${ORDER_SERVICE_WRITE_REGION:-sa-saopaulo-1}
       
       # Mensageria
       MESSAGING_PROVIDER: ${MESSAGING_PROVIDER:-rabbitmq}
@@ -247,7 +251,7 @@ services:
       SMTP_USERNAME: ""
       SMTP_PASSWORD: ""
       SMTP_USE_TLS: "false"
-      SMTP_FROM_EMAIL: no-reply@ocipizza.local
+      SMTP_EMAIL_SENDER: no-reply@ocipizza.local
 
       OCI_AUTH_MODE: ${OCI_AUTH_MODE:-}
       OCI_CONFIG_FILE: ${OCI_CONFIG_FILE:-/app/.oci/config}
@@ -259,6 +263,38 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_healthy
+
+  # Microserviço responsável pela interface conversacional da aplicação.
+  # chatbot-service:
+  #   container_name: ocipizza-chatbot-service
+  #   build:
+  #     context: ./services/chatbot-service
+  #     dockerfile: Dockerfile
+  #   ports:
+  #     - "8007:8000"
+  #   networks:
+  #     - ocipizza-network
+  #   environment:
+  #     APP_ENV: development
+  #     LOG_LEVEL: INFO
+  #
+  #     OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}
+  #     OCI_AUTH_MODE: ${OCI_AUTH_MODE:-}
+  #     OCI_CONFIG_FILE: ${OCI_CONFIG_FILE:-/app/.oci/config}
+  #     OCI_CONFIG_PROFILE: ${OCI_CONFIG_PROFILE:-DEFAULT}
+  #
+  #     INTENT_PROVIDER: sklearn
+  #     RESPONSE_PROVIDER: template
+  #     OBJECTSTORAGE_PROVIDER: local
+  #
+  #     JWT_ISSUER: user-service
+  #     JWT_AUDIENCE: ocipizza
+  #     JWT_JWKS_URL: http://user-service:8000/.well-known/jwks.json
+  #   volumes:
+  #     - ${HOME}/.oci-container:/app/.oci:ro
+  #   depends_on:
+  #     user-service:
+  #       condition: service_started
 
   # Microserviço responsável pela interface web da aplicação.
   frontend-service:
@@ -276,9 +312,9 @@ services:
 
         OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}
 
-        PERSISTENCE_PROVIDER: ${PERSISTENCE_PROVIDER:-redis}
+        PERSISTENCE_PROVIDER: ${FRONTEND_SERVICE_PERSISTENCE_PROVIDER:-redis}
 
-        REDIS_ENDPOINT: ${REDIS_ENDPOINT:-redis://redis:6379/0}
+        REDIS_ENDPOINT: ${FRONTEND_SERVICE_REDIS_ENDPOINT:-redis://redis:6379/0}
 
         SESSION_SECRET_KEY: "!!!Sup3rS3cr3t0!!!"
         CSRF_SECRET_KEY: "!!!Sup3rS3cr3t0!!!"
@@ -316,7 +352,9 @@ services:
 
         OCI_REGION: ${OCI_REGION:-sa-saopaulo-1}
 
-        REDIS_ENDPOINT: ${REDIS_ENDPOINT:-redis://redis:6379/1}
+        PERSISTENCE_PROVIDER: ${ADMIN_SERVICE_PERSISTENCE_PROVIDER:-redis}
+
+        REDIS_ENDPOINT: ${ADMIN_SERVICE_REDIS_ENDPOINT:-redis://redis:6379/1}
 
         SESSION_SECRET_KEY: "!!!Sup3rS3cr3t0!!!"
         CSRF_SECRET_KEY: "!!!Sup3rS3cr3t0!!!"
