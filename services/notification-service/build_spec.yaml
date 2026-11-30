@@ -61,6 +61,9 @@ steps:
       cd "${OCI_PRIMARY_SOURCE_DIR}/services/notification-service"
 
       echo "Preparando ambiente isolado de auditoria..."
+      AUDIT_HOME="${OCI_WORKSPACE_DIR}/notification-service-audit-home"
+      mkdir -p "${AUDIT_HOME}"
+
       python3.11 -m venv "${OCI_WORKSPACE_DIR}/notification-service-audit-venv"
       env \
         -u HTTP_PROXY \
@@ -71,6 +74,7 @@ steps:
         -u all_proxy \
         -u PIP_PROXY \
         -u pip_proxy \
+        HOME="${AUDIT_HOME}" \
         PIP_CONFIG_FILE=/dev/null \
         "${OCI_WORKSPACE_DIR}/notification-service-audit-venv/bin/python" \
         -m pip install \
@@ -89,6 +93,7 @@ steps:
         -u all_proxy \
         -u PIP_PROXY \
         -u pip_proxy \
+        HOME="${AUDIT_HOME}" \
         PIP_CONFIG_FILE=/dev/null \
         "${OCI_WORKSPACE_DIR}/notification-service-audit-venv/bin/python" \
         -m pip_audit -r requirements.txt
