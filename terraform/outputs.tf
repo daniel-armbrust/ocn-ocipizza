@@ -307,16 +307,6 @@ output "vcn_services_vcp_subnet_ids" {
   value       = module.vcn_services_vcp.subnet_ids
 }
 
-output "vcn_onpremises_gru_id" {
-  description = "OCID da VCN on-premises simulada em GRU."
-  value       = module.vcn_onpremises_gru.vcn_id
-}
-
-output "vcn_onpremises_gru_subnet_id" {
-  description = "OCID da sub-rede pública on-premises simulada em GRU."
-  value       = module.vcn_onpremises_gru.subnet_id
-}
-
 output "oci_cache_gru_id" {
   description = "OCID do cluster OCI Cache primary em São Paulo."
   value       = module.oci_cache_gru.cluster_id

@@ -115,6 +115,18 @@ resource "oci_devops_build_pipeline" "bootstrap_ocipizza" {
     }
 
     items {
+      name          = "USER_SERVICE_MESSAGING_PROVIDER"
+      default_value = "oci_queue"
+      description   = "Provider de mensageria usado pelo user-service."
+    }
+
+    items {
+      name          = "USER_SERVICE_JWT_KEY_PROVIDER"
+      default_value = "oci"
+      description   = "Provider das chaves JWT usado pelo user-service."
+    }
+
+    items {
       name          = "PIZZA_SERVICE_APP_ENV"
       default_value = "development"
       description   = "Ambiente usado pelo bootstrap do pizza-service."

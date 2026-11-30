@@ -24,6 +24,8 @@ steps:
       : "${USER_SERVICE_DATABASE_HOST:?Defina USER_SERVICE_DATABASE_HOST como parâmetro da pipeline}"
       : "${USER_SERVICE_DATABASE_PORT:?Defina USER_SERVICE_DATABASE_PORT como parâmetro da pipeline}"
       : "${USER_SERVICE_DATABASE_NAME:?Defina USER_SERVICE_DATABASE_NAME como parâmetro da pipeline}"
+      : "${USER_SERVICE_MESSAGING_PROVIDER:?Defina USER_SERVICE_MESSAGING_PROVIDER como parâmetro da pipeline}"
+      : "${USER_SERVICE_JWT_KEY_PROVIDER:?Defina USER_SERVICE_JWT_KEY_PROVIDER como parâmetro da pipeline}"
 
       SERVICE_DIR="${OCI_PRIMARY_SOURCE_DIR}/services/user-service"
 
@@ -58,6 +60,8 @@ steps:
         DATABASE_HOST="${USER_SERVICE_DATABASE_HOST}" \
         DATABASE_PORT="${USER_SERVICE_DATABASE_PORT}" \
         DATABASE_NAME="${USER_SERVICE_DATABASE_NAME}" \
+        MESSAGING_PROVIDER="${USER_SERVICE_MESSAGING_PROVIDER}" \
+        JWT_KEY_PROVIDER="${USER_SERVICE_JWT_KEY_PROVIDER}" \
         bash ./bootstrap.sh
 
       echo "Bootstrap do user-service concluído com sucesso."

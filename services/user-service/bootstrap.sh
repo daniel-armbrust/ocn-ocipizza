@@ -113,6 +113,11 @@ bootstrap_production() {
         return 1
     fi
 
+    # O production bootstrap executa antes do carregamento do .env. Essas
+    # configurações são necessárias quando o Alembic importa Settings.
+    export MESSAGING_PROVIDER="${MESSAGING_PROVIDER:-oci_queue}"
+    export JWT_KEY_PROVIDER="${JWT_KEY_PROVIDER:-oci}"
+
     : "${MYSQL_ADMIN_CREDENTIALS_SECRET_ID:?Defina MYSQL_ADMIN_CREDENTIALS_SECRET_ID.}"
     : "${DATABASE_CREDENTIALS_SECRET_ID:?Defina DATABASE_CREDENTIALS_SECRET_ID.}"
 
