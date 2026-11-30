@@ -20,7 +20,7 @@ from app.dependencies.database import get_session_repository
 
 class SessionService:
     """
-    Gerencia as sessões utilizadas pelo frontend-service.
+    Gerencia as sessões utilizadas pelo admin-service.
 
     O serviço mantém a lógica de criação e manipulação das sessões
     independente da tecnologia utilizada para persistência.
@@ -171,7 +171,7 @@ def get_session_service(
 ) -> SessionService:
     """
     Retorna o serviço responsável pelo gerenciamento
-    das sessões do frontend-service.
+    das sessões do admin-service.
 
     Args:
         session_repository: Repositório utilizado para persistir

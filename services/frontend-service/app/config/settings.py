@@ -34,14 +34,12 @@ class Settings(BaseSettings):
     oci_region: str | None = None
 
     # Persistência
-    persistence_provider: str = 'redis'
+    persistence_provider: Literal['redis'] = 'redis'
 
     # SQLAlchemy
     database_url: str | None = None
 
     # Redis
-    # redis_read_endpoint: str
-    # redis_write_endpoint: str
     redis_endpoint: str
     redis_user: str | None = None
     redis_password: str | None = None
@@ -84,6 +82,25 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: str = 'INFO'
     oci_log_id: str | None = None
+
+    # Define o método de autenticação utilizado para acessar os serviços OCI:
+    #   None: desabilita a autenticação OCI, permitindo o uso de serviços locais.
+    #   "config_file": utiliza as credenciais configuradas na máquina de desenvolvimento.
+    #   "instance_principal": utiliza a identidade de uma instância Compute.
+    #   "resource_principal": utiliza a identidade do recurso OCI, como Container Instances.
+    #   "workload_identity": utiliza a identidade do workload executado no OKE.
+    oci_auth_mode: Literal[
+        'config_file',
+        'instance_principal',
+        'resource_principal',
+        'workload_identity'
+    ] | None = None
+
+    # Caminho do arquivo de configuração e profile usados para
+    # autenticação nos serviços do OCI.
+    oci_config_file: str | None = None
+    oci_config_profile: str = 'DEFAULT'
+
 
 @lru_cache
 def get_settings() -> Settings:

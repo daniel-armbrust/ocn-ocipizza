@@ -19,6 +19,7 @@ from app.forms.delivery_forms import (
     DeliveryAreaForm,
     DeliveryAreaUpdateForm
 )
+
 from app.messages.delivery_service_messages import DELIVERY_MESSAGES
 
 from app.services.delivery_service import DeliveryService, get_delivery_service
@@ -38,8 +39,12 @@ async def show_admin_delivery_areas(
     active_value: str | None = Query(default=None, alias='active'),
     limit: int = Query(default=50, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
-    session: dict = Depends(get_admin_authenticated_session),
-    delivery_service: DeliveryService = Depends(get_delivery_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    delivery_service: DeliveryService = Depends(
+        get_delivery_service
+    )
 ) -> Response:
     """
     Exibe as áreas de entrega disponíveis para administração.
@@ -104,7 +109,9 @@ async def show_admin_delivery_areas(
 async def show_new_admin_delivery_area(
     request: Request,
     code: str | None = None,
-    _: dict = Depends(get_admin_authenticated_session)
+    _: dict = Depends(
+        get_admin_authenticated_session
+    )
 ) -> Response:
     """
     Exibe o formulário para criação de uma nova área de entrega.
@@ -141,8 +148,12 @@ async def show_admin_delivery_area(
     request: Request,
     delivery_area_id: UUID,
     code: str | None = None,
-    session: dict = Depends(get_admin_authenticated_session),
-    delivery_service: DeliveryService = Depends(get_delivery_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    delivery_service: DeliveryService = Depends(
+        get_delivery_service
+    )
 ) -> Response:
     """
     Exibe os dados de uma área de entrega para administração.
@@ -183,8 +194,12 @@ async def show_admin_delivery_area(
 @csrf_protect
 async def create_admin_delivery_area(
     request: Request,
-    session: dict = Depends(get_admin_authenticated_session),
-    delivery_service: DeliveryService = Depends(get_delivery_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    delivery_service: DeliveryService = Depends(
+        get_delivery_service
+    )
 ) -> RedirectResponse:
     """
     Cria uma área de entrega a partir do formulário administrativo.
@@ -251,8 +266,12 @@ async def create_admin_delivery_area(
 async def update_admin_delivery_area(
     request: Request,
     delivery_area_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    delivery_service: DeliveryService = Depends(get_delivery_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    delivery_service: DeliveryService = Depends(
+        get_delivery_service
+    )
 ) -> RedirectResponse:
     """Atualiza uma área e redireciona para os seus detalhes."""
     form = DeliveryAreaUpdateForm(await request.form())

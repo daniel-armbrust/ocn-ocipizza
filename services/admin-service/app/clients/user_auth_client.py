@@ -10,7 +10,7 @@ from app.config.settings import settings
 class UserAuthClient:
     """
     Cliente responsável pelas operações de autenticação do usuário
-    realizadas pelo frontend-service junto ao user-service.
+    realizadas pelo admin-service junto ao user-service.
     """
     
     def __init__(self, base_url: str):
@@ -48,7 +48,7 @@ class UserAuthClient:
         }
 
         # O cliente assíncrono evita bloquear o event loop enquanto o
-        # frontend-service aguarda a resposta do user-service.
+        # admin-service aguarda a resposta do user-service.
         async with httpx.AsyncClient(
             timeout=settings.http_client_timeout
         ) as client:

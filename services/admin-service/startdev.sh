@@ -11,7 +11,7 @@ export OCI_REGION="${OCI_REGION:-sa-saopaulo-1}"
 export REDIS_ENDPOINT="redis://redis:16379/1"
 
 # Chaves utilizadas pelas sessões internas e pela proteção CSRF
-# mantidas pelo frontend-service.
+# mantidas pelo admin-service.
 export SESSION_SECRET_KEY="!!!Sup3rS3cr3t0!!!"
 export CSRF_SECRET_KEY="!!!Sup3rS3cr3t0!!!"
 

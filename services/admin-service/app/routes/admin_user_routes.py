@@ -38,8 +38,12 @@ router = APIRouter()
 async def show_admin_dashboard(
     request: Request,
     code: str | None = None,
-    session: dict = Depends(get_admin_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Exibe a página principal do painel administrativo.
@@ -90,8 +94,12 @@ async def show_admin_users(
     role: str | None = None,
     limit: int = Query(default=50, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
-    session: dict = Depends(get_admin_authenticated_session),
-    user_service: UserService = Depends(get_user_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    user_service: UserService = Depends(
+        get_user_service
+    )
 ) -> Response:
     """
     Exibe a página de administração de usuários.
@@ -164,7 +172,9 @@ async def show_admin_users(
 )
 async def show_new_admin_user(
     request: Request,
-    _: dict = Depends(get_admin_authenticated_session)
+    _: dict = Depends(
+        get_admin_authenticated_session
+    )
 ) -> Response:
     """
     Exibe o formulário de cadastro de um novo usuário.
@@ -200,8 +210,12 @@ async def show_admin_user(
     request: Request,
     user_id: UUID,
     code: str | None = None,
-    session: dict = Depends(get_admin_authenticated_session),
-    user_service: UserService = Depends(get_user_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    user_service: UserService = Depends(
+        get_user_service
+    )
 ) -> Response:
     """
     Exibe os dados de um usuário para consulta e edição.
@@ -241,8 +255,12 @@ async def show_admin_user(
 @csrf_protect
 async def create_admin_user(
     request: Request,
-    session: dict = Depends(get_admin_authenticated_session),
-    user_service: UserService = Depends(get_user_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    user_service: UserService = Depends(
+        get_user_service
+    )
 ) -> RedirectResponse:
     """
     Cria um usuário através do formulário administrativo.
@@ -334,8 +352,12 @@ async def create_admin_user(
 async def update_admin_user(
     request: Request,
     user_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    user_service: UserService = Depends(get_user_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    user_service: UserService = Depends(
+        get_user_service
+    )
 ) -> RedirectResponse:
     """
     Atualiza os dados administrativos de um usuário.
@@ -434,8 +456,12 @@ async def update_admin_user(
 async def delete_admin_user(
     request: Request,
     user_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    user_service: UserService = Depends(get_user_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    user_service: UserService = Depends(
+        get_user_service
+    )
 ) -> RedirectResponse:
     """
     Exclui um usuário após a confirmação do formulário.

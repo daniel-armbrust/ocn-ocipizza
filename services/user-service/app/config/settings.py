@@ -49,7 +49,7 @@ class Settings(BaseSettings):
     database_read_url: str | None = None
 
     # Mensageria
-    messaging_provider: Literal['rabbitmq', 'oci_queue'] = 'oci_queue'
+    messaging_provider: Literal['rabbitmq', 'oci_queue']
     queue_name: str = 'notifications-queue'
 
     # RabbitMQ

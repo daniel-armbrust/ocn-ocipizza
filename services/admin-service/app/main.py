@@ -185,7 +185,7 @@ async def upstream_http_error_handler(
     Trata respostas HTTP de erro devolvidas pelos microserviços.
 
     Args:
-        request: Requisição processada pelo frontend-service.
+        request: Requisição processada pelo admin-service.
         ex: Erro contendo a resposta recebida do microserviço.
 
     Returns:
@@ -228,7 +228,7 @@ async def upstream_unavailable_handler(
     Trata falhas de rede durante a comunicação com os microserviços.
 
     Args:
-        request: Requisição processada pelo frontend-service.
+        request: Requisição processada pelo admin-service.
         ex: Falha de comunicação produzida pelo cliente HTTP.
 
     Returns:
@@ -347,7 +347,7 @@ async def admin_root(
 @app.get('/health')
 def health_check() -> dict:
     """
-    Retorna o estado básico de saúde do `frontend-service`.
+    Retorna o estado básico de saúde do `admin-service`.
 
     Returns:
         Dicionário JSend simples identificando o serviço ativo.

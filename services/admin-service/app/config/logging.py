@@ -7,8 +7,6 @@ import sys
 from datetime import datetime, timezone
 from uuid import uuid4
 
-import oci
-
 from oci.loggingingestion import LoggingClient
 
 from oci.loggingingestion.models import (
@@ -18,6 +16,7 @@ from oci.loggingingestion.models import (
 )
 
 from app.config.settings import settings
+from app.dependencies.oci_credentials import get_oci_credentials
 
 
 class OciLoggingHandler(logging.Handler):
@@ -25,7 +24,7 @@ class OciLoggingHandler(logging.Handler):
     Handler responsável por enviar logs da aplicação para o
     OCI Logging através da Logging Ingestion API.
 
-    A autenticação é realizada utilizando Instance Principal.
+    A autenticação utiliza a estratégia definida por OCI_AUTH_MODE.
     """
 
     def __init__(self, log_id: str, source: str) -> None:
@@ -36,24 +35,17 @@ class OciLoggingHandler(logging.Handler):
             log_id: OCID do Custom Log utilizado para ingestão.
             source: Identificação da origem das mensagens de log.
 
-        Returns:
-            None.
-
-        Raises:
-            Exception: Quando não é possível obter a autenticação por
-                Instance Principal ou inicializar o cliente OCI.
         """
 
         super().__init__()
 
-        signer = (
-            oci.auth.signers.InstancePrincipalsSecurityTokenSigner()
-        )
+        config, signer = get_oci_credentials()
+        client_args = {'config': config}
 
-        self.client = LoggingClient(
-            config={},
-            signer=signer
-        )
+        if signer is not None:
+            client_args['signer'] = signer
+
+        self.client = LoggingClient(**client_args)
 
         self.log_id = log_id
         self.source = source
@@ -65,8 +57,6 @@ class OciLoggingHandler(logging.Handler):
         Args:
             record: Registro produzido pelo módulo `logging`.
 
-        Returns:
-            None.
         """
 
         try:
@@ -103,8 +93,6 @@ class OciLoggingHandler(logging.Handler):
             )
 
         except Exception:
-            # Delega a falha ao tratamento padrão do logging para impedir que
-            # uma indisponibilidade do OCI interrompa a requisição principal.
             self.handleError(record)
 
 
@@ -113,15 +101,13 @@ def configure_logging() -> None:
     Configura o logging global da aplicação.
 
     Os logs são sempre enviados para stdout. Fora do ambiente de
-    desenvolvimento, também são enviados para o OCI Logging utilizando
-    Instance Principal.
+    desenvolvimento, também são enviados para o OCI Logging utilizando a
+    estratégia definida por OCI_AUTH_MODE.
 
     Raises:
         ValueError: Caso o OCID do OCI Logging não esteja configurado
             em ambientes diferentes de desenvolvimento.
 
-    Returns:
-        None.
     """
 
     root_logger = logging.getLogger()
@@ -132,8 +118,6 @@ def configure_logging() -> None:
         '%(asctime)s %(levelname)s %(name)s %(message)s'
     )
 
-    # O stdout permite que Docker, Kubernetes e ferramentas locais coletem os
-    # logs independentemente do destino adicional configurado na OCI.
     stdout_handler = logging.StreamHandler(sys.stdout)
     stdout_handler.setFormatter(formatter)
     root_logger.addHandler(stdout_handler)
@@ -146,7 +130,7 @@ def configure_logging() -> None:
 
         oci_handler = OciLoggingHandler(
             log_id=settings.oci_log_id,
-            source='frontend-service'
+            source='admin-service'
         )
         
         oci_handler.setFormatter(formatter)

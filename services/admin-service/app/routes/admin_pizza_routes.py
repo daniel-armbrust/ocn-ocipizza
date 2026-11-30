@@ -37,8 +37,12 @@ async def show_admin_pizzas(
     available: bool | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
-    session: dict = Depends(get_admin_authenticated_session),
-    pizza_service: PizzaService = Depends(get_pizza_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    pizza_service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> Response:
     """
     Exibe o catálogo de pizzas para administração.
@@ -102,8 +106,12 @@ async def show_admin_pizzas(
 async def show_admin_pizza(
     request: Request,
     pizza_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    pizza_service: PizzaService = Depends(get_pizza_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    pizza_service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> Response:
     """
     Exibe os detalhes de uma pizza para administração.
@@ -144,8 +152,12 @@ async def show_admin_pizza(
 )
 async def get_admin_pizza_image(
     pizza_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    pizza_service: PizzaService = Depends(get_pizza_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    pizza_service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> Response:
     """
     Encaminha ao navegador a imagem privada de uma pizza.
@@ -179,7 +191,9 @@ async def get_admin_pizza_image(
 )
 async def show_new_pizza(
     request: Request,
-    _: dict = Depends(get_admin_authenticated_session)
+    _: dict = Depends(
+        get_admin_authenticated_session
+    )
 ) -> Response:
     """
     Exibe o formulário de criação de pizza.
@@ -208,8 +222,12 @@ async def show_new_pizza(
 @csrf_protect
 async def create_admin_pizza(
     request: Request,
-    session: dict = Depends(get_admin_authenticated_session),
-    service: PizzaService = Depends(get_pizza_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> RedirectResponse:
     """
     Cria uma pizza usando os dados validados do formulário multipart.
@@ -283,8 +301,12 @@ async def create_admin_pizza(
 async def update_admin_pizza(
     pizza_id: UUID,
     request: Request,
-    session: dict = Depends(get_admin_authenticated_session),
-    service: PizzaService = Depends(get_pizza_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> RedirectResponse:
     """
     Atualiza uma pizza usando o formulário de edição.
@@ -336,8 +358,12 @@ async def update_admin_pizza(
 async def delete_admin_pizza(
     request: Request,
     pizza_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    service: PizzaService = Depends(get_pizza_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    service: PizzaService = Depends(
+        get_pizza_service
+    )
 ) -> RedirectResponse:
     """
     Exclui uma pizza e redireciona para o catálogo.

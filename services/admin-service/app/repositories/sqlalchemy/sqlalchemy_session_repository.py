@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 class SqlAlchemySessionRepository:
     """
-    Implementa a persistência relacional das sessões do frontend-service.
+    Implementa a persistência relacional das sessões do admin-service.
     """
 
     def __init__(self, session: Session) -> None:

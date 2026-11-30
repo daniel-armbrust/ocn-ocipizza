@@ -36,8 +36,12 @@ async def show_admin_orders(
     selected_status: str | None = Query(default=None, alias='status'),
     limit: int = Query(default=50, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
-    session: dict = Depends(get_admin_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Exibe a página de gerenciamento dos pedidos.
@@ -126,8 +130,12 @@ async def show_admin_order(
     request: Request,
     order_id: UUID,
     code: str | None = None,
-    session: dict = Depends(get_admin_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Exibe os detalhes de um pedido para administração.
@@ -177,8 +185,12 @@ async def show_admin_order(
 async def update_admin_order_status(
     request: Request,
     order_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Atualiza o status operacional de um pedido pela área administrativa.
@@ -282,8 +294,12 @@ async def update_admin_order_status(
 async def delete_admin_order(
     request: Request,
     order_id: UUID,
-    session: dict = Depends(get_admin_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_admin_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Remove um pedido após a confirmação enviada pelo painel administrativo.

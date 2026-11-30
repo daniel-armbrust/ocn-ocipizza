@@ -185,7 +185,9 @@ class PizzaService:
 
 
 def get_pizza_service(
-    admin_pizza_client: AdminPizzaClient = Depends(get_admin_pizza_client)
+    admin_pizza_client: AdminPizzaClient = Depends(
+        get_admin_pizza_client
+    )
 ) -> PizzaService:
     """
     Fornece o serviço de pizzas por injeção de dependência.

@@ -38,8 +38,12 @@ async def show_kitchen_orders(
     selected_status: str | None = Query(default=None, alias='status'),
     limit: int = Query(default=50, ge=1, le=50),
     offset: int = Query(default=0, ge=0),
-    session: dict = Depends(get_kitchen_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_kitchen_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Exibe a página principal de pedidos da cozinha.
@@ -130,8 +134,12 @@ async def show_kitchen_order(
     request: Request,
     order_id: UUID,
     code: str | None = None,
-    session: dict = Depends(get_kitchen_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_kitchen_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Exibe os detalhes operacionais de um pedido para a cozinha.
@@ -185,8 +193,12 @@ async def show_kitchen_order(
 async def update_kitchen_order_status(
     request: Request,
     order_id: UUID,
-    session: dict = Depends(get_kitchen_authenticated_session),
-    order_service: OrderService = Depends(get_order_service)
+    session: dict = Depends(
+        get_kitchen_authenticated_session
+    ),
+    order_service: OrderService = Depends(
+        get_order_service
+    )
 ) -> Response:
     """
     Atualiza o status operacional de um pedido pela área da cozinha.

@@ -20,7 +20,7 @@ export DELIVERY_SERVICE_URL="http://localhost:8003"
 export ORDER_SERVICE_URL="http://localhost:8004"
 
 # Serviço REDIS
-export REDIS_ENDPOINT="redis://redis:16379/0"
+export REDIS_ENDPOINT="redis://127.0.0.1:16379/0"
 
 # ----------------------------------
 # Ambiente virtual

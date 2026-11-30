@@ -128,10 +128,6 @@ mecanismo seguro e utilize o processo de deployment correspondente.
 O `startdev.sh` não inicia os microsserviços consumidos nem o Redis; eles devem
 estar disponíveis previamente, normalmente por meio do Docker Compose.
 
-<!-- TODO: O startdev.sh combina o hostname interno `redis` com a porta
-publicada `16379`. Alinhar o endpoint para execução no host antes de considerar
-esse fluxo autossuficiente; o .env.example utiliza 127.0.0.1:16379. -->
-
 Para executar pelo Docker Compose a partir da raiz do monorepo:
 
 ```bash

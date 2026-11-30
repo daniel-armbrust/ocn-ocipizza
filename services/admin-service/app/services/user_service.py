@@ -161,7 +161,9 @@ class UserService:
 
 
 def get_user_service(
-    admin_user_client: AdminUserClient = Depends(get_admin_user_client)
+    admin_user_client: AdminUserClient = Depends(
+        get_admin_user_client
+    )
 ) -> UserService:
     """
     Fornece o serviço administrativo de usuários por injeção de dependência.

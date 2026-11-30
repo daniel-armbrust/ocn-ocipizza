@@ -41,12 +41,12 @@ class Settings(BaseSettings):
     session_ttl: int = 3600
 
     # Chaves utilizadas pelas sessões internas e pela proteção CSRF
-    # mantidas pelo frontend-service.
+    # mantidas pelo admin-service.
     session_secret_key: str
     csrf_secret_key: str
 
     # Persistência
-    persistence_provider: str = 'redis'
+    persistence_provider: Literal['redis'] = 'redis'
 
     # Redis
     redis_endpoint: str
@@ -90,6 +90,25 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: str = 'INFO'
     oci_log_id: str | None = None
+
+    # Define o método de autenticação utilizado para acessar os serviços OCI:
+    #   None: desabilita a autenticação OCI, permitindo o uso de serviços locais.
+    #   "config_file": utiliza as credenciais configuradas na máquina de desenvolvimento.
+    #   "instance_principal": utiliza a identidade de uma instância Compute.
+    #   "resource_principal": utiliza a identidade do recurso OCI, como Container Instances.
+    #   "workload_identity": utiliza a identidade do workload executado no OKE.
+    oci_auth_mode: Literal[
+        'config_file',
+        'instance_principal',
+        'resource_principal',
+        'workload_identity'
+    ] | None = None
+
+    # Caminho do arquivo de configuração e profile usados para
+    # autenticação nos serviços do OCI.
+    oci_config_file: str | None = None
+    oci_config_profile: str = 'DEFAULT'
+
 
 @lru_cache
 def get_settings() -> Settings:
