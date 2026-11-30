@@ -6,10 +6,11 @@ import logging
 from collections.abc import Generator
 
 from borneo import NoSQLHandle, NoSQLHandleConfig
-from borneo.iam import SignatureProvider
 from borneo.kv import StoreAccessTokenProvider
 
 from app.config.settings import settings
+
+from app.dependencies.nosql_oci_credentials import get_nosql_oci_credentials
 
 logger = logging.getLogger(__name__)
 
@@ -66,11 +67,9 @@ def create_nosql_handle(region: str | None = None) -> NoSQLHandle:
     """
     Cria um handle Oracle NoSQL para uso fora da injeção do FastAPI.
 
-    Em ambiente de desenvolvimento, utiliza o Oracle NoSQL local
-    configurado por endpoint.
-
-    Nos demais ambientes, utiliza Instance Principal para
-    autenticação no Oracle NoSQL Database Cloud Service.
+    O backend utilizado é definido pelo provider NoSQL configurado.
+    Quando utilizado o OCI NoSQL Database Cloud Service, a estratégia
+    de autenticação é definida separadamente.
 
     Returns:
         Handle configurado para acesso ao Oracle NoSQL.
@@ -134,53 +133,9 @@ def _create_oci_nosql_handle(region: str | None = None) -> NoSQLHandle:
             definida ou o modo de autenticação não seja suportado.
     """
 
-    target_region = region
-
-    # Utiliza o arquivo de configuração OCI para autenticação,
-    # normalmente durante a execução local da aplicação.
-    if settings.oci_auth_mode == 'config_file':
-
-        if not target_region and not settings.oci_region:
-            raise ValueError(
-                'OCI_REGION is required when NOSQL_PROVIDER is oci.'
-            )
-
-        if not settings.oci_config_file:
-            raise ValueError(
-                'OCI_CONFIG_FILE is required when OCI_AUTH_MODE '
-                'is config_file.'
-            )
-
-        authorization_provider = SignatureProvider(
-            config_file=settings.oci_config_file,
-            profile_name=settings.oci_config_profile
-        )
-
-        # Obtém a região a partir do arquivo de configuração.
-        target_region = target_region or settings.oci_region
-
-    # Utiliza a identidade da própria Compute Instance para autenticação,
-    # evitando o uso de chaves e credenciais armazenadas localmente.
-    elif settings.oci_auth_mode == 'instance_principal':
-        authorization_provider = (
-            SignatureProvider.create_with_instance_principal()
-        )
-
-        # Obtém a região automaticamente com base na localidade 
-        # em que a aplicação está sendo executada no OCI.
-        target_region = target_region or authorization_provider.get_region()
-
-        if not target_region:
-            raise ValueError(
-                'Unable to determine OCI region '
-                'from Instance Principal.'
-            )
-
-    else:
-        raise ValueError(
-            f'Unsupported OCI authentication mode: '
-            f'{settings.oci_auth_mode}'
-        )
+    authorization_provider, target_region = (
+        get_nosql_oci_credentials(region=region)
+    )
 
     if not settings.nosql_compartment_id:
         raise ValueError(

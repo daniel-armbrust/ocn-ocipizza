@@ -21,3 +21,8 @@ output "user_service_stage_id" {
   description = "OCID do Managed Build stage de bootstrap do user-service."
   value       = module.user_service.build_stage_id
 }
+
+output "delivery_service_stage_id" {
+  description = "OCID do Managed Build stage de bootstrap do delivery-service."
+  value       = module.delivery_service.build_stage_id
+}

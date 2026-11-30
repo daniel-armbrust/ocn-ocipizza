@@ -1,0 +1,60 @@
+# Este arquivo define o Build Spec usado pelo OCI DevOps para inicializar as
+# áreas de entrega nos recursos OCI previamente criados pelo Terraform.
+#
+# A pipeline deve fornecer NOSQL_COMPARTMENT_ID. Nenhum OCID ou segredo deve
+# ser armazenado neste arquivo.
+
+version: 0.1
+component: build
+timeoutInSeconds: 900
+shell: bash
+failImmediatelyOnError: true
+
+steps:
+  - type: Command
+    name: "Validar configuração do bootstrap"
+    command: |
+      set -euo pipefail
+
+      : "${OCI_PRIMARY_SOURCE_DIR:?OCI_PRIMARY_SOURCE_DIR não foi definido pelo OCI DevOps}"
+      : "${NOSQL_COMPARTMENT_ID:?Defina NOSQL_COMPARTMENT_ID como parâmetro da pipeline}"
+      : "${DELIVERY_SERVICE_APP_ENV:?Defina DELIVERY_SERVICE_APP_ENV como parâmetro da pipeline}"
+      : "${DELIVERY_SERVICE_PERSISTENCE_PROVIDER:?Defina DELIVERY_SERVICE_PERSISTENCE_PROVIDER como parâmetro da pipeline}"
+      : "${DELIVERY_SERVICE_NOSQL_PROVIDER:?Defina DELIVERY_SERVICE_NOSQL_PROVIDER como parâmetro da pipeline}"
+      : "${DELIVERY_SERVICE_NOSQL_TABLE_NAME:?Defina DELIVERY_SERVICE_NOSQL_TABLE_NAME como parâmetro da pipeline}"
+      : "${DELIVERY_SERVICE_OCI_AUTH_MODE:?Defina DELIVERY_SERVICE_OCI_AUTH_MODE como parâmetro da pipeline}"
+
+      SERVICE_DIR="${OCI_PRIMARY_SOURCE_DIR}/services/delivery-service"
+
+      test -f "${SERVICE_DIR}/bootstrap.sh"
+      test -f "${SERVICE_DIR}/requirements.txt"
+
+      echo "Configuração do bootstrap do delivery-service validada."
+
+  - type: Command
+    name: "Inicializar dados do delivery-service"
+    command: |
+      set -euo pipefail
+
+      cd "${OCI_PRIMARY_SOURCE_DIR}/services/delivery-service"
+
+      echo "Inicializando áreas de entrega nos recursos OCI..."
+
+      env \
+        -u HTTP_PROXY \
+        -u HTTPS_PROXY \
+        -u ALL_PROXY \
+        -u http_proxy \
+        -u https_proxy \
+        -u all_proxy \
+        -u PIP_PROXY \
+        -u pip_proxy \
+        PIP_CONFIG_FILE=/dev/null \
+        APP_ENV="${DELIVERY_SERVICE_APP_ENV}" \
+        PERSISTENCE_PROVIDER="${DELIVERY_SERVICE_PERSISTENCE_PROVIDER}" \
+        NOSQL_PROVIDER="${DELIVERY_SERVICE_NOSQL_PROVIDER}" \
+        NOSQL_TABLE_NAME="${DELIVERY_SERVICE_NOSQL_TABLE_NAME}" \
+        OCI_AUTH_MODE="${DELIVERY_SERVICE_OCI_AUTH_MODE}" \
+        bash ./bootstrap.sh
+
+      echo "Bootstrap do delivery-service concluído com sucesso."

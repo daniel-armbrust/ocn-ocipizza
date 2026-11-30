@@ -389,15 +389,35 @@ futura configuração do deployment artifact e do stage `DELIVER_ARTIFACT`.
 ### Pipeline de bootstrap
 
 O submódulo `devops/bootstrap/` cria a Build Pipeline
-`bootstrap-ocipizza`. O Managed Build `bootstrap-pizza-service` executa
-`services/pizza-service/bootstrap_spec.yaml` diretamente.
+`bootstrap-ocipizza`. Cada Managed Build executa o `bootstrap_spec.yaml` do
+respectivo serviço diretamente a partir do Code Repository.
 
 Cada serviço deve possuir um submódulo próprio em `devops/bootstrap/` e um
-Managed Build próprio nessa pipeline. Por enquanto, somente o submódulo
-`devops/bootstrap/pizza-service/` está configurado. O parâmetro
+Managed Build próprio nessa pipeline. Os submódulos do MySQL, pizza-service,
+user-service e delivery-service estão configurados. O parâmetro
 `NOSQL_COMPARTMENT_ID` recebe como padrão o compartment administrado pelo
-Terraform e é disponibilizado ao script de bootstrap. Os demais providers e
-nomes de recursos são definidos no Build Spec do serviço.
+Terraform e é disponibilizado aos bootstraps NoSQL. Os demais providers e
+nomes de recursos são definidos no Build Spec de cada serviço.
+
+O `order-service` não possui stage na pipeline `bootstrap-ocipizza`. A tabela
+NoSQL utilizada pelo serviço é provisionada pelo Terraform, enquanto seu
+`bootstrap.sh` permanece destinado à preparação do ambiente de desenvolvimento
+local e à carga idempotente de dados demonstrativos.
+
+O bootstrap do pizza-service segue o mesmo padrão com os parâmetros
+`PIZZA_SERVICE_APP_ENV`, `PIZZA_SERVICE_PERSISTENCE_PROVIDER`,
+`PIZZA_SERVICE_NOSQL_PROVIDER`, `PIZZA_SERVICE_NOSQL_TABLE_NAME`,
+`PIZZA_SERVICE_OBJECTSTORAGE_PROVIDER`,
+`PIZZA_SERVICE_OBJECTSTORAGE_BUCKET`,
+`PIZZA_SERVICE_OBJECTSTORAGE_WRITE_REGION` e
+`PIZZA_SERVICE_OCI_AUTH_MODE`. O valor `development` de `APP_ENV` habilita
+somente a carga idempotente das pizzas e imagens de demonstração; a API não é
+iniciada pelo Managed Build.
+
+Os bootstraps de delivery-service, user-service e MySQL também recebem suas
+configurações operacionais por parâmetros declarados no Terraform. Os nomes
+específicos usam os prefixos `DELIVERY_SERVICE_`, `USER_SERVICE_` e `MYSQL_`;
+os Build Specs apenas validam e mapeiam esses valores para os scripts.
 
 ### Build pipeline do pizza-service
 
@@ -437,20 +457,6 @@ a imagem `ocipizza/user-service`, identificada pelo hash completo do commit. O
 stage `deliver-user-service-image` entrega esse output ao repositório privado
 `ocipizza/user-service` no OCIR, usando como tag o hash completo do commit
 exportado pelo Build Spec na variável `BUILDRUN_HASH`.
-
-### Build pipeline do order-service
-
-O submódulo `devops/order-service/` cria a build pipeline `order-service` e o
-Managed Build stage `build-order-service`. O runner utiliza Oracle Linux 8, 2
-OCPUs, 4 GB de memória e Private Access pela subnet privada `services` da
-VCN-SERVICES de São Paulo.
-
-O stage lê `services/order-service/build_spec.yaml` da branch `master`, valida
-o código Python, executa os testes, audita as dependências e constrói com
-Podman a imagem `ocipizza/order-service`, identificada pelo hash completo do
-commit. O stage `deliver-order-service-image` entrega esse output ao repositório
-privado `ocipizza/order-service` no OCIR, usando como tag o hash completo do
-commit exportado pelo Build Spec na variável `BUILDRUN_HASH`.
 
 ### Build pipeline do notification-service
 

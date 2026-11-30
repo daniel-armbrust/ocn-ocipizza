@@ -1,19 +1,19 @@
 #
-# devops/order-service/variables.tf
+# devops/bootstrap/delivery-service/variables.tf
 #
 
-variable "project_id" {
-  description = "OCID do projeto OCI DevOps que hospedará a build pipeline do order-service."
+variable "build_pipeline_id" {
+  description = "OCID da Build Pipeline compartilhada que contém o stage do delivery-service."
   type        = string
 }
 
 variable "repository_id" {
-  description = "OCID do Code Repository espelhado que contém o código do order-service."
+  description = "OCID do Code Repository que contém o bootstrap do delivery-service."
   type        = string
 }
 
 variable "repository_url" {
-  description = "URL HTTP do Code Repository espelhado que contém o código do order-service."
+  description = "URL HTTP do Code Repository que contém o bootstrap do delivery-service."
   type        = string
 
   validation {
@@ -23,9 +23,8 @@ variable "repository_url" {
 }
 
 variable "repository_branch" {
-  description = "Branch do Code Repository consumida pela build pipeline do order-service."
+  description = "Branch consumida pelo Managed Build do delivery-service."
   type        = string
-  default     = "main"
 
   validation {
     condition     = length(trimspace(var.repository_branch)) > 0
@@ -34,24 +33,13 @@ variable "repository_branch" {
 }
 
 variable "private_subnet_id" {
-  description = "OCID da subnet privada usada pelo Managed Build runner do order-service."
+  description = "OCID da subnet privada usada pelo Managed Build do delivery-service."
   type        = string
-}
-
-variable "container_repository_url" {
-  description = "URL completa do repositório OCIR usado para publicar as imagens do order-service."
-  type        = string
-
-  validation {
-    condition     = length(trimspace(var.container_repository_url)) > 0
-    error_message = "container_repository_url não pode ser vazia."
-  }
 }
 
 variable "build_runner_image" {
   description = "Imagem do sistema operacional usada pelo Managed Build runner."
   type        = string
-  default     = "OL8_X86_64_STANDARD_10"
 
   validation {
     condition = contains([
@@ -65,7 +53,6 @@ variable "build_runner_image" {
 variable "build_runner_ocpus" {
   description = "Quantidade de OCPUs alocada ao Managed Build runner."
   type        = number
-  default     = 2
 
   validation {
     condition     = var.build_runner_ocpus > 0 && floor(var.build_runner_ocpus) == var.build_runner_ocpus
@@ -76,7 +63,6 @@ variable "build_runner_ocpus" {
 variable "build_runner_memory_in_gbs" {
   description = "Memória, em GB, alocada ao Managed Build runner."
   type        = number
-  default     = 4
 
   validation {
     condition     = var.build_runner_memory_in_gbs > 0

@@ -6,10 +6,11 @@ import logging
 from collections.abc import Generator
 
 from borneo import NoSQLHandle, NoSQLHandleConfig
-from borneo.iam import SignatureProvider
 from borneo.kv import StoreAccessTokenProvider
 
 from app.config.settings import settings
+
+from app.dependencies.nosql_oci_credentials import get_nosql_oci_credentials
 
 logger = logging.getLogger(__name__)
 
@@ -109,54 +110,7 @@ def _create_oci_nosql_handle() -> NoSQLHandle:
             definida ou o modo de autenticação não seja suportado.
     """
 
-    region = None
-
-    # Utiliza o arquivo de configuração OCI para autenticação,
-    # normalmente durante a execução local da aplicação.
-    if settings.oci_auth_mode == 'config_file':
-
-        if not settings.oci_region:
-            raise ValueError(
-                'OCI_REGION is required when NOSQL_PROVIDER is oci.'
-            )
-
-        if not settings.oci_config_file:
-            raise ValueError(
-                'OCI_CONFIG_FILE is required when OCI_AUTH_MODE '
-                'is config_file.'
-            )
-
-        authorization_provider = SignatureProvider(
-            config_file=settings.oci_config_file,
-            profile_name=settings.oci_config_profile
-        )
-
-        # Obtém a região a partir do arquivo de configuração.
-        region = settings.oci_region
-
-    # Utiliza a identidade da própria Compute Instance para autenticação,
-    # evitando o uso de chaves e credenciais armazenadas localmente.
-    elif settings.oci_auth_mode == 'instance_principal':
-        authorization_provider = SignatureProvider.create_with_instance_principal()
-        
-        # Obtém a região automaticamente com base na localidade 
-        # em que a aplicação está sendo executada no OCI.
-        region = authorization_provider.get_region()
-
-    # Utiliza a identidade do recurso OCI que executa a aplicação ou a
-    # automação, como o Build Pipeline ou Deployment Pipeline do OCI DevOps.
-    elif settings.oci_auth_mode == 'resource_principal':
-        authorization_provider = SignatureProvider.create_with_resource_principal()
-    
-        # Obtém a região automaticamente com base na localidade 
-        # em que a aplicação está sendo executada no OCI.
-        region = authorization_provider.get_region()
-
-    else:
-        raise ValueError(
-            f'Unsupported OCI authentication mode: '
-            f'{settings.oci_auth_mode}'
-        )
+    authorization_provider, region = get_nosql_oci_credentials()
 
     if not settings.nosql_compartment_id:
         raise ValueError(

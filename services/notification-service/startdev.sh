@@ -154,8 +154,8 @@ queue_collection = queue_admin_client.list_queues(
 
 if not queue_collection.items:
     raise RuntimeError(
-        'A fila OCI Queue não foi encontrada. Execute bootstrap.sh antes '
-        'de iniciar o serviço.'
+        'A fila OCI Queue não foi encontrada. Crie a infraestrutura com '
+        'Terraform antes de iniciar o serviço.'
     )
 
 print(queue_collection.items[0].id)

@@ -265,7 +265,8 @@ if [ "${MESSAGING_PROVIDER}" != 'rabbitmq' ] && \
     exit 1
 fi
 
-if [ "${MESSAGING_PROVIDER}" = 'rabbitmq' ]; then
+if [ "${APP_ENV}" = 'development' ] && \
+   [ "${MESSAGING_PROVIDER}" = 'rabbitmq' ]; then
     for required_variable in \
         RABBITMQ_HOST RABBITMQ_PORT RABBITMQ_USERNAME RABBITMQ_PASSWORD; do
         if [ -z "${!required_variable:-}" ]; then
@@ -276,12 +277,14 @@ if [ "${MESSAGING_PROVIDER}" = 'rabbitmq' ]; then
 fi
 
 if [ "${NOSQL_PROVIDER}" = 'oci' ] || \
-   [ "${MESSAGING_PROVIDER}" = 'oci_queue' ]; then
+   { [ "${APP_ENV}" = 'development' ] && \
+     [ "${MESSAGING_PROVIDER}" = 'oci_queue' ]; }; then
     if [ "${OCI_AUTH_MODE}" != 'config_file' ] && \
-       [ "${OCI_AUTH_MODE}" != 'instance_principal' ]; then
+       [ "${OCI_AUTH_MODE}" != 'instance_principal' ] && \
+       [ "${OCI_AUTH_MODE}" != 'resource_principal' ]; then
         echo "Modo de autenticação OCI não suportado: ${OCI_AUTH_MODE}"
-        echo 'Utilize OCI_AUTH_MODE=config_file ou '
-        echo 'OCI_AUTH_MODE=instance_principal.'
+        echo 'Utilize OCI_AUTH_MODE=config_file, instance_principal ou '
+        echo 'resource_principal.'
         exit 1
     fi
 fi
@@ -303,7 +306,8 @@ if [ "${OCI_AUTH_MODE}" = 'config_file' ] && \
     exit 1
 fi
 
-if [ "${MESSAGING_PROVIDER}" = 'oci_queue' ]; then
+if [ "${APP_ENV}" = 'development' ] && \
+   [ "${MESSAGING_PROVIDER}" = 'oci_queue' ]; then
     display_step 'Verificando a fila OCI Queue'
 
     if [ -z "${OCI_QUEUE_ID:-}" ]; then

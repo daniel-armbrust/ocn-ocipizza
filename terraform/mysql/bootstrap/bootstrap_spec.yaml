@@ -7,10 +7,6 @@ timeoutInSeconds: 1800
 shell: bash
 failImmediatelyOnError: true
 
-env:
-  variables:
-    OCI_AUTH_MODE: "resource_principal"
-
 steps:
   - type: Command
     name: "Validar configuração do bootstrap"
@@ -46,10 +42,15 @@ steps:
 
       require_variable OCI_PRIMARY_SOURCE_DIR
       require_variable COMPARTMENT_ID
+      require_variable MYSQL_PRIMARY_REGION
+      require_variable MYSQL_SECONDARY_REGION
+      require_variable MYSQL_PRIMARY_HOST
+      require_variable MYSQL_PRIMARY_PORT
       require_variable MYSQL_PRIMARY_DB_SYSTEM_ID
       require_variable MYSQL_SECONDARY_DB_SYSTEM_ID
       require_variable MYSQL_ADMIN_CREDENTIALS_SECRET_ID
       require_variable MYSQL_REPLICATION_CREDENTIALS_SECRET_ID
+      require_variable MYSQL_OCI_AUTH_MODE
 
       BOOTSTRAP_DIR="${OCI_PRIMARY_SOURCE_DIR}/terraform/mysql/bootstrap"
 
@@ -119,6 +120,7 @@ steps:
 
       export PATH="${OCI_WORKSPACE_DIR}/mysql-bootstrap-venv/bin:${PATH}"
       export PYTHON_BIN="${OCI_WORKSPACE_DIR}/mysql-bootstrap-venv/bin/python"
+      export OCI_AUTH_MODE="${MYSQL_OCI_AUTH_MODE}"
 
       echo "Configurando a replicação assíncrona de GRU para VCP..."
       bash ./bootstrap.sh

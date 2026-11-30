@@ -56,7 +56,7 @@ As bibliotecas são instaladas a partir do arquivo `requirements.txt`:
 
 O ambiente de execução utiliza Python 3.11.
 
-## `bootstrap.sh` — Bootstrap do ambiente local
+## `bootstrap.sh` — Bootstrap da persistência
 
 O script `bootstrap.sh` prepara o ambiente Python, cria a configuração local e
 garante a tabela e os índices utilizados pelo serviço no Oracle NoSQL.
@@ -64,6 +64,11 @@ garante a tabela e os índices utilizados pelo serviço no Oracle NoSQL.
 O bootstrap utiliza `CREATE TABLE IF NOT EXISTS` e não remove a tabela nem os
 pedidos existentes. Em `development`, ele também cria um pedido de demonstração
 de forma idempotente e publica a notificação correspondente.
+
+O `order-service` não possui um Managed Build de bootstrap no OCI DevOps. A
+tabela OCI NoSQL usada pelo serviço é provisionada pelo Terraform, e este
+script permanece destinado à preparação do ambiente de desenvolvimento local
+e à carga idempotente de dados demonstrativos.
 
 ### Pré-requisitos
 
@@ -328,7 +333,8 @@ a publicação de mensagens na fila.
 
 `OCI_AUTH_MODE` vazio ou ausente resulta em `None` no Python e deve ser usado
 quando os providers forem locais. Providers OCI exigem `config_file` ou
-`instance_principal`.
+`instance_principal`; o bootstrap no OCI DevOps também aceita
+`resource_principal`.
 
 <!-- TODO: Implementar um mecanismo transacional de outbox ou retry persistente
 para evitar a perda da notificação quando a fila estiver indisponível depois do

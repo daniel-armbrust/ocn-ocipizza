@@ -10,19 +10,6 @@ timeoutInSeconds: 900
 shell: bash
 failImmediatelyOnError: true
 
-env:
-  variables:
-    # O bootstrap utiliza development somente para habilitar a carga
-    # idempotente das pizzas e imagens de demonstração. Ele não inicia a API.
-    APP_ENV: "development"
-    PERSISTENCE_PROVIDER: "nosql"
-    NOSQL_PROVIDER: "oci"
-    NOSQL_TABLE_NAME: "pizzas"
-    OBJECTSTORAGE_PROVIDER: "oci"
-    OBJECTSTORAGE_BUCKET: "pizza-images"
-    OBJECTSTORAGE_WRITE_REGION: "sa-saopaulo-1"
-    OCI_AUTH_MODE: "resource_principal"
-
 steps:
   - type: Command
     name: "Validar configuração do bootstrap"
@@ -31,6 +18,14 @@ steps:
 
       : "${OCI_PRIMARY_SOURCE_DIR:?OCI_PRIMARY_SOURCE_DIR não foi definido pelo OCI DevOps}"
       : "${NOSQL_COMPARTMENT_ID:?Defina NOSQL_COMPARTMENT_ID como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_APP_ENV:?Defina PIZZA_SERVICE_APP_ENV como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_PERSISTENCE_PROVIDER:?Defina PIZZA_SERVICE_PERSISTENCE_PROVIDER como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_NOSQL_PROVIDER:?Defina PIZZA_SERVICE_NOSQL_PROVIDER como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_NOSQL_TABLE_NAME:?Defina PIZZA_SERVICE_NOSQL_TABLE_NAME como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_OBJECTSTORAGE_PROVIDER:?Defina PIZZA_SERVICE_OBJECTSTORAGE_PROVIDER como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_OBJECTSTORAGE_BUCKET:?Defina PIZZA_SERVICE_OBJECTSTORAGE_BUCKET como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_OBJECTSTORAGE_WRITE_REGION:?Defina PIZZA_SERVICE_OBJECTSTORAGE_WRITE_REGION como parâmetro da pipeline}"
+      : "${PIZZA_SERVICE_OCI_AUTH_MODE:?Defina PIZZA_SERVICE_OCI_AUTH_MODE como parâmetro da pipeline}"
 
       SERVICE_DIR="${OCI_PRIMARY_SOURCE_DIR}/services/pizza-service"
 
@@ -58,6 +53,14 @@ steps:
         -u PIP_PROXY \
         -u pip_proxy \
         PIP_CONFIG_FILE=/dev/null \
+        APP_ENV="${PIZZA_SERVICE_APP_ENV}" \
+        PERSISTENCE_PROVIDER="${PIZZA_SERVICE_PERSISTENCE_PROVIDER}" \
+        NOSQL_PROVIDER="${PIZZA_SERVICE_NOSQL_PROVIDER}" \
+        NOSQL_TABLE_NAME="${PIZZA_SERVICE_NOSQL_TABLE_NAME}" \
+        OBJECTSTORAGE_PROVIDER="${PIZZA_SERVICE_OBJECTSTORAGE_PROVIDER}" \
+        OBJECTSTORAGE_BUCKET="${PIZZA_SERVICE_OBJECTSTORAGE_BUCKET}" \
+        OBJECTSTORAGE_WRITE_REGION="${PIZZA_SERVICE_OBJECTSTORAGE_WRITE_REGION}" \
+        OCI_AUTH_MODE="${PIZZA_SERVICE_OCI_AUTH_MODE}" \
         bash ./bootstrap.sh
 
       echo "Bootstrap do pizza-service concluído com sucesso."

@@ -856,10 +856,16 @@ with Session(engine) as session:
             )
         )
 
+        password_display = (
+            f" / {seed_user['password']}"
+            if settings.app_env == 'development'
+            else ''
+        )
+
         if existing_user is not None:
             print(
                 f"  - {seed_user['full_name']} / "
-                f"{seed_user['email']} (já existe)"
+                f"{seed_user['email']}{password_display} (já existe)"
             )
             continue
 
@@ -887,7 +893,7 @@ with Session(engine) as session:
 
         print(
             f"  - {seed_user['full_name']} / "
-            f"{seed_user['email']} / {seed_user['password']}"
+            f"{seed_user['email']}{password_display}"
         )
 
     #

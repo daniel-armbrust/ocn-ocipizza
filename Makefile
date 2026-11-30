@@ -10,10 +10,14 @@ INFRA_SERVICES := \
 # Ordem de execução dos bootstraps disponíveis no monorepo.
 BOOTSTRAP_SERVICES := \
 	delivery-service \
-	notification-service \
 	order-service \
 	pizza-service \
 	user-service
+
+# Serviços de bootstrap informados como alvos adicionais. Sem um seletor,
+# development-bootstrap executa todos os bootstraps disponíveis.
+REQUESTED_BOOTSTRAP_SERVICES := $(filter $(BOOTSTRAP_SERVICES),$(MAKECMDGOALS))
+SELECTED_BOOTSTRAP_SERVICES := $(if $(REQUESTED_BOOTSTRAP_SERVICES),$(REQUESTED_BOOTSTRAP_SERVICES),$(BOOTSTRAP_SERVICES))
 
 # Serviços executáveis da aplicação. O chatbot-service permanece fora
 # desta lista enquanto seu bloco estiver comentado no docker-compose.yaml.
@@ -102,7 +106,7 @@ development-infra: ## Inicia e aguarda a infraestrutura de desenvolvimento.
 
 development-bootstrap: development-infra ## Executa os bootstraps dos serviços disponíveis.
 	@set -e; \
-	for service in $(BOOTSTRAP_SERVICES); do \
+	for service in $(SELECTED_BOOTSTRAP_SERVICES); do \
 		script="$(PROJECT_DIR)services/$$service/bootstrap.sh"; \
 		if [ ! -f "$$script" ]; then \
 			echo "Erro: bootstrap não encontrado para $$service: $$script" >&2; \

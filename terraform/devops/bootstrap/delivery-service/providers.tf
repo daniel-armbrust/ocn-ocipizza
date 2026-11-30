@@ -1,5 +1,5 @@
 #
-# devops/order-service/providers.tf
+# devops/bootstrap/delivery-service/providers.tf
 #
 
 terraform {

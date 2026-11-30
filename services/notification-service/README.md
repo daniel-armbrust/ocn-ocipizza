@@ -160,7 +160,7 @@ envio do e-mail.
 
 Use `MESSAGING_PROVIDER=oci_queue` e configure `QUEUE_NAME`,
 `QUEUE_COMPARTMENT_ID` e `OCI_REGION`. O `OCI_QUEUE_ID` pode ser informado
-diretamente ou localizado pelo nome durante o bootstrap e o `startdev.sh`.
+diretamente ou localizado pelo nome durante o `startdev.sh`.
 
 O consumidor consulta os metadados da fila e obtém automaticamente o
 `messagesEndpoint` específico. Ele solicita no máximo uma mensagem e a exclui
@@ -188,23 +188,10 @@ Mailpit sem autenticação e sem TLS.
 ### OCI Email Delivery
 
 Use `EMAIL_PROVIDER=oci`. O cliente usa a API de data plane do OCI Email
-Delivery e utiliza o modo de autenticação OCI configurado. O `bootstrap.sh`
-consulta o remetente em `OCI_EMAIL_DELIVERY_COMPARTMENT_ID` e o cria caso ele
-ainda não exista, usando o endereço definido em `SMTP_EMAIL_SENDER`. O domínio,
-a verificação DNS e as permissões IAM continuam sendo responsabilidades da
-configuração da tenancy.
-
-## `bootstrap.sh` — Preparação do ambiente
-
-O `bootstrap.sh` cria o ambiente virtual, instala as dependências, cria ou
-atualiza o `.env` e valida os providers configurados. Quando
-`MESSAGING_PROVIDER=oci_queue`, ele cria a fila caso ela não exista e grava o
-OCID em `OCI_QUEUE_ID`. Quando `EMAIL_PROVIDER=oci`, ele garante a existência
-do remetente configurado no OCI Email Delivery. O script não cria domínios nem
-altera registros DNS.
-
-Variáveis exportadas externamente têm precedência sobre valores do `.env`,
-permitindo executar o bootstrap com configurações de homologação no OCI.
+Delivery e utiliza o modo de autenticação OCI configurado. O remetente,
+domínio, verificação DNS e permissões IAM devem estar previamente
+provisionados pela infraestrutura. O `notification-service` não cria nem
+altera esses recursos durante sua inicialização.
 
 ## Configurações
 
@@ -216,14 +203,14 @@ permitindo executar o bootstrap com configurações de homologação no OCI.
 | `SITE_URL` | `http://localhost:8010` | URL pública usada nos links dos e-mails. |
 | `MESSAGING_PROVIDER` | `rabbitmq` | `rabbitmq` ou `oci_queue`. |
 | `QUEUE_NAME` | `notifications-queue` | Nome lógico da fila. |
-| `QUEUE_COMPARTMENT_ID` | — | Compartment usado para criar ou localizar a fila OCI. |
+| `QUEUE_COMPARTMENT_ID` | — | Compartment usado para localizar a fila OCI. |
 | `NOTIFICATION_POLL_INTERVAL` | `5.0` | Espera quando nenhuma mensagem está disponível. |
 | `NOTIFICATION_RETRY_INTERVAL` | `10.0` | Espera depois de uma falha no ciclo de consumo. |
 | `RABBITMQ_HOST` | `localhost` | Host obrigatório para RabbitMQ. |
 | `RABBITMQ_PORT` | `5672` | Porta obrigatória para RabbitMQ. |
 | `RABBITMQ_USERNAME` | `oci_pizza` | Usuário obrigatório para RabbitMQ. |
 | `RABBITMQ_PASSWORD` | `oci_pizza` | Senha local do RabbitMQ. |
-| `OCI_QUEUE_ID` | — | OCID da fila OCI; pode ser localizado ou criado pelos scripts. |
+| `OCI_QUEUE_ID` | — | OCID da fila OCI; pode ser informado ou localizado pelo `startdev.sh`. |
 | `OCI_REGION` | `sa-saopaulo-1` | Região dos serviços OCI. |
 | `OCI_AUTH_MODE` | — (`None` no Python) | Autenticação OCI: vazia, `config_file` ou `instance_principal`. |
 | `OCI_CONFIG_FILE` | `${HOME}/.oci/config` | Arquivo de configuração OCI quando aplicável. |
