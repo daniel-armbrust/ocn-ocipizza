@@ -30,6 +30,7 @@ resource "oci_identity_policy" "ocipizza_instance_principals" {
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_instances.id} to read queues in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_instances.id} to use queue-push in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_instances.id} to use queue-pull in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_instances.id} to use email-family in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_instances.id} to read secret-bundles in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_instances.id} to use log-content in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_instances.id} to read repos in compartment id ${var.compartment_id}",

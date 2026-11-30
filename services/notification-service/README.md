@@ -329,6 +329,7 @@ desabilitadas.
 ## Logging
 
 Em `development`, os logs são enviados para `stdout`. Fora de `development`, o
-serviço também utiliza OCI Logging com Instance Principal e exige `OCI_LOG_ID`.
+serviço também utiliza OCI Logging com a estratégia definida por
+`OCI_AUTH_MODE` e exige `OCI_LOG_ID`.
 Falhas de consumo e processamento são registradas sem encerrar definitivamente
 o worker.

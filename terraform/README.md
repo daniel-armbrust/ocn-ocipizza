@@ -200,7 +200,7 @@ recursos do OCI Pizza:
 
 - `ocipizza-instances`: reúne Compute Instances e Container Instances do
   compartment da aplicação e permite aos workloads consumir NoSQL, Object
-  Storage, Queue, Secrets, Logging e OCIR;
+  Storage, Queue, Email Delivery, Secrets, Logging e OCIR;
 - `ocipizza-devops`: reúne os resource principals de build pipelines,
   deployment pipelines, repositórios e conexões do OCI DevOps, permitindo
   construir, publicar e implantar os artefatos, além de carregar os dados e

@@ -102,6 +102,8 @@ class Settings(BaseSettings):
     oci_auth_mode: Literal[
         'config_file',
         'instance_principal',
+        'resource_principal',
+        'workload_identity',
     ] | None = None
 
     # Caminho do arquivo de configuração e profile usados para

@@ -169,4 +169,10 @@ class OCIQueueMessageConsumer(MessageConsumer):
                     service_endpoint=queue.messages_endpoint
                 )
 
+            else:
+                raise ValueError(
+                    'Método de autenticação OCI não suportado pelo '
+                    f'OCI Queue: {settings.oci_auth_mode}'
+                )
+
         return self._client
