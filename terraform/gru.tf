@@ -307,6 +307,7 @@ module "devops_gru" {
   github_pat_secret_id    = module.vault_gru.github_pat_secret_id
   private_subnet_id       = module.vcn_services_gru.subnet_ids.services
   objectstorage_namespace = data.oci_objectstorage_namespace.ocipizza.namespace
+  manifest_repository_id  = module.artifact_registry_gru.repository_id
 
   mysql_primary_region                        = local.regions.gru
   mysql_secondary_region                      = local.regions.vcp

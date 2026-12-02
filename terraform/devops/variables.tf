@@ -32,6 +32,11 @@ variable "objectstorage_namespace" {
   }
 }
 
+variable "manifest_repository_id" {
+  description = "OCID do repositório Generic do Artifact Registry de GRU para os manifestos Kubernetes."
+  type        = string
+}
+
 variable "mysql_primary_region" {
   description = "Região do MySQL primary usada pela pipeline de bootstrap."
   type        = string
