@@ -351,25 +351,26 @@ publicado no output `devops_mirrored_repository_id`.
 
 ## OCI Container Registry
 
-O módulo `ocir/` cria repositórios privados dos microsserviços em São Paulo e
-Vinhedo. Os módulos `ocir_gru` e `ocir_vcp` mantêm a mesma estrutura regional
-para que as Build Pipelines possam publicar cada imagem, com a mesma tag, nos
-dois registries Standard. As tags são baseadas no identificador da execução do
-build para distinguir cada versão produzida.
+O módulo `ocir/` cria os repositórios privados dos microsserviços somente em
+São Paulo, na região GRU. O OCI DevOps e os clusters das duas regiões utilizam
+esses repositórios centralizados em GRU; não são criados repositórios OCIR
+duplicados em VCP. As tags são baseadas no identificador da execução do build
+para distinguir cada versão produzida.
 
 A configuração de imutabilidade não é declarada porque a API do OCI Container
 Registry ainda não permite definir `is_immutable` na criação do repositório.
-Não é utilizado Pull-Through Cache; portanto, a publicação em VCP não depende
-de username ou Auth Token de um usuário OCI.
+Não é utilizado Pull-Through Cache. O acesso do OKE em VCP às imagens
+centralizadas em GRU depende da conectividade regional e das credenciais
+configuradas no `imagePullSecret`.
 
 ## OCI Artifact Registry
 
-O módulo `artifact-registry/` cria um repositório Generic e imutável em cada
-região. `ocipizza-kubernetes-manifests-gru` recebe os manifests renderizados
-para São Paulo, enquanto `ocipizza-kubernetes-manifests-vcp` recebe os manifests
-renderizados para Vinhedo. As Build Pipelines publicarão versões únicas desses
-arquivos; o Terraform administra somente os repositórios e não armazena o
-conteúdo dos manifests no state.
+O módulo `artifact-registry/` cria um repositório Generic e imutável somente em
+GRU, chamado `ocipizza-kubernetes-manifests-gru`. Ele armazena os manifests
+renderizados para os clusters de GRU e VCP em caminhos distintos do mesmo
+repositório. As Build Pipelines publicarão versões únicas desses arquivos; o
+Terraform administra somente o repositório e não armazena o conteúdo dos
+manifests no state.
 
 Os artefatos devem ser organizados por serviço e ambiente dentro de cada
 repositório, por exemplo `pizza-service/homol` e `pizza-service/prod`. A versão

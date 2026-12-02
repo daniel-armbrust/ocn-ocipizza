@@ -36,6 +36,7 @@ service_name_filter=""
 # Mantém a documentação de uso junto ao parser das opções suportadas.
 usage() {
     cat <<'EOF'
+    
  ██████╗  ██████╗██╗    ██████╗ ██╗███████╗███████╗ █████╗
 ██╔═══██╗██╔════╝██║    ██╔══██╗██║╚══███╔╝╚══███╔╝██╔══██╗
 ██║   ██║██║     ██║    ██████╔╝██║  ███╔╝   ███╔╝ ███████║

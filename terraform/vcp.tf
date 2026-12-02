@@ -207,31 +207,6 @@ module "queue_vcp" {
   compartment_id = var.compartment_id
 }
 
-# Repositórios privados de imagens no OCI Container Registry de Vinhedo.
-# A futura entrega regional publicará as mesmas tags existentes em GRU.
-module "ocir_vcp" {
-  source = "./ocir"
-
-  providers = {
-    oci = oci.vcp
-  }
-
-  compartment_id = var.compartment_id
-  region_key     = "vcp"
-}
-
-# Repositório Generic dos manifests Kubernetes renderizados para Vinhedo.
-module "artifact_registry_vcp" {
-  source = "./artifact-registry"
-
-  providers = {
-    oci = oci.vcp
-  }
-
-  compartment_id = var.compartment_id
-  region_key     = "vcp"
-}
-
 # DRG regional e attachments das VCNs de Vinhedo.
 module "drg_vcp" {
   source = "./drg"
