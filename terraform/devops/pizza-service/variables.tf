@@ -48,6 +48,11 @@ variable "container_repository_url" {
   }
 }
 
+variable "manifest_repository_id" {
+  description = "OCID do repositório Generic do Artifact Registry que armazenará os manifestos Kubernetes."
+  type        = string
+}
+
 variable "build_runner_image" {
   description = "Imagem do sistema operacional usada pelo Managed Build runner."
   type        = string

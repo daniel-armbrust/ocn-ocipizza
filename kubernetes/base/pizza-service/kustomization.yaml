@@ -9,6 +9,4 @@ kind: Kustomization
 # Recursos Kubernetes compartilhados por todos os ambientes e regiões.
 resources:
   - deployment.yaml
-  - networkpolicy.yaml
   - service.yaml
-  - serviceaccount.yaml

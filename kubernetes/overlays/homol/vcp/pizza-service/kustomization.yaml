@@ -1,7 +1,4 @@
 # Customiza a base do pizza-service para homologação no cluster OKE de VCP.
-#
-# O overlay define namespace, labels, imagem, réplicas e configurações
-# específicas de sa-vinhedo-1 sem duplicar os manifests da base.
 
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

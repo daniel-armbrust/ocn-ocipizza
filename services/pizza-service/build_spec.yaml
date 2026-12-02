@@ -1,7 +1,8 @@
 
 # Este arquivo define o Build Spec do pizza-service no OCI DevOps.
 # Seu objetivo é validar o código Python, executar os testes automatizados,
-# auditar as dependências e construir a imagem OCI do serviço.
+# auditar as dependências, gerar os manifestos Kustomize e construir a imagem
+# OCI do serviço.
 
 version: 0.1
 component: build
@@ -119,7 +120,72 @@ steps:
 
       echo "Imagem de container construída com sucesso."
 
+  - type: Command
+    name: "Gerar manifestos Kustomize"
+    command: |
+      set -euo pipefail
+
+      cd "${OCI_PRIMARY_SOURCE_DIR}"
+
+      echo "Preparando o Kustomize..."
+      KUSTOMIZE_VERSION="v5.7.1"
+      KUSTOMIZE_HOME="${OCI_WORKSPACE_DIR}/kustomize"
+      KUSTOMIZE_ARCHIVE="${KUSTOMIZE_HOME}/kustomize.tar.gz"
+      KUSTOMIZE_BIN="${KUSTOMIZE_HOME}/kustomize"
+
+      mkdir -p "${KUSTOMIZE_HOME}"
+
+      curl --fail --location --silent --show-error \
+        "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
+        --output "${KUSTOMIZE_ARCHIVE}"
+      
+      tar --extract --gzip --file "${KUSTOMIZE_ARCHIVE}" \
+        --directory "${KUSTOMIZE_HOME}"
+      
+      chmod +x "${KUSTOMIZE_BIN}"
+
+      echo "Gerando manifestos do pizza-service..."
+      KUSTOMIZE_SOURCE="${OCI_WORKSPACE_DIR}/pizza-service-kubernetes"
+      cp -R "${OCI_PRIMARY_SOURCE_DIR}/kubernetes" "${KUSTOMIZE_SOURCE}"
+
+      REGISTRY="gru.ocir.io"
+      OCI_NAMESPACE="$(OCI_CLI_AUTH=resource_principal oci os ns get --query data --raw-output)"
+      RELEASE_VERSION="${OCI_PRIMARY_SOURCE_COMMIT_HASH}"
+
+      for target in homol/gru homol/vcp prod/gru prod/vcp; do
+        overlay="${KUSTOMIZE_SOURCE}/overlays/${target}/pizza-service"
+        output="${OCI_WORKSPACE_DIR}/pizza-service-${target//\//-}.yaml"
+
+        # Substitui somente os valores da imagem. Os placeholders de
+        # configuração permanecem para o Deployment Pipeline resolver.
+        sed -i \
+          -e "s|\${REGISTRY}|${REGISTRY}|g" \
+          -e "s|\${OCI_NAMESPACE}|${OCI_NAMESPACE}|g" \
+          -e "s|\${RELEASE_VERSION}|${RELEASE_VERSION}|g" \
+          "${overlay}/kustomization.yaml"
+
+        "${KUSTOMIZE_BIN}" build "${overlay}" > "${output}"
+      done
+
+      echo "Manifestos Kustomize gerados com sucesso."
+
 outputArtifacts:
   - name: pizza-service-image
     type: DOCKER_IMAGE
     location: "ocipizza/pizza-service:${OCI_PRIMARY_SOURCE_COMMIT_HASH}"
+  
+  - name: pizza-service-manifest-homol-gru
+    type: BINARY
+    location: "${OCI_WORKSPACE_DIR}/pizza-service-homol-gru.yaml"
+  
+  - name: pizza-service-manifest-homol-vcp
+    type: BINARY
+    location: "${OCI_WORKSPACE_DIR}/pizza-service-homol-vcp.yaml"
+  
+  - name: pizza-service-manifest-prod-gru
+    type: BINARY
+    location: "${OCI_WORKSPACE_DIR}/pizza-service-prod-gru.yaml"
+  
+  - name: pizza-service-manifest-prod-vcp
+    type: BINARY
+    location: "${OCI_WORKSPACE_DIR}/pizza-service-prod-vcp.yaml"

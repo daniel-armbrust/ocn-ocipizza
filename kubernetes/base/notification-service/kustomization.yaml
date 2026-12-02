@@ -5,6 +5,4 @@ kind: Kustomization
 
 resources:
   - deployment.yaml
-  - networkpolicy.yaml
   - service.yaml
-  - serviceaccount.yaml

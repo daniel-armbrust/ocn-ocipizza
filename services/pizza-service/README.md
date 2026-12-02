@@ -218,6 +218,21 @@ O bootstrap não cria recursos de infraestrutura na OCI. O bucket é mantido
 privado; as imagens são disponibilizadas pela rota da API, que aplica a
 autenticação e devolve o conteúdo com o tipo MIME da imagem.
 
+## Build Pipeline e manifestos Kubernetes
+
+O Build Pipeline do `pizza-service` valida o código, executa os testes, audita
+as dependências Python, constrói a imagem e executa `kustomize build` para os
+quatro destinos de implantação:
+
+- homologação em GRU;
+- homologação em VCP;
+- produção em GRU;
+- produção em VCP.
+
+Os manifestos renderizados são publicados como artefatos versionados no
+Artifact Registry. O Build Pipeline não executa `kubectl apply`; a aplicação
+dos manifestos no OKE é responsabilidade dos Deployment Pipelines.
+
 ## `startdev.sh` — Execução local do serviço
 
 O script `startdev.sh` inicia o `pizza-service` diretamente em modo de
