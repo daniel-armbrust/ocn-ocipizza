@@ -45,7 +45,7 @@ resource "oci_devops_build_pipeline_stage" "build_admin_service" {
     subnet_id            = var.private_subnet_id
   }
 
-  stage_execution_timeout_in_seconds = 900
+  stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
 }
 
 # Publica no OCIR a imagem produzida pelo Managed Build.

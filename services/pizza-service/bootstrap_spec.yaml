@@ -6,7 +6,7 @@
 
 version: 0.1
 component: build
-timeoutInSeconds: 900
+timeoutInSeconds: 1200
 shell: bash
 failImmediatelyOnError: true
 

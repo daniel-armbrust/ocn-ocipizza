@@ -88,3 +88,14 @@ variable "build_runner_memory_in_gbs" {
     error_message = "build_runner_memory_in_gbs deve ser maior que zero."
   }
 }
+
+variable "stage_execution_timeout_in_seconds" {
+  description = "Tempo máximo de execução do Managed Build stage, em segundos."
+  type        = number
+  default     = 1200
+
+  validation {
+    condition     = var.stage_execution_timeout_in_seconds > 0 && floor(var.stage_execution_timeout_in_seconds) == var.stage_execution_timeout_in_seconds
+    error_message = "stage_execution_timeout_in_seconds deve ser um número inteiro maior que zero."
+  }
+}
