@@ -7,6 +7,11 @@ variable "project_id" {
   type        = string
 }
 
+variable "manifest_repository_id" {
+  description = "OCID do repositório Generic do Artifact Registry que armazenará os manifestos Kubernetes."
+  type        = string
+}
+
 variable "repository_id" {
   description = "OCID do Code Repository espelhado que contém o código do chatbot-service."
   type        = string

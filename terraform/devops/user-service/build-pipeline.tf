@@ -68,3 +68,40 @@ resource "oci_devops_build_pipeline_stage" "deliver_user_service_image" {
     }
   }
 }
+
+# Publica os manifestos Kustomize no Artifact Registry de GRU.
+resource "oci_devops_build_pipeline_stage" "deliver_user_service_manifests" {
+  build_pipeline_id         = oci_devops_build_pipeline.user_service.id
+  build_pipeline_stage_type = "DELIVER_ARTIFACT"
+  display_name              = "deliver-user-service-manifests"
+  description               = "Publica no Artifact Registry os manifestos Kustomize do user-service."
+
+  build_pipeline_stage_predecessor_collection {
+    items {
+      id = oci_devops_build_pipeline_stage.deliver_user_service_image.id
+    }
+  }
+
+  deliver_artifact_collection {
+    items {
+      artifact_id   = oci_devops_deploy_artifact.user_service_manifest_homol_gru.id
+      artifact_name = local.manifest_homol_gru_name
+    }
+
+    items {
+      artifact_id   = oci_devops_deploy_artifact.user_service_manifest_homol_vcp.id
+      artifact_name = local.manifest_homol_vcp_name
+    }
+
+    items {
+      artifact_id   = oci_devops_deploy_artifact.user_service_manifest_prod_gru.id
+      artifact_name = local.manifest_prod_gru_name
+    }
+
+    items {
+      artifact_id   = oci_devops_deploy_artifact.user_service_manifest_prod_vcp.id
+      artifact_name = local.manifest_prod_vcp_name
+    }
+
+  }
+}

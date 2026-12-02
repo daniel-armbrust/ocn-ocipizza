@@ -50,6 +50,7 @@ module "user_service_build_pipeline" {
   repository_branch        = local.github_repository_branch
   private_subnet_id        = var.private_subnet_id
   container_repository_url = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/user-service"
+  manifest_repository_id   = var.manifest_repository_id
 
   build_runner_image         = "OL8_X86_64_STANDARD_10"
   build_runner_ocpus         = 2
@@ -66,6 +67,7 @@ module "notification_service_build_pipeline" {
   repository_branch        = local.github_repository_branch
   private_subnet_id        = var.private_subnet_id
   container_repository_url = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/notification-service"
+  manifest_repository_id   = var.manifest_repository_id
 
   build_runner_image         = "OL8_X86_64_STANDARD_10"
   build_runner_ocpus         = 2
@@ -82,6 +84,7 @@ module "frontend_service_build_pipeline" {
   repository_branch        = local.github_repository_branch
   private_subnet_id        = var.private_subnet_id
   container_repository_url = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/frontend-service"
+  manifest_repository_id   = var.manifest_repository_id
 
   build_runner_image         = "OL8_X86_64_STANDARD_10"
   build_runner_ocpus         = 2
@@ -98,6 +101,7 @@ module "delivery_service_build_pipeline" {
   repository_branch        = local.github_repository_branch
   private_subnet_id        = var.private_subnet_id
   container_repository_url = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/delivery-service"
+  manifest_repository_id   = var.manifest_repository_id
 
   build_runner_image         = "OL8_X86_64_STANDARD_10"
   build_runner_ocpus         = 2
@@ -114,6 +118,7 @@ module "chatbot_service_build_pipeline" {
   repository_branch        = local.github_repository_branch
   private_subnet_id        = var.private_subnet_id
   container_repository_url = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/chatbot-service"
+  manifest_repository_id   = var.manifest_repository_id
 
   build_runner_image         = "OL8_X86_64_STANDARD_10"
   build_runner_ocpus         = 2
@@ -130,6 +135,7 @@ module "admin_service_build_pipeline" {
   repository_branch        = local.github_repository_branch
   private_subnet_id        = var.private_subnet_id
   container_repository_url = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/admin-service"
+  manifest_repository_id   = var.manifest_repository_id
 
   build_runner_image         = "OL8_X86_64_STANDARD_10"
   build_runner_ocpus         = 2

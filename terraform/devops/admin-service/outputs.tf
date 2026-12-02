@@ -21,3 +21,18 @@ output "deliver_artifact_stage_id" {
   description = "OCID do stage que publica a imagem do admin-service no OCIR."
   value       = oci_devops_build_pipeline_stage.deliver_admin_service_image.id
 }
+
+output "manifest_artifact_ids" {
+  description = "OCIDs dos artefatos de manifestos Kustomize do admin-service."
+  value = {
+    homol_gru = oci_devops_deploy_artifact.admin_service_manifest_homol_gru.id
+    homol_vcp = oci_devops_deploy_artifact.admin_service_manifest_homol_vcp.id
+    prod_gru  = oci_devops_deploy_artifact.admin_service_manifest_prod_gru.id
+    prod_vcp  = oci_devops_deploy_artifact.admin_service_manifest_prod_vcp.id
+  }
+}
+
+output "deliver_manifests_stage_id" {
+  description = "OCID do stage que publica os manifestos Kustomize no Artifact Registry."
+  value       = oci_devops_build_pipeline_stage.deliver_admin_service_manifests.id
+}
