@@ -13,11 +13,6 @@ module "bootstrap_build_pipeline" {
   repository_branch = local.github_repository_branch
   private_subnet_id = var.private_subnet_id
 
-  ingress_oke_cluster_id               = var.oke_gru_cluster_id
-  ingress_load_balancer_compartment_id = var.compartment_id
-  ingress_load_balancer_subnet_id      = var.oke_gru_load_balancer_subnet_id
-  ingress_reserved_public_address_id   = var.oke_gru_reserved_public_address_id
-
   mysql_primary_region                        = var.mysql_primary_region
   mysql_secondary_region                      = var.mysql_secondary_region
   mysql_primary_host                          = var.mysql_primary_host
@@ -26,6 +21,23 @@ module "bootstrap_build_pipeline" {
   mysql_admin_credentials_secret_id           = var.mysql_admin_credentials_secret_id
   mysql_replication_credentials_secret_id     = var.mysql_replication_credentials_secret_id
   user_service_database_credentials_secret_id = var.user_service_database_credentials_secret_id
+}
+
+# Pipeline independente responsável pelos Ingress Controllers da plataforma.
+module "ingress_controllers_build_pipeline" {
+  source = "./kubernetes/ingress-controllers"
+
+  project_id        = oci_devops_project.ocipizza.id
+  repository_id     = oci_devops_repository.ocipizza.id
+  repository_url    = oci_devops_repository.ocipizza.http_url
+  repository_branch = local.github_repository_branch
+  private_subnet_id = var.private_subnet_id
+
+  ingress_targets = var.ingress_targets
+
+  build_runner_image         = "OL8_X86_64_STANDARD_10"
+  build_runner_ocpus         = 2
+  build_runner_memory_in_gbs = 4
 }
 
 # Pipeline responsável por validar, testar e construir o pizza-service.

@@ -1,4 +1,4 @@
-# devops/bootstrap/ingress-controllers/oci-native-ingress/providers.tf
+# devops/kubernetes/ingress-controllers/providers.tf
 
 terraform {
   required_providers {

@@ -22,16 +22,6 @@ variable "private_subnet_id" {
   type        = string
 }
 
-variable "oke_gru_load_balancer_subnet_id" {
-  description = "OCID da subnet de Load Balancer do OKE em GRU."
-  type        = string
-}
-
-variable "oke_gru_reserved_public_address_id" {
-  description = "OCID do endereço público reservado do Load Balancer em GRU."
-  type        = string
-}
-
 variable "oke_gru_cluster_id" {
   description = "OCID do cluster OKE de GRU usado pelos Deployment Pipelines."
   type        = string
@@ -127,4 +117,42 @@ variable "mysql_replication_credentials_secret_id" {
 variable "user_service_database_credentials_secret_id" {
   description = "OCID do Secret com as credenciais de banco do user-service."
   type        = string
+}
+
+variable "ingress_targets" {
+  description = "Configurações dos destinos GRU/VCP em homologação e produção."
+  type = map(object({
+    cluster_id                        = string
+    oci_region                        = string
+    load_balancer_compartment_id      = string
+    load_balancer_subnet_id           = string
+    reserved_public_address_id        = string
+    deployment_environment            = string
+    region_key                        = string
+    kubernetes_namespace              = string
+    ingress_host                      = string
+    ingress_class_name                = string
+    ingress_class_parameters_name     = string
+    ingress_policy                    = string
+    http_listener_port                = string
+    listener_connection_idle_timeout  = string
+    healthcheck_interval_milliseconds = string
+    healthcheck_timeout_milliseconds  = string
+    healthcheck_retries               = string
+    min_bandwidth_mbps                = string
+    max_bandwidth_mbps                = string
+    oci_auth_mode                     = string
+    controller_auth_type              = string
+  }))
+
+  validation {
+    condition = length(setsubtract(
+      toset(keys(var.ingress_targets)),
+      toset(["GRU_PROD", "VCP_PROD", "GRU_HOMOL", "VCP_HOMOL"]),
+      )) == 0 && length(setsubtract(
+      toset(["GRU_PROD", "VCP_PROD", "GRU_HOMOL", "VCP_HOMOL"]),
+      toset(keys(var.ingress_targets)),
+    )) == 0
+    error_message = "ingress_targets deve conter exatamente GRU_PROD, VCP_PROD, GRU_HOMOL e VCP_HOMOL."
+  }
 }

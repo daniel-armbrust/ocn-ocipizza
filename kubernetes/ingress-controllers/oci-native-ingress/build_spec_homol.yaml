@@ -1,0 +1,23 @@
+# Build Spec do Managed Build de Ingress Controllers em homologação.
+version: 0.1
+component: build
+timeoutInSeconds: 3600
+shell: bash
+failImmediatelyOnError: true
+
+env:
+  variables:
+    OKE_INGRESS_ENVIRONMENT: "homol"
+
+steps:
+  - type: Command
+    name: "Instalar e aplicar Ingress em GRU e VCP"
+    timeoutInSeconds: 3600
+    command: |
+      # O script compartilhado instala o controlador e aplica os dois overlays.
+      bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-environment.sh"
+
+outputArtifacts:
+  - name: oci-native-ingress-homol-manifests
+    type: BINARY
+    location: "${OCI_WORKSPACE_DIR}/oci-native-ingress-homol.yaml"

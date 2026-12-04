@@ -39,14 +39,13 @@ o add-on do OKE. O script obtém um kubeconfig temporário com
 `oci ce cluster create-kubeconfig` e, por padrão, utiliza
 `OCI_AUTH_MODE=resource_principal`, adequado ao OCI DevOps.
 
-O `build_spec.yaml` executa o script, renderiza o overlay escolhido com
-`kubectl kustomize`, aplica o manifesto no cluster e publica o resultado como
-artefato binário. Cada execução deve tratar uma combinação de ambiente e
-região (`homol/gru`, `homol/vcp`, `prod/gru` ou `prod/vcp`).
+Os arquivos `build_spec_prod.yaml` e `build_spec_homol.yaml` executam o script
+`scripts/apply-environment.sh`, que instala o controlador e aplica os overlays
+de GRU e VCP do ambiente correspondente. Cada Managed Build publica os
+manifestos renderizados como artefato binário.
 
-Na pipeline, `KEEP_KUBECONFIG=true` mantém o kubeconfig temporário entre os
-dois steps do Build Spec. Em uma execução manual, o arquivo é removido ao
-final do script por padrão.
+O script mantém um kubeconfig temporário separado para cada cluster e remove
+esses arquivos ao final da execução.
 
 Variáveis adicionais utilizadas pelo instalador:
 
@@ -66,8 +65,17 @@ Build Spec.
 
 ## Variáveis da pipeline
 
-Antes de executar o Kustomize, o Build Pipeline deve exportar os placeholders
-do overlay escolhido:
+A pipeline `Kubernetes` possui dois Managed Builds, um por ambiente:
+
+```text
+install-oci-native-ingress-prod
+install-oci-native-ingress-homol
+```
+
+Cada Managed Build utiliza os parâmetros dos dois clusters do ambiente. O
+Terraform cria conjuntos com os prefixos `OKE_INGRESS_GRU_PROD_`,
+`OKE_INGRESS_VCP_PROD_`, `OKE_INGRESS_GRU_HOMOL_` e
+`OKE_INGRESS_VCP_HOMOL_`.
 
 ```text
 DEPLOYMENT_ENVIRONMENT=homol|prod
@@ -99,8 +107,8 @@ valor específico de ambiente no Git.
 
 As demais annotations do Load Balancer também são configuráveis pela pipeline:
 porta do listener, timeout de conexão e parâmetros do health check. O
-`build_spec.yaml` fornece os valores acima como padrões, mas eles podem ser
-substituídos sem alterar os manifests.
+`build_spec_prod.yaml` e `build_spec_homol.yaml` recebem esses valores da
+pipeline, permitindo substituí-los sem alterar os manifests.
 
 O renderizador deve executar `envsubst` somente para as variáveis definidas
 acima e, em seguida, executar:

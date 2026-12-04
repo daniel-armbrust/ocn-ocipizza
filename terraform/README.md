@@ -430,15 +430,15 @@ configurações operacionais por parâmetros declarados no Terraform. Os nomes
 específicos usam os prefixos `DELIVERY_SERVICE_`, `USER_SERVICE_` e `MYSQL_`;
 os Build Specs apenas validam e mapeiam esses valores para os scripts.
 
-O módulo `devops/bootstrap/ingress-controllers/oci-native-ingress/` adiciona o
-Managed Build `install-oci-native-ingress` à mesma pipeline. Ele instala o
+O módulo `devops/kubernetes/ingress-controllers/` cria a Build Pipeline
+`Kubernetes`, com dois Managed Builds: um para produção e outro para
+homologação. Cada Managed Build instala o
 OCI Native Ingress Controller pelo chart oficial, sem usar o add-on do OKE, e
-aplica o overlay Kustomize parametrizado. Os parâmetros da pipeline permitem
-selecionar o cluster, a região, o ambiente (`homol` ou `prod`), a subnet e o
-endereço público reservado do Load Balancer, além da política, health checks e
-largura de banda. O padrão inicial aponta para produção em GRU; VCP ou
-homologação podem ser selecionados ao executar a pipeline, substituindo os
-parâmetros sem alterar o Terraform.
+aplica os overlays Kustomize de GRU e VCP do ambiente correspondente. Os
+parâmetros possuem prefixos específicos, como
+`OKE_INGRESS_GRU_PROD_CLUSTER_ID` e
+`OKE_INGRESS_VCP_HOMOL_RESERVED_PUBLIC_ADDRESS_ID`, evitando que uma execução
+altere acidentalmente outro cluster.
 
 ### Build pipeline do pizza-service
 

@@ -17,6 +17,11 @@ output "github_repository_url" {
   value       = local.github_repository_url
 }
 
+output "kubernetes_build_pipeline_id" {
+  description = "OCID da Build Pipeline Kubernetes."
+  value       = module.ingress_controllers_build_pipeline.build_pipeline_id
+}
+
 output "mirrored_repository_id" {
   description = "OCID do repositório do OCI DevOps que espelha o GitHub."
   value       = oci_devops_repository.ocipizza.id

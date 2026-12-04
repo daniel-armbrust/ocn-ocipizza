@@ -2,7 +2,8 @@
 
 # Instala o OCI Native Ingress Controller pelo chart oficial, sem utilizar o
 # add-on gerenciado do OKE. Os recursos de Ingress da aplicação são aplicados
-# separadamente pelo build_spec.yaml após a instalação do controlador.
+# separadamente pelos build specs de produção e homologação após a instalação
+# do controlador.
 
 # A implementação segue a documentação oficial da Oracle:
 # https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupnativeingresscontroller-configuring.htm
@@ -54,7 +55,7 @@ usage() {
 Uso: install-standalone.sh [--help]
 
 Instala o OCI Native Ingress Controller via Helm e não aplica os Ingress da
-aplicação. Essa segunda etapa é executada pelo build_spec.yaml.
+aplicação. Essa segunda etapa é executada pelos build specs da pipeline.
 
 Variáveis obrigatórias:
   OKE_CLUSTER_ID

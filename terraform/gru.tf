@@ -315,14 +315,110 @@ module "devops_gru" {
     oci = oci.gru
   }
 
-  compartment_id                     = var.compartment_id
-  notification_topic_id              = module.notifications_gru.topic_id
-  github_pat_secret_id               = module.vault_gru.github_pat_secret_id
-  private_subnet_id                  = module.vcn_services_gru.subnet_ids.services
-  oke_gru_load_balancer_subnet_id    = module.vcn_oke_gru.subnet_ids.loadbalancer
-  oke_gru_reserved_public_address_id = module.public_ip_load_balancer_gru.public_ip_id
-  objectstorage_namespace            = data.oci_objectstorage_namespace.ocipizza.namespace
-  manifest_repository_id             = module.artifact_registry_gru.repository_id
+  compartment_id          = var.compartment_id
+  notification_topic_id   = module.notifications_gru.topic_id
+  github_pat_secret_id    = module.vault_gru.github_pat_secret_id
+  private_subnet_id       = module.vcn_services_gru.subnet_ids.services
+  objectstorage_namespace = data.oci_objectstorage_namespace.ocipizza.namespace
+  manifest_repository_id  = module.artifact_registry_gru.repository_id
+
+  ingress_targets = {
+    GRU_PROD = {
+      cluster_id                        = module.oke_gru.cluster_id
+      oci_region                        = local.regions.gru
+      load_balancer_compartment_id      = var.compartment_id
+      load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
+      reserved_public_address_id        = module.public_ip_load_balancer_gru.public_ip_id
+      deployment_environment            = "prod"
+      region_key                        = "gru"
+      kubernetes_namespace              = "ocipizza-prod"
+      ingress_host                      = "www.ocipizza.com.br"
+      ingress_class_name                = "ocipizza-native-ingress-prod-gru"
+      ingress_class_parameters_name     = "ocipizza-ingress-parameters-prod-gru"
+      ingress_policy                    = "LEAST_CONNECTIONS"
+      http_listener_port                = "80"
+      listener_connection_idle_timeout  = "60"
+      healthcheck_interval_milliseconds = "10000"
+      healthcheck_timeout_milliseconds  = "3000"
+      healthcheck_retries               = "3"
+      min_bandwidth_mbps                = "10"
+      max_bandwidth_mbps                = "100"
+      oci_auth_mode                     = "resource_principal"
+      controller_auth_type              = "instance"
+    }
+
+    VCP_PROD = {
+      cluster_id                        = module.oke_vcp.cluster_id
+      oci_region                        = local.regions.vcp
+      load_balancer_compartment_id      = var.compartment_id
+      load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
+      reserved_public_address_id        = module.public_ip_load_balancer_vcp.public_ip_id
+      deployment_environment            = "prod"
+      region_key                        = "vcp"
+      kubernetes_namespace              = "ocipizza-prod"
+      ingress_host                      = "www.ocipizza.com.br"
+      ingress_class_name                = "ocipizza-native-ingress-prod-vcp"
+      ingress_class_parameters_name     = "ocipizza-ingress-parameters-prod-vcp"
+      ingress_policy                    = "LEAST_CONNECTIONS"
+      http_listener_port                = "80"
+      listener_connection_idle_timeout  = "60"
+      healthcheck_interval_milliseconds = "10000"
+      healthcheck_timeout_milliseconds  = "3000"
+      healthcheck_retries               = "3"
+      min_bandwidth_mbps                = "10"
+      max_bandwidth_mbps                = "100"
+      oci_auth_mode                     = "resource_principal"
+      controller_auth_type              = "instance"
+    }
+
+    GRU_HOMOL = {
+      cluster_id                        = module.oke_gru.cluster_id
+      oci_region                        = local.regions.gru
+      load_balancer_compartment_id      = var.compartment_id
+      load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
+      reserved_public_address_id        = module.public_ip_load_balancer_homol_gru.public_ip_id
+      deployment_environment            = "homol"
+      region_key                        = "gru"
+      kubernetes_namespace              = "ocipizza-homol"
+      ingress_host                      = "homol.ocipizza.com.br"
+      ingress_class_name                = "ocipizza-native-ingress-homol-gru"
+      ingress_class_parameters_name     = "ocipizza-ingress-parameters-homol-gru"
+      ingress_policy                    = "LEAST_CONNECTIONS"
+      http_listener_port                = "80"
+      listener_connection_idle_timeout  = "60"
+      healthcheck_interval_milliseconds = "10000"
+      healthcheck_timeout_milliseconds  = "3000"
+      healthcheck_retries               = "3"
+      min_bandwidth_mbps                = "10"
+      max_bandwidth_mbps                = "100"
+      oci_auth_mode                     = "resource_principal"
+      controller_auth_type              = "instance"
+    }
+
+    VCP_HOMOL = {
+      cluster_id                        = module.oke_vcp.cluster_id
+      oci_region                        = local.regions.vcp
+      load_balancer_compartment_id      = var.compartment_id
+      load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
+      reserved_public_address_id        = module.public_ip_load_balancer_homol_vcp.public_ip_id
+      deployment_environment            = "homol"
+      region_key                        = "vcp"
+      kubernetes_namespace              = "ocipizza-homol"
+      ingress_host                      = "homol.ocipizza.com.br"
+      ingress_class_name                = "ocipizza-native-ingress-homol-vcp"
+      ingress_class_parameters_name     = "ocipizza-ingress-parameters-homol-vcp"
+      ingress_policy                    = "LEAST_CONNECTIONS"
+      http_listener_port                = "80"
+      listener_connection_idle_timeout  = "60"
+      healthcheck_interval_milliseconds = "10000"
+      healthcheck_timeout_milliseconds  = "3000"
+      healthcheck_retries               = "3"
+      min_bandwidth_mbps                = "10"
+      max_bandwidth_mbps                = "100"
+      oci_auth_mode                     = "resource_principal"
+      controller_auth_type              = "instance"
+    }
+  }
 
   oke_gru_cluster_id                   = module.oke_gru.cluster_id
   oke_vcp_cluster_id                   = module.oke_vcp.cluster_id

@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+
+# Instala e aplica o OCI Native Ingress Controller em GRU e VCP.
+set -euo pipefail
+
+: "${OKE_INGRESS_ENVIRONMENT:?Defina OKE_INGRESS_ENVIRONMENT como prod ou homol}"
+case "${OKE_INGRESS_ENVIRONMENT}" in
+  prod|homol) 
+    ;;
+
+  *) 
+    echo "Ambiente inválido: ${OKE_INGRESS_ENVIRONMENT}" >&2; exit 1 
+    ;;
+esac
+
+# O Build Spec fornece os parâmetros dos quatro destinos da pipeline.
+SOURCE_DIR="${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress"
+KUSTOMIZE_SOURCE="${OCI_WORKSPACE_DIR}/oci-native-ingress-kustomize"
+OUTPUT_MANIFEST="${OCI_WORKSPACE_DIR}/oci-native-ingress-${OKE_INGRESS_ENVIRONMENT}.yaml"
+KUBECONFIG_DIR="${OCI_WORKSPACE_DIR}/oci-native-ingress-kubeconfigs"
+
+mkdir -p -- "${KUBECONFIG_DIR}"
+trap 'rm -rf -- "${KUBECONFIG_DIR}" "${KUSTOMIZE_SOURCE}"' EXIT
+
+# Retorna um parâmetro do destino atual, por exemplo OKE_INGRESS_GRU_PROD_*.
+target_value() {
+  local target_prefix="OKE_INGRESS_${1}"
+  local variable_name="${target_prefix}_${2}"
+
+  if [[ -z "${!variable_name:-}" ]]; then
+    echo "Parâmetro obrigatório não informado: ${variable_name}" >&2
+    exit 1
+  fi
+
+  printf '%s' "${!variable_name}"
+}
+
+# Instala o controlador em um cluster e mantém seu kubeconfig separado.
+install_target() {
+  local target="$1"
+  export OKE_CLUSTER_ID="$(target_value "${target}" CLUSTER_ID)"
+  export OCI_REGION="$(target_value "${target}" OCI_REGION)"
+  export OKE_LOAD_BALANCER_COMPARTMENT_ID="$(target_value "${target}" LOAD_BALANCER_COMPARTMENT_ID)"
+  export OKE_LOAD_BALANCER_SUBNET_ID="$(target_value "${target}" LOAD_BALANCER_SUBNET_ID)"
+  export OCI_AUTH_MODE="$(target_value "${target}" OCI_AUTH_MODE)"
+  export OCI_NATIVE_INGRESS_AUTH_TYPE="$(target_value "${target}" AUTH_TYPE)"
+  export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
+  export KEEP_KUBECONFIG=true
+  export OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="$(target_value "${target}" RESERVED_PUBLIC_ADDRESS_ID)"
+
+  echo "Instalando o OCI Native Ingress Controller em ${target}..."
+  bash "${SOURCE_DIR}/scripts/install-standalone.sh"
+}
+
+# Renderiza e aplica o overlay do cluster já preparado.
+apply_target() {
+  local target="$1"
+  local environment="$(target_value "${target}" DEPLOYMENT_ENVIRONMENT)"
+  local region_key="$(target_value "${target}" REGION_KEY)"
+  local overlay="${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"
+  local manifest="${KUSTOMIZE_SOURCE}/${target}.yaml"
+
+  export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
+  export DEPLOYMENT_ENVIRONMENT="${environment}"
+  export REGION_KEY="${region_key}"
+  export KUBERNETES_NAMESPACE="$(target_value "${target}" KUBERNETES_NAMESPACE)"
+  export INGRESS_HOST="$(target_value "${target}" INGRESS_HOST)"
+  export OCI_NATIVE_INGRESS_CLASS_NAME="$(target_value "${target}" INGRESS_CLASS_NAME)"
+  export OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME="$(target_value "${target}" INGRESS_CLASS_PARAMETERS_NAME)"
+  export OCI_NATIVE_INGRESS_POLICY="$(target_value "${target}" POLICY)"
+  export OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT="$(target_value "${target}" HTTP_LISTENER_PORT)"
+  export OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT="$(target_value "${target}" LISTENER_CONNECTION_IDLE_TIMEOUT)"
+  export OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS="$(target_value "${target}" HEALTHCHECK_INTERVAL_MILLISECONDS)"
+  export OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS="$(target_value "${target}" HEALTHCHECK_TIMEOUT_MILLISECONDS)"
+  export OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES="$(target_value "${target}" HEALTHCHECK_RETRIES)"
+  export OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS="$(target_value "${target}" MIN_BANDWIDTH_MBPS)"
+  export OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS="$(target_value "${target}" MAX_BANDWIDTH_MBPS)"
+  export OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="$(target_value "${target}" RESERVED_PUBLIC_ADDRESS_ID)"
+  export OKE_LOAD_BALANCER_COMPARTMENT_ID="$(target_value "${target}" LOAD_BALANCER_COMPARTMENT_ID)"
+  export OKE_LOAD_BALANCER_SUBNET_ID="$(target_value "${target}" LOAD_BALANCER_SUBNET_ID)"
+
+  for source_manifest in "${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"/ingress*.yaml; do
+    envsubst '${DEPLOYMENT_ENVIRONMENT} ${REGION_KEY} ${KUBERNETES_NAMESPACE} ${INGRESS_HOST} ${OCI_NATIVE_INGRESS_CLASS_NAME} ${OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME} ${OCI_NATIVE_INGRESS_POLICY} ${OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT} ${OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT} ${OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES} ${OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID} ${OKE_LOAD_BALANCER_COMPARTMENT_ID} ${OKE_LOAD_BALANCER_SUBNET_ID}' \
+      < "${source_manifest}" > "${source_manifest}.rendered"
+    
+    mv -- "${source_manifest}.rendered" "${source_manifest}"
+  done
+
+  kubectl kustomize "${overlay}" > "${manifest}"
+  kubectl apply --filename "${manifest}"
+  
+  if [[ -s "${OUTPUT_MANIFEST}" ]]; then
+    printf '\n---\n' >> "${OUTPUT_MANIFEST}"
+  fi
+  
+  cat "${manifest}" >> "${OUTPUT_MANIFEST}"
+}
+
+rm -f -- "${OUTPUT_MANIFEST}"
+rm -rf -- "${KUSTOMIZE_SOURCE}"
+mkdir -p -- "${KUSTOMIZE_SOURCE}"
+cp -R "${SOURCE_DIR}/base" "${KUSTOMIZE_SOURCE}/base"
+cp -R "${SOURCE_DIR}/overlays" "${KUSTOMIZE_SOURCE}/overlays"
+
+# Cada Managed Build aplica primeiro GRU e depois VCP no mesmo ambiente.
+for target in "GRU_${OKE_INGRESS_ENVIRONMENT^^}" "VCP_${OKE_INGRESS_ENVIRONMENT^^}"; do
+  install_target "${target}"
+done
+
+for target in "GRU_${OKE_INGRESS_ENVIRONMENT^^}" "VCP_${OKE_INGRESS_ENVIRONMENT^^}"; do
+  apply_target "${target}"
+done
+
+echo "Manifests aplicados em GRU e VCP para ${OKE_INGRESS_ENVIRONMENT}: ${OUTPUT_MANIFEST}"
