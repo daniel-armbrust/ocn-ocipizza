@@ -13,11 +13,13 @@ variable "load_balancer_public_ips" {
 
   validation {
     condition = (
-      length(var.load_balancer_public_ips) == 2
+      length(var.load_balancer_public_ips) == 4
       && contains(keys(var.load_balancer_public_ips), "gru")
+      && contains(keys(var.load_balancer_public_ips), "homol_gru")
       && contains(keys(var.load_balancer_public_ips), "vcp")
+      && contains(keys(var.load_balancer_public_ips), "homol_vcp")
     )
-    error_message = "load_balancer_public_ips deve conter somente as chaves gru e vcp."
+    error_message = "load_balancer_public_ips deve conter as chaves gru, homol_gru, vcp e homol_vcp."
   }
 }
 

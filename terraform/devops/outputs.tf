@@ -26,3 +26,14 @@ output "mirrored_repository_http_url" {
   description = "URL HTTP do mirror hospedado no OCI Code Repository."
   value       = oci_devops_repository.ocipizza.http_url
 }
+
+output "oke_gru_deploy_environment_id" {
+  description = "OCID do ambiente OCI DevOps do cluster OKE de GRU."
+  value       = module.deploy_environments.oke_gru_id
+}
+
+# O ambiente de VCP permanece desabilitado temporariamente.
+# output "oke_vcp_deploy_environment_id" {
+#   description = "OCID do ambiente OCI DevOps do cluster OKE de VCP."
+#   value       = module.deploy_environments.oke_vcp_id
+# }

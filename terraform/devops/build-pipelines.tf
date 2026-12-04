@@ -13,6 +13,11 @@ module "bootstrap_build_pipeline" {
   repository_branch = local.github_repository_branch
   private_subnet_id = var.private_subnet_id
 
+  ingress_oke_cluster_id               = var.oke_gru_cluster_id
+  ingress_load_balancer_compartment_id = var.compartment_id
+  ingress_load_balancer_subnet_id      = var.oke_gru_load_balancer_subnet_id
+  ingress_reserved_public_address_id   = var.oke_gru_reserved_public_address_id
+
   mysql_primary_region                        = var.mysql_primary_region
   mysql_secondary_region                      = var.mysql_secondary_region
   mysql_primary_host                          = var.mysql_primary_host

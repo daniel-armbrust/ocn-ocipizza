@@ -8,8 +8,10 @@ locals {
 
   # Nomes completos usados pelos load balancers regionais no DNS público.
   load_balancer_domains = {
-    gru = "lb-gru.${local.domain_name}"
-    vcp = "lb-vcp.${local.domain_name}"
+    gru       = "lb-gru.${local.domain_name}"
+    homol_gru = "lb-homol-gru.${local.domain_name}"
+    vcp       = "lb-vcp.${local.domain_name}"
+    homol_vcp = "lb-homol-vcp.${local.domain_name}"
   }
 
   # SPF das regiões comerciais das Américas.

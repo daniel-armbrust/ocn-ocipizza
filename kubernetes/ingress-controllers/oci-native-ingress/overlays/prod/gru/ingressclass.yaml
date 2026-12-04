@@ -1,0 +1,10 @@
+# Classe de Ingress para produção em GRU.
+
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: ocipizza-native-ingress
+spec:
+  parameters:
+    namespace: ${KUBERNETES_NAMESPACE}
+    name: ${OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME}

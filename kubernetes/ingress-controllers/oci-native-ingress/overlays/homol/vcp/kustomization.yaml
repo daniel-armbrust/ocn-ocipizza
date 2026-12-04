@@ -1,0 +1,15 @@
+# OCI Native Ingress Controller para homologação em VCP.
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ocipizza-homol
+nameSuffix: -homol
+
+resources:
+  - ../../../base
+
+patches:
+  - path: ingressclassparameters.yaml
+  - path: ingressclass.yaml
+  - path: ingress.yaml

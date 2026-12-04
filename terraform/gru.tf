@@ -219,6 +219,19 @@ module "public_ip_load_balancer_gru" {
   region_key     = "gru"
 }
 
+# IP público reservado para o Load Balancer de homologação em GRU.
+module "public_ip_load_balancer_homol_gru" {
+  source = "./public-ip"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "gru"
+  environment    = "homol"
+}
+
 # Email Delivery temporariamente desativado. Para reativar, restaure este
 # módulo e os registros DKIM comentados em dns.tf.
 # module "email_delivery_gru" {
@@ -302,16 +315,23 @@ module "devops_gru" {
     oci = oci.gru
   }
 
-  compartment_id          = var.compartment_id
-  notification_topic_id   = module.notifications_gru.topic_id
-  github_pat_secret_id    = module.vault_gru.github_pat_secret_id
-  private_subnet_id       = module.vcn_services_gru.subnet_ids.services
-  objectstorage_namespace = data.oci_objectstorage_namespace.ocipizza.namespace
-  manifest_repository_id  = module.artifact_registry_gru.repository_id
+  compartment_id                     = var.compartment_id
+  notification_topic_id              = module.notifications_gru.topic_id
+  github_pat_secret_id               = module.vault_gru.github_pat_secret_id
+  private_subnet_id                  = module.vcn_services_gru.subnet_ids.services
+  oke_gru_load_balancer_subnet_id    = module.vcn_oke_gru.subnet_ids.loadbalancer
+  oke_gru_reserved_public_address_id = module.public_ip_load_balancer_gru.public_ip_id
+  objectstorage_namespace            = data.oci_objectstorage_namespace.ocipizza.namespace
+  manifest_repository_id             = module.artifact_registry_gru.repository_id
+
+  oke_gru_cluster_id                   = module.oke_gru.cluster_id
+  oke_vcp_cluster_id                   = module.oke_vcp.cluster_id
+  oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
+  oke_vcp_deploy_environment_subnet_id = module.vcn_oke_vcp.subnet_ids.kube_api
 
   mysql_primary_region                        = local.regions.gru
   mysql_secondary_region                      = local.regions.vcp
-  mysql_primary_host                          = "mysql-write.ocipizza.internal"
+  mysql_primary_host                          = module.dns_private_gru.mysql_write_hostname
   mysql_primary_db_system_id                  = module.mysql_gru.db_system_id
   mysql_secondary_db_system_id                = module.mysql_vcp.db_system_id
   mysql_admin_credentials_secret_id           = module.vault_gru.mysql_admin_credentials_secret_id
@@ -334,7 +354,7 @@ module "drg_gru" {
 
   compartment_id               = var.compartment_id
   region_key                   = "gru"
-  firewall_trust_private_ip_id = module.compute_firewall_gru.trust_private_ip_id
+  firewall_trust_private_ip_id = module.compute_firewall_1_gru.trust_private_ip_id
   nlb_private_ip_id            = module.nlb_firewall_gru.private_ip_id
   vcn_ids = {
     firewall = module.vcn_firewall_gru.vcn_id
@@ -345,7 +365,7 @@ module "drg_gru" {
 }
 
 # Compute Firewall 1 em São Paulo, com uma VNIC privada.
-module "compute_firewall_gru" {
+module "compute_firewall_1_gru" {
   source = "./compute-firewall"
 
   providers = {
@@ -359,7 +379,7 @@ module "compute_firewall_gru" {
 }
 
 # Segundo Compute Firewall em São Paulo, usado como backend do NLB.
-module "compute_firewall_gru_2" {
+module "compute_firewall_2_gru" {
   source = "./compute-firewall"
 
   providers = {
@@ -385,7 +405,7 @@ module "nlb_firewall_gru" {
   region_key     = "gru"
   subnet_id      = module.vcn_firewall_gru.subnet_ids.nlb
   firewall_ips = [
-    module.compute_firewall_gru.trust_private_ip,
-    module.compute_firewall_gru_2.trust_private_ip
+    module.compute_firewall_1_gru.trust_private_ip,
+    module.compute_firewall_2_gru.trust_private_ip
   ]
 }

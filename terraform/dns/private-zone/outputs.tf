@@ -19,3 +19,8 @@ output "resolver_ids" {
     key => resolver.dns_resolver_id
   }
 }
+
+output "mysql_write_hostname" {
+  description = "Hostname privado usado para acessar o MySQL primary."
+  value       = local.mysql_domains.write
+}

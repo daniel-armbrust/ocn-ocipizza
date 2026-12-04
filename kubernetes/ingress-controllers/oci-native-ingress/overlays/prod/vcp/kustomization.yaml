@@ -1,0 +1,15 @@
+# OCI Native Ingress Controller para produção em VCP.
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ocipizza-prod
+nameSuffix: -prod
+
+resources:
+  - ../../../base
+
+patches:
+  - path: ingressclassparameters.yaml
+  - path: ingressclass.yaml
+  - path: ingress.yaml

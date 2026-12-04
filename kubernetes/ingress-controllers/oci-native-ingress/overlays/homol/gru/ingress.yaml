@@ -1,0 +1,33 @@
+# Roteamento da aplicação para homologação em GRU.
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ocipizza-application-ingress
+  annotations:
+    oci-native-ingress.oraclecloud.com/policy: "${OCI_NATIVE_INGRESS_POLICY}"
+    oci-native-ingress.oraclecloud.com/http-listener-port: "${OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT}"
+    oci-native-ingress.oraclecloud.com/listener-connection-idle-timeout: "${OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT}"
+    oci-native-ingress.oraclecloud.com/healthcheck-interval-milliseconds: "${OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS}"
+    oci-native-ingress.oraclecloud.com/healthcheck-timeout-milliseconds: "${OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS}"
+    oci-native-ingress.oraclecloud.com/healthcheck-retries: "${OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES}"
+spec:
+  ingressClassName: ${OCI_NATIVE_INGRESS_CLASS_NAME}
+  rules:
+    - host: ${INGRESS_HOST}
+      http:
+        paths:
+          - path: /admin
+            pathType: Prefix
+            backend:
+              service:
+                name: admin-service
+                port:
+                  name: http
+          - path: /kitchen
+            pathType: Prefix
+            backend:
+              service:
+                name: admin-service
+                port:
+                  name: http

@@ -349,6 +349,16 @@ Depois disso, a sincronização padrão do serviço verifica novas alterações 
 cada 30 minutos. As Build Pipelines poderão consumir esse mirror pelo OCID
 publicado no output `devops_mirrored_repository_id`.
 
+O submódulo `devops/deploy-environments/` cria os ambientes OKE compartilhados
+pelos Deployment Pipelines: `oke-gru` referencia o cluster de São Paulo e
+`oke-vcp` referencia o cluster de Vinhedo. Os ambientes representam clusters,
+não namespaces; portanto, os namespaces `homol` e `prod` são selecionados pelos
+manifests e pelos stages de cada microsserviço. Como os clusters utilizam
+endpoints privados, os ambientes também configuram um canal de rede privado e
+o ambiente ativo de GRU utiliza a subnet privada da `vcn-services`. O ambiente
+de VCP permanece temporariamente comentado até a validação da conectividade
+regional com o cluster de Vinhedo.
+
 ## OCI Container Registry
 
 O módulo `ocir/` cria os repositórios privados dos microsserviços somente em
@@ -419,6 +429,16 @@ Os bootstraps de delivery-service, user-service e MySQL também recebem suas
 configurações operacionais por parâmetros declarados no Terraform. Os nomes
 específicos usam os prefixos `DELIVERY_SERVICE_`, `USER_SERVICE_` e `MYSQL_`;
 os Build Specs apenas validam e mapeiam esses valores para os scripts.
+
+O módulo `devops/bootstrap/ingress-controllers/oci-native-ingress/` adiciona o
+Managed Build `install-oci-native-ingress` à mesma pipeline. Ele instala o
+OCI Native Ingress Controller pelo chart oficial, sem usar o add-on do OKE, e
+aplica o overlay Kustomize parametrizado. Os parâmetros da pipeline permitem
+selecionar o cluster, a região, o ambiente (`homol` ou `prod`), a subnet e o
+endereço público reservado do Load Balancer, além da política, health checks e
+largura de banda. O padrão inicial aponta para produção em GRU; VCP ou
+homologação podem ser selecionados ao executar a pipeline, substituindo os
+parâmetros sem alterar o Terraform.
 
 ### Build pipeline do pizza-service
 

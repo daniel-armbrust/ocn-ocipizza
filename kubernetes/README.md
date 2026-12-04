@@ -10,6 +10,8 @@ ambiente e região ficam em `overlays/`:
 
 ```text
 kubernetes/
+├── ingress-controllers/
+│   └── oci-native-ingress/
 ├── base/
 │   ├── admin-service/
 │   ├── chatbot-service/
@@ -33,6 +35,22 @@ serviços daquele ambiente no cluster. Seu `kustomization.yaml` funciona como
 ponto de entrada e agrega o namespace e os overlays dos microsserviços. Cada
 microsserviço mantém apenas suas customizações específicas no respectivo
 subdiretório.
+
+## OCI Native Ingress Controller
+
+Os manifests do OCI Native Ingress Controller ficam em
+`ingress-controllers/oci-native-ingress/`, com uma base comum e overlays para
+`homol/gru`, `homol/vcp`, `prod/gru` e `prod/vcp`. O add-on ou chart oficial do
+controlador deve ser instalado antes da aplicação desses recursos. O Build
+Pipeline renderiza os placeholders com `envsubst`, executa o Kustomize e
+publica um artefato por ambiente e região.
+
+`OCI_NATIVE_INGRESS_POLICY` é aplicado na annotation
+`oci-native-ingress.oraclecloud.com/policy`. O OCID do endereço público
+reservado é aplicado em `spec.reservedPublicAddressId` de
+`IngressClassParameters` por meio de
+`OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID`; nenhum desses valores deve
+ser gravado diretamente nos manifests versionados.
 
 ## Autenticação no OCI Container Registry
 

@@ -37,6 +37,7 @@ VALUES_FILE=""
 # Exibe a forma de uso, as variáveis obrigatórias e as variáveis opcionais.
 usage() {
   cat <<'EOF'
+  
  ██████╗  ██████╗██╗    ██████╗ ██╗███████╗███████╗ █████╗
 ██╔═══██╗██╔════╝██║    ██╔══██╗██║╚══███╔╝╚══███╔╝██╔══██╗
 ██║   ██║██║     ██║    ██████╔╝██║  ███╔╝   ███╔╝ ███████║

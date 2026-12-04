@@ -11,10 +11,10 @@ locals {
   # topologia multi-região e a comparação com Vinhedo.
   vcn_oke_gru = {
     # Identidade e endereçamento principal da VCN.
-    name              = "vcn-oke-gru"
-    dns_label         = "vcnokegru"
-    cidr_block        = "10.71.0.0/16"
-    ipv6_cidr_block   = "fd82:44ee:f100::/48"
+    name       = "vcn-oke-gru"
+    dns_label  = "vcnokegru"
+    cidr_block = "10.71.0.0/16"
+    # ipv6_cidr_block   = "fd82:44ee:f100::/48"
     dhcp_options_name = "dhcp-options-vcn-oke-gru"
 
     # ------------------------------------------------------------------------
@@ -24,36 +24,36 @@ locals {
     subnets = {
       # Load Balancers públicos do OKE.
       loadbalancer = {
-        name               = "subnet-oke-loadbalancer-gru"
-        cidr_block         = "10.71.10.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f100:10::/64"
+        name       = "subnet-oke-loadbalancer-gru"
+        cidr_block = "10.71.10.0/24"
+        # ipv6_cidr_block    = "fd82:44ee:f100:10::/64"
         dns_label          = "loadbalancer"
         prohibit_public_ip = false
       }
 
       # Nós de trabalho que executam os pods da aplicação.
       worker_nodes = {
-        name               = "subnet-oke-worker-gru"
-        cidr_block         = "10.71.20.0/23"
-        ipv6_cidr_block    = "fd82:44ee:f100:20::/64"
+        name       = "subnet-oke-worker-gru"
+        cidr_block = "10.71.20.0/23"
+        # ipv6_cidr_block    = "fd82:44ee:f100:20::/64"
         dns_label          = "workers"
         prohibit_public_ip = true
       }
 
       # Sub-rede privada do Kubernetes API Server.
       kube_api = {
-        name               = "subnet-oke-kube-api-gru"
-        cidr_block         = "10.71.30.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f100:30::/64"
+        name       = "subnet-oke-kube-api-gru"
+        cidr_block = "10.71.30.0/24"
+        # ipv6_cidr_block    = "fd82:44ee:f100:30::/64"
         dns_label          = "kubeapi"
         prohibit_public_ip = true
       }
 
       # Pods dos futuros clusters Enhanced com rede OCI VCN-Native.
       pods = {
-        name               = "subnet-oke-pods-gru"
-        cidr_block         = "10.71.64.0/20"
-        ipv6_cidr_block    = "fd82:44ee:f100:40::/64"
+        name       = "subnet-oke-pods-gru"
+        cidr_block = "10.71.64.0/20"
+        # ipv6_cidr_block    = "fd82:44ee:f100:40::/64"
         dns_label          = "pods"
         prohibit_public_ip = true
       }
@@ -94,6 +94,12 @@ locals {
       kube_api = {
         name = "rt-oke-kube-api-gru"
         rules = [
+          {
+            # O endpoint privado do DevOps acessa os serviços OCI pelo SGW.
+            destination      = "service"
+            destination_type = "SERVICE_CIDR_BLOCK"
+            target           = "service"
+          },
           {
             destination      = "0.0.0.0/0"
             destination_type = "CIDR_BLOCK"
@@ -223,10 +229,10 @@ locals {
   # os CIDRs e os nomes dos recursos regionais.
   vcn_oke_vcp = {
     # Identidade e endereçamento principal da VCN.
-    name              = "vcn-oke-vcp"
-    dns_label         = "vcnokevcp"
-    cidr_block        = "10.81.0.0/16"
-    ipv6_cidr_block   = "fd82:44ee:f101::/48"
+    name       = "vcn-oke-vcp"
+    dns_label  = "vcnokevcp"
+    cidr_block = "10.81.0.0/16"
+    # ipv6_cidr_block   = "fd82:44ee:f101::/48"
     dhcp_options_name = "dhcp-options-vcn-oke-vcp"
 
     # A sub-rede de load balancers é pública; workers, pods e API permanecem
@@ -234,36 +240,36 @@ locals {
     subnets = {
       # Load Balancers públicos do OKE.
       loadbalancer = {
-        name               = "subnet-oke-loadbalancer-vcp"
-        cidr_block         = "10.81.10.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f101:10::/64"
+        name       = "subnet-oke-loadbalancer-vcp"
+        cidr_block = "10.81.10.0/24"
+        # ipv6_cidr_block    = "fd82:44ee:f101:10::/64"
         dns_label          = "loadbalancer"
         prohibit_public_ip = false
       }
 
       # Nós de trabalho que executam os pods da aplicação.
       worker_nodes = {
-        name               = "subnet-oke-worker-vcp"
-        cidr_block         = "10.81.20.0/23"
-        ipv6_cidr_block    = "fd82:44ee:f101:20::/64"
+        name       = "subnet-oke-worker-vcp"
+        cidr_block = "10.81.20.0/23"
+        # ipv6_cidr_block    = "fd82:44ee:f101:20::/64"
         dns_label          = "workers"
         prohibit_public_ip = true
       }
 
       # Sub-rede privada do Kubernetes API Server.
       kube_api = {
-        name               = "subnet-oke-kube-api-vcp"
-        cidr_block         = "10.81.30.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f101:30::/64"
+        name       = "subnet-oke-kube-api-vcp"
+        cidr_block = "10.81.30.0/24"
+        # ipv6_cidr_block    = "fd82:44ee:f101:30::/64"
         dns_label          = "kubeapi"
         prohibit_public_ip = true
       }
 
       # Pods dos futuros clusters Enhanced com rede OCI VCN-Native.
       pods = {
-        name               = "subnet-oke-pods-vcp"
-        cidr_block         = "10.81.64.0/20"
-        ipv6_cidr_block    = "fd82:44ee:f101:40::/64"
+        name       = "subnet-oke-pods-vcp"
+        cidr_block = "10.81.64.0/20"
+        # ipv6_cidr_block    = "fd82:44ee:f101:40::/64"
         dns_label          = "pods"
         prohibit_public_ip = true
       }
@@ -298,6 +304,12 @@ locals {
       kube_api = {
         name = "rt-oke-kube-api-vcp"
         rules = [
+          {
+            # O endpoint privado do DevOps acessa os serviços OCI pelo SGW.
+            destination      = "service"
+            destination_type = "SERVICE_CIDR_BLOCK"
+            target           = "service"
+          },
           {
             destination      = "0.0.0.0/0"
             destination_type = "CIDR_BLOCK"

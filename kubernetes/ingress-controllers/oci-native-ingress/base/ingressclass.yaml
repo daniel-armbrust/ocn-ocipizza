@@ -1,0 +1,16 @@
+# Classe usada pelos Ingress da aplicação OCI Pizza.
+
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: ocipizza-native-ingress
+  annotations:
+    ingressclass.kubernetes.io/is-default-class: "false"
+spec:
+  controller: oci.oraclecloud.com/native-ingress-controller
+  parameters:
+    scope: Namespace
+    namespace: ocipizza
+    apiGroup: ingress.oraclecloud.com
+    kind: IngressClassParameters
+    name: ocipizza-ingress-parameters

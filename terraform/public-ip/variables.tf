@@ -16,3 +16,14 @@ variable "region_key" {
     error_message = "region_key deve ser gru ou vcp."
   }
 }
+
+variable "environment" {
+  description = "Ambiente que utilizará o endereço reservado."
+  type        = string
+  default     = "prod"
+
+  validation {
+    condition     = contains(["homol", "prod"], var.environment)
+    error_message = "environment deve ser homol ou prod."
+  }
+}

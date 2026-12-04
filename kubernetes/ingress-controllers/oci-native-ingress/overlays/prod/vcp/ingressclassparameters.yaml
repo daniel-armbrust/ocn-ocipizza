@@ -1,0 +1,13 @@
+# Parâmetros do Load Balancer para produção em VCP.
+
+apiVersion: ingress.oraclecloud.com/v1beta1
+kind: IngressClassParameters
+metadata:
+  name: ocipizza-ingress-parameters
+spec:
+  compartmentId: "${OKE_LOAD_BALANCER_COMPARTMENT_ID}"
+  subnetId: "${OKE_LOAD_BALANCER_SUBNET_ID}"
+  loadBalancerName: "ocipizza-${DEPLOYMENT_ENVIRONMENT}-${REGION_KEY}-ingress"
+  reservedPublicAddressId: "${OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID}"
+  minBandwidthMbps: ${OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS}
+  maxBandwidthMbps: ${OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS}

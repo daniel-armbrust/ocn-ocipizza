@@ -150,6 +150,19 @@ module "public_ip_load_balancer_vcp" {
   region_key     = "vcp"
 }
 
+# IP público reservado para o Load Balancer de homologação em VCP.
+module "public_ip_load_balancer_homol_vcp" {
+  source = "./public-ip"
+
+  providers = {
+    oci = oci.vcp
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "vcp"
+  environment    = "homol"
+}
+
 # Cluster OCI Cache secondary em Vinhedo. Os dados são replicados de forma
 # assíncrona a partir do cluster primary de São Paulo e permanecem read-only.
 module "oci_cache_vcp" {
@@ -217,7 +230,7 @@ module "drg_vcp" {
 
   compartment_id               = var.compartment_id
   region_key                   = "vcp"
-  firewall_trust_private_ip_id = module.compute_firewall_vcp.trust_private_ip_id
+  firewall_trust_private_ip_id = module.compute_firewall_1_vcp.trust_private_ip_id
   nlb_private_ip_id            = module.nlb_firewall_vcp.private_ip_id
   vcn_ids = {
     firewall = module.vcn_firewall_vcp.vcn_id
@@ -228,7 +241,7 @@ module "drg_vcp" {
 }
 
 # Compute Firewall 1 em Vinhedo, com uma VNIC privada.
-module "compute_firewall_vcp" {
+module "compute_firewall_1_vcp" {
   source = "./compute-firewall"
 
   providers = {
@@ -242,7 +255,7 @@ module "compute_firewall_vcp" {
 }
 
 # Segundo Compute Firewall em Vinhedo, usado como backend do NLB.
-module "compute_firewall_vcp_2" {
+module "compute_firewall_2_vcp" {
   source = "./compute-firewall"
 
   providers = {
@@ -268,7 +281,7 @@ module "nlb_firewall_vcp" {
   region_key     = "vcp"
   subnet_id      = module.vcn_firewall_vcp.subnet_ids.nlb
   firewall_ips = [
-    module.compute_firewall_vcp.trust_private_ip,
-    module.compute_firewall_vcp_2.trust_private_ip
+    module.compute_firewall_1_vcp.trust_private_ip,
+    module.compute_firewall_2_vcp.trust_private_ip
   ]
 }

@@ -18,7 +18,9 @@ module "dns_public" {
   email_dkim_records = {}
 
   load_balancer_public_ips = {
-    gru = module.public_ip_load_balancer_gru.public_ip_address
-    vcp = module.public_ip_load_balancer_vcp.public_ip_address
+    gru       = module.public_ip_load_balancer_gru.public_ip_address
+    homol_gru = module.public_ip_load_balancer_homol_gru.public_ip_address
+    vcp       = module.public_ip_load_balancer_vcp.public_ip_address
+    homol_vcp = module.public_ip_load_balancer_homol_vcp.public_ip_address
   }
 }

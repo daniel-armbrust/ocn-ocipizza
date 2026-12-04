@@ -1,0 +1,12 @@
+# Parâmetros do Load Balancer gerenciado pelo OCI Native Ingress Controller.
+#
+# Os placeholders são substituídos pelo Build Pipeline antes da execução do
+# Kustomize. O OCID do endereço público reservado não deve ser versionado.
+
+apiVersion: ingress.oraclecloud.com/v1beta1
+kind: IngressClassParameters
+metadata:
+  name: ocipizza-ingress-parameters
+spec:
+  # O ingress da aplicação é público.
+  isPrivate: false

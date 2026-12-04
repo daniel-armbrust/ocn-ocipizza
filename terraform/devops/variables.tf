@@ -22,6 +22,50 @@ variable "private_subnet_id" {
   type        = string
 }
 
+variable "oke_gru_load_balancer_subnet_id" {
+  description = "OCID da subnet de Load Balancer do OKE em GRU."
+  type        = string
+}
+
+variable "oke_gru_reserved_public_address_id" {
+  description = "OCID do endereço público reservado do Load Balancer em GRU."
+  type        = string
+}
+
+variable "oke_gru_cluster_id" {
+  description = "OCID do cluster OKE de GRU usado pelos Deployment Pipelines."
+  type        = string
+}
+
+variable "oke_vcp_cluster_id" {
+  description = "OCID do cluster OKE de VCP usado pelos Deployment Pipelines."
+  type        = string
+}
+
+variable "oke_gru_deploy_environment_subnet_id" {
+  description = "Subnet privada usada pelo ambiente de deployment do OKE de GRU."
+  type        = string
+}
+
+variable "oke_vcp_deploy_environment_subnet_id" {
+  description = "Subnet privada usada pelo ambiente de deployment do OKE de VCP."
+  type        = string
+}
+
+variable "deploy_environment_network_channel_type" {
+  description = "Tipo do canal de rede dos ambientes OKE privados."
+  type        = string
+  default     = "PRIVATE_ENDPOINT_CHANNEL"
+
+  validation {
+    condition = contains([
+      "PRIVATE_ENDPOINT_CHANNEL",
+      "SERVICE_VNIC_CHANNEL",
+    ], var.deploy_environment_network_channel_type)
+    error_message = "deploy_environment_network_channel_type deve ser PRIVATE_ENDPOINT_CHANNEL ou SERVICE_VNIC_CHANNEL."
+  }
+}
+
 variable "objectstorage_namespace" {
   description = "Namespace do Object Storage da tenancy usado para compor URLs do OCIR."
   type        = string

@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+
+# Instala o OCI Native Ingress Controller pelo chart oficial, sem utilizar o
+# add-on gerenciado do OKE. Os recursos de Ingress da aplicação são aplicados
+# separadamente pelo build_spec.yaml após a instalação do controlador.
+
+# A implementação segue a documentação oficial da Oracle:
+# https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengsettingupnativeingresscontroller-configuring.htm
+
+set -euo pipefail
+
+# Variáveis globais
+
+OCI_NATIVE_INGRESS_REPOSITORY="${OCI_NATIVE_INGRESS_REPOSITORY:-https://github.com/oracle/oci-native-ingress-controller.git}"
+CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.17.2}"
+CERT_MANAGER_NAMESPACE="cert-manager"
+CERT_MANAGER_MANIFEST="https://github.com/jetstack/cert-manager/releases/download/${CERT_MANAGER_VERSION}/cert-manager.yaml"
+NATIVE_INGRESS_NAMESPACE="${NATIVE_INGRESS_NAMESPACE:-native-ingress-controller-system}"
+RELEASE_NAME="${RELEASE_NAME:-oci-native-ingress-controller}"
+REPLICA_COUNT="${REPLICA_COUNT:-2}"
+CONTROLLER_TIMEOUT="${CONTROLLER_TIMEOUT:-15m}"
+OCI_AUTH_MODE="${OCI_AUTH_MODE:-resource_principal}"
+OCI_NATIVE_INGRESS_AUTH_TYPE="${OCI_NATIVE_INGRESS_AUTH_TYPE:-instance}"
+OKE_CLUSTER_ID="${OKE_CLUSTER_ID:-}"
+OKE_LOAD_BALANCER_COMPARTMENT_ID="${OKE_LOAD_BALANCER_COMPARTMENT_ID:-}"
+OKE_LOAD_BALANCER_SUBNET_ID="${OKE_LOAD_BALANCER_SUBNET_ID:-}"
+OCI_REGION="${OCI_REGION:-}"
+WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-${TMPDIR:-/tmp}}"
+KUBECONFIG_WAS_PROVIDED="false"
+
+if [[ -n "${KUBECONFIG:-}" ]]; then
+  KUBECONFIG_WAS_PROVIDED="true"
+else
+  KUBECONFIG="${WORKSPACE_DIR}/oci-native-ingress-kubeconfig"
+fi
+
+KEEP_KUBECONFIG="${KEEP_KUBECONFIG:-false}"
+TEMP_DIR=""
+REPOSITORY_DIR=""
+
+# Exibe a ajuda e as variáveis esperadas pelo instalador.
+usage() {
+  cat <<'EOF'
+  
+ ██████╗  ██████╗██╗    ██████╗ ██╗███████╗███████╗ █████╗
+██╔═══██╗██╔════╝██║    ██╔══██╗██║╚══███╔╝╚══███╔╝██╔══██╗
+██║   ██║██║     ██║    ██████╔╝██║  ███╔╝   ███╔╝ ███████║
+██║   ██║██║     ██║    ██╔═══╝ ██║ ███╔╝   ███╔╝  ██╔══██║
+╚██████╔╝╚██████╗██║    ██║     ██║███████╗███████╗██║  ██║
+ ╚═════╝  ╚═════╝╚═╝    ╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝
+
+   OCI Pizza - OCI Native Ingress Controller
+
+Uso: install-standalone.sh [--help]
+
+Instala o OCI Native Ingress Controller via Helm e não aplica os Ingress da
+aplicação. Essa segunda etapa é executada pelo build_spec.yaml.
+
+Variáveis obrigatórias:
+  OKE_CLUSTER_ID
+  OKE_LOAD_BALANCER_COMPARTMENT_ID
+  OKE_LOAD_BALANCER_SUBNET_ID
+  OCI_REGION
+
+Variáveis opcionais:
+  OCI_AUTH_MODE                  resource_principal (padrão), instance_principal ou config_file
+  OCI_NATIVE_INGRESS_AUTH_TYPE   instance (padrão) ou user
+  CERT_MANAGER_VERSION           v1.17.2 (padrão)
+  NATIVE_INGRESS_NAMESPACE       native-ingress-controller-system (padrão)
+  REPLICA_COUNT                  2 (padrão)
+
+EOF
+}
+
+# Remove o clone temporário e o kubeconfig gerado pelo script.
+cleanup() {
+  if [[ -n "${TEMP_DIR}" && -d "${TEMP_DIR}" ]]; then
+    rm -rf -- "${TEMP_DIR}"
+  fi
+
+  if [[ "${KEEP_KUBECONFIG}" != "true" && "${KUBECONFIG_WAS_PROVIDED}" == "false" && -f "${KUBECONFIG}" ]]; then
+    rm -f -- "${KUBECONFIG}"
+  fi
+}
+
+# Verifica as ferramentas necessárias para a instalação e o acesso ao cluster.
+check_dependencies() {
+  local command_name
+
+  for command_name in oci kubectl helm git; do
+    if ! command -v "${command_name}" >/dev/null 2>&1; then
+      echo "Erro: o comando '${command_name}' não está instalado ou não está no PATH." >&2
+      exit 1
+    fi
+  done
+}
+
+# Valida os parâmetros do cluster e os valores aceitos pelo chart.
+validate_configuration() {
+  local variable_name
+  local missing=0
+
+  for variable_name in \
+    OKE_CLUSTER_ID \
+    OKE_LOAD_BALANCER_COMPARTMENT_ID \
+    OKE_LOAD_BALANCER_SUBNET_ID \
+    OCI_REGION; do
+    
+    if [[ -z "${!variable_name}" ]]; then
+      echo "Erro: a variável ${variable_name} deve ser definida." >&2
+      missing=1
+    fi
+  done
+
+  if [[ "${missing}" -ne 0 ]]; then
+    usage >&2
+    exit 1
+  fi
+
+  case "${OCI_AUTH_MODE}" in
+    resource_principal|instance_principal|config_file)
+      ;;
+
+    *)
+      echo "Erro: OCI_AUTH_MODE deve ser resource_principal, instance_principal ou config_file." >&2
+      exit 1
+      ;;
+
+  esac
+
+  case "${OCI_NATIVE_INGRESS_AUTH_TYPE}" in
+    instance|user)
+      ;;
+
+    *)
+      echo "Erro: OCI_NATIVE_INGRESS_AUTH_TYPE deve ser instance ou user." >&2
+      exit 1
+      ;;
+
+  esac
+}
+
+# Obtém um kubeconfig temporário usando a autenticação do OCI DevOps.
+configure_kubeconfig() {
+  mkdir -p -- "${WORKSPACE_DIR}"
+
+  echo "Obtendo kubeconfig do cluster OKE em ${OCI_REGION}..."
+  
+  oci ce cluster create-kubeconfig \
+    --cluster-id "${OKE_CLUSTER_ID}" \
+    --region "${OCI_REGION}" \
+    --auth "${OCI_AUTH_MODE}" \
+    --kube-endpoint PRIVATE_ENDPOINT \
+    --file "${KUBECONFIG}" \
+    --token-version 2.0.0
+
+  chmod 600 -- "${KUBECONFIG}"
+  export KUBECONFIG
+}
+
+# Instala o cert-manager e aguarda os deployments necessários ao controlador.
+install_cert_manager() {
+  echo "Instalando o Cert-Manager ${CERT_MANAGER_VERSION}..."
+  kubectl apply --filename "${CERT_MANAGER_MANIFEST}"
+
+  for deployment_name in cert-manager cert-manager-cainjector cert-manager-webhook; do
+    kubectl rollout status \
+      "deployment/${deployment_name}" \
+      --namespace "${CERT_MANAGER_NAMESPACE}" \
+      --timeout "${CONTROLLER_TIMEOUT}"
+  done
+}
+
+# Clona o repositório oficial em um diretório temporário.
+clone_repository() {
+  TEMP_DIR="$(mktemp -d)"
+  REPOSITORY_DIR="${TEMP_DIR}/oci-native-ingress-controller"
+
+  echo "Clonando o repositório oficial do OCI Native Ingress Controller..."
+  git clone --depth 1 "${OCI_NATIVE_INGRESS_REPOSITORY}" "${REPOSITORY_DIR}"
+
+  if [[ ! -f "${REPOSITORY_DIR}/helm/oci-native-ingress-controller/values.yaml" ]]; then
+    echo "Erro: chart do OCI Native Ingress Controller não foi encontrado." >&2
+    exit 1
+  fi
+}
+
+# Instala ou atualiza o chart com os parâmetros da rede e do cluster OKE.
+install_controller() {
+  local chart_path="${REPOSITORY_DIR}/helm/oci-native-ingress-controller"
+
+  echo "Instalando o OCI Native Ingress Controller via Helm..."
+  helm upgrade --install "${RELEASE_NAME}" "${chart_path}" \
+    --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+    --create-namespace \
+    --set-string "compartment_id=${OKE_LOAD_BALANCER_COMPARTMENT_ID}" \
+    --set-string "subnet_id=${OKE_LOAD_BALANCER_SUBNET_ID}" \
+    --set-string "cluster_id=${OKE_CLUSTER_ID}" \
+    --set-string "authType=${OCI_NATIVE_INGRESS_AUTH_TYPE}" \
+    --set "replicaCount=${REPLICA_COUNT}" \
+    --wait \
+    --timeout "${CONTROLLER_TIMEOUT}"
+}
+
+# Confirma que ao menos um pod do controlador está pronto.
+verify_installation() {
+  echo "Validando a instalação do OCI Native Ingress Controller..."
+  kubectl wait \
+    --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+    --for=condition=Ready \
+    pod \
+    --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
+    --timeout "${CONTROLLER_TIMEOUT}"
+
+  kubectl get pods \
+    --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+    --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
+    --output wide
+}
+
+# Execução principal
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+  usage
+  exit 0
+fi
+
+if [[ "$#" -ne 0 ]]; then
+  echo "Erro: argumento não reconhecido: ${1}" >&2
+  usage >&2
+  exit 1
+fi
+
+trap cleanup EXIT
+
+check_dependencies
+validate_configuration
+configure_kubeconfig
+install_cert_manager
+clone_repository
+install_controller
+verify_installation
+
+echo "OCI Native Ingress Controller instalado com sucesso no modo standalone."

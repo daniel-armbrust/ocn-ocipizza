@@ -207,6 +207,17 @@ output "devops_mirrored_repository_http_url" {
   value       = module.devops_gru.mirrored_repository_http_url
 }
 
+output "devops_oke_gru_deploy_environment_id" {
+  description = "OCID do ambiente OCI DevOps que referencia o cluster OKE de GRU."
+  value       = module.devops_gru.oke_gru_deploy_environment_id
+}
+
+# O ambiente de VCP permanece desabilitado temporariamente.
+# output "devops_oke_vcp_deploy_environment_id" {
+#   description = "OCID do ambiente OCI DevOps que referencia o cluster OKE de VCP."
+#   value       = module.devops_gru.oke_vcp_deploy_environment_id
+# }
+
 output "vcn_firewall_gru_id" {
   description = "OCID da VCN-FIREWALL em São Paulo."
   value       = module.vcn_firewall_gru.vcn_id
@@ -359,22 +370,22 @@ output "remote_peering_vcp_id" {
 
 output "compute_firewall_gru_id" {
   description = "OCID do Compute Firewall em São Paulo."
-  value       = module.compute_firewall_gru.instance_id
+  value       = module.compute_firewall_1_gru.instance_id
 }
 
 output "compute_firewall_vcp_id" {
   description = "OCID do Compute Firewall em Vinhedo."
-  value       = module.compute_firewall_vcp.instance_id
+  value       = module.compute_firewall_1_vcp.instance_id
 }
 
 output "compute_firewall_gru_trust_vnic_id" {
   description = "OCID legado da VNIC TRUST em São Paulo."
-  value       = module.compute_firewall_gru.trust_vnic_id
+  value       = module.compute_firewall_1_gru.trust_vnic_id
 }
 
 output "compute_firewall_vcp_trust_vnic_id" {
   description = "OCID legado da VNIC TRUST em Vinhedo."
-  value       = module.compute_firewall_vcp.trust_vnic_id
+  value       = module.compute_firewall_1_vcp.trust_vnic_id
 }
 
 output "notifications_queue_gru_id" {
@@ -385,4 +396,14 @@ output "notifications_queue_gru_id" {
 output "notifications_queue_vcp_id" {
   description = "OCID da fila em Vinhedo."
   value       = module.queue_vcp.queue_id
+}
+
+output "public_ip_load_balancer_homol_gru_id" {
+  description = "OCID do endereço público reservado para homologação em GRU."
+  value       = module.public_ip_load_balancer_homol_gru.public_ip_id
+}
+
+output "public_ip_load_balancer_homol_vcp_id" {
+  description = "OCID do endereço público reservado para homologação em VCP."
+  value       = module.public_ip_load_balancer_homol_vcp.public_ip_id
 }
