@@ -31,10 +31,11 @@ kubernetes/
 ```
 
 Cada diretório regional possui um único `namespace.yaml` compartilhado pelos
-serviços daquele ambiente no cluster. Seu `kustomization.yaml` funciona como
-ponto de entrada e agrega o namespace e os overlays dos microsserviços. Cada
-microsserviço mantém apenas suas customizações específicas no respectivo
-subdiretório.
+serviços daquele ambiente no cluster. O Managed Build de namespaces da pipeline
+`Kubernetes` aplica esse manifesto antes dos demais deployments. O
+`kustomization.yaml` funciona como ponto de entrada e agrega somente os
+overlays dos microsserviços. Cada microsserviço mantém apenas suas
+customizações específicas no respectivo subdiretório.
 
 ## OCI Native Ingress Controller
 
@@ -142,8 +143,9 @@ DevOps, e pode ser alterada por `OCI_AUTH_MODE`.
 Os valores sensíveis são escritos somente em um diretório temporário com
 permissão restrita, aplicado com `kubectl` e removido ao final da execução.
 Nenhum manifesto contendo secrets é publicado no Git ou no Artifact Registry.
-O namespace deve ser aplicado previamente pelo `namespace.yaml` do overlay;
-os scripts apenas validam sua existência e não administram esse recurso.
+O namespace é aplicado previamente pelo Managed Build de namespaces da pipeline
+`Kubernetes`, usando o `namespace.yaml` do overlay. Os scripts de secrets apenas
+validam sua existência e não administram esse recurso.
 
 O script do `user-service` lê o documento JSON
 `ocipizza-user-service-database-credentials` do OCI Vault e monta as URLs sem

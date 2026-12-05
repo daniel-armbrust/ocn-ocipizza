@@ -8,10 +8,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Cria o namespace compartilhado e inclui os overlays dos serviços implantados
-# neste ambiente e região.
+# Inclui os overlays dos serviços implantados neste ambiente e região. O
+# namespace é criado previamente pelo Managed Build de namespaces da pipeline
+# Kubernetes.
 resources:
-  - namespace.yaml
   - admin-service
   - chatbot-service
   - delivery-service

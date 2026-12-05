@@ -1,35 +1,18 @@
+#
 # devops/kubernetes/ingress-controllers/build-pipeline.tf
+#
 
-# Pipeline independente para instalação e atualização dos Ingress Controllers.
-resource "oci_devops_build_pipeline" "oci_native_ingress" {
-  project_id   = var.project_id
-  display_name = "kubernetes"
-  description  = "Pipeline dos componentes Kubernetes da aplicação OCI Pizza."
-
-  build_pipeline_parameters {
-    dynamic "items" {
-      for_each = local.ingress_pipeline_parameters
-
-      content {
-        name          = items.value.name
-        default_value = items.value.default_value
-        description   = items.value.description
-      }
-    }
-  }
-}
-
-# Instala o controlador standalone e aplica o overlay Kustomize do destino selecionado.
+# Stages responsáveis pela instalação do OCI Native Ingress Controller.
 resource "oci_devops_build_pipeline_stage" "install_oci_native_ingress" {
   for_each                  = toset(["prod", "homol"])
-  build_pipeline_id         = oci_devops_build_pipeline.oci_native_ingress.id
+  build_pipeline_id         = var.build_pipeline_id
   build_pipeline_stage_type = "BUILD"
   display_name              = "install-oci-native-ingress-${each.key}"
   description               = "Instala o OCI Native Ingress Controller em GRU e VCP no ambiente ${each.key}."
 
   build_pipeline_stage_predecessor_collection {
     items {
-      id = oci_devops_build_pipeline.oci_native_ingress.id
+      id = var.namespace_stage_ids[each.key]
     }
   }
 

@@ -24,8 +24,8 @@ module "bootstrap_build_pipeline" {
 }
 
 # Pipeline independente responsável pelos Ingress Controllers da plataforma.
-module "ingress_controllers_build_pipeline" {
-  source = "./kubernetes/ingress-controllers"
+module "kubernetes_build_pipeline" {
+  source = "./kubernetes"
 
   project_id        = oci_devops_project.ocipizza.id
   repository_id     = oci_devops_repository.ocipizza.id

@@ -1,0 +1,17 @@
+# Build Spec responsável por criar o namespace de homologação nos clusters GRU e VCP.
+version: 0.1
+component: build
+timeoutInSeconds: 1800
+shell: bash
+failImmediatelyOnError: true
+
+env:
+  variables:
+    NAMESPACE_ENVIRONMENT: "homol"
+
+steps:
+  - type: Command
+    name: "Criar namespaces de homologação em GRU e VCP"
+    timeoutInSeconds: 1800
+    command: |
+      bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/namespaces/scripts/apply-namespaces.sh"

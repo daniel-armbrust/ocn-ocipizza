@@ -430,8 +430,11 @@ configurações operacionais por parâmetros declarados no Terraform. Os nomes
 específicos usam os prefixos `DELIVERY_SERVICE_`, `USER_SERVICE_` e `MYSQL_`;
 os Build Specs apenas validam e mapeiam esses valores para os scripts.
 
-O módulo `devops/kubernetes/ingress-controllers/` cria a Build Pipeline
-`Kubernetes`, com dois Managed Builds: um para produção e outro para
+O módulo `devops/kubernetes/` cria a Build Pipeline
+`Kubernetes`. Os stages `create-kubernetes-namespaces-prod` e
+`create-kubernetes-namespaces-homol`, mantidos em
+`devops/kubernetes/namespaces/`, criam os namespaces de cada ambiente antes
+dos respectivos Managed Builds do Ingress: um para produção e outro para
 homologação. Cada Managed Build instala o
 OCI Native Ingress Controller pelo chart oficial, sem usar o add-on do OKE, e
 aplica os overlays Kustomize de GRU e VCP do ambiente correspondente. Os

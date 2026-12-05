@@ -72,6 +72,11 @@ install-oci-native-ingress-prod
 install-oci-native-ingress-homol
 ```
 
+Antes desses stages, os Managed Builds `create-kubernetes-namespaces-prod` e
+`create-kubernetes-namespaces-homol`, definidos em `kubernetes/namespaces/`,
+aplicam os manifests `namespace.yaml` de cada ambiente nos clusters de GRU e
+VCP. Dessa forma, os Kustomize dos serviços não precisam criar namespaces.
+
 Cada Managed Build utiliza os parâmetros dos dois clusters do ambiente. O
 Terraform cria conjuntos com os prefixos `OKE_INGRESS_GRU_PROD_`,
 `OKE_INGRESS_VCP_PROD_`, `OKE_INGRESS_GRU_HOMOL_` e
