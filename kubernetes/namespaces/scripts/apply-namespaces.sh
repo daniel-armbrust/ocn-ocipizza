@@ -5,16 +5,42 @@ set -euo pipefail
 
 : "${NAMESPACE_ENVIRONMENT:?Defina NAMESPACE_ENVIRONMENT como prod ou homol}"
 case "${NAMESPACE_ENVIRONMENT}" in
-  prod|homol) ;;
-  *) echo "Ambiente inválido: ${NAMESPACE_ENVIRONMENT}" >&2; exit 1 ;;
+  prod|homol) 
+    ;;
+
+  *) echo "Ambiente inválido: ${NAMESPACE_ENVIRONMENT}" >&2; exit 1 
+    ;;
 esac
 
 SOURCE_DIR="${OCI_PRIMARY_SOURCE_DIR}/kubernetes"
 WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-/tmp}"
 KUBECONFIG_DIR="${WORKSPACE_DIR}/ocipizza-namespace-kubeconfigs"
+TOOLS_DIR="${WORKSPACE_DIR}/ocipizza-namespace-tools"
+KUBECTL_VERSION="${KUBECTL_VERSION:-v1.31.4}"
 
 mkdir -p -- "${KUBECONFIG_DIR}"
-trap 'rm -rf -- "${KUBECONFIG_DIR}"' EXIT
+mkdir -p -- "${TOOLS_DIR}"
+trap 'rm -rf -- "${KUBECONFIG_DIR}" "${TOOLS_DIR}"' EXIT
+
+install_kubectl() {
+  if command -v kubectl >/dev/null 2>&1; then
+    return
+  fi
+
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "Erro: kubectl não está instalado e curl não está disponível para instalá-lo." >&2
+    exit 1
+  fi
+
+  echo "kubectl não encontrado; baixando ${KUBECTL_VERSION}..."
+  curl --fail --location --silent --show-error \
+    "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+    --output "${TOOLS_DIR}/kubectl"
+  
+  chmod 700 -- "${TOOLS_DIR}/kubectl"
+  
+  export PATH="${TOOLS_DIR}:${PATH}"
+}
 
 target_value() {
   local variable_name="OKE_INGRESS_${1}_${2}"
@@ -51,6 +77,8 @@ apply_namespace() {
   chmod 600 -- "${kubeconfig}"
   KUBECONFIG="${kubeconfig}" kubectl apply --filename "${manifest}"
 }
+
+install_kubectl
 
 environment_upper="${NAMESPACE_ENVIRONMENT^^}"
 for target in "GRU_${environment_upper}" "VCP_${environment_upper}"; do
