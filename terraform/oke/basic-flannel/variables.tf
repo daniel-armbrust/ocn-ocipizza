@@ -57,3 +57,42 @@ variable "ssh_public_key" {
   description = "Conteúdo da chave pública SSH instalada nos worker nodes."
   type        = string
 }
+
+variable "node_shape" {
+  description = "Shape OCI usado pelos worker nodes do cluster."
+  type        = string
+  default     = "VM.Standard.E4.Flex"
+}
+
+variable "node_ocpus" {
+  description = "Quantidade de OCPUs atribuída a cada worker node."
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.node_ocpus > 0
+    error_message = "node_ocpus deve ser maior que zero."
+  }
+}
+
+variable "node_memory_gb" {
+  description = "Quantidade de memória, em GB, atribuída a cada worker node."
+  type        = number
+  default     = 4
+
+  validation {
+    condition     = var.node_memory_gb > 0
+    error_message = "node_memory_gb deve ser maior que zero."
+  }
+}
+
+variable "node_pool_size" {
+  description = "Quantidade de worker nodes no node pool."
+  type        = number
+  default     = 3
+
+  validation {
+    condition     = var.node_pool_size > 0 && floor(var.node_pool_size) == var.node_pool_size
+    error_message = "node_pool_size deve ser um número inteiro maior que zero."
+  }
+}

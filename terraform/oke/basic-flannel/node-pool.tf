@@ -7,7 +7,7 @@ resource "oci_containerengine_node_pool" "this" {
   compartment_id     = var.compartment_id
   kubernetes_version = var.kubernetes_version
   name               = local.node_pool_name
-  node_shape         = local.node_shape
+  node_shape         = var.node_shape
 
   # Três workers na sub-rede privada exclusiva dos nodes.
   node_config_details {
@@ -16,12 +16,12 @@ resource "oci_containerengine_node_pool" "this" {
       subnet_id           = var.worker_subnet_id
     }
 
-    size = local.node_pool_size
+    size = var.node_pool_size
   }
 
   node_shape_config {
-    memory_in_gbs = local.node_memory_gb
-    ocpus         = local.node_ocpus
+    memory_in_gbs = var.node_memory_gb
+    ocpus         = var.node_ocpus
   }
 
   # Instala somente o conteúdo da chave pública recebido pelo root module.
