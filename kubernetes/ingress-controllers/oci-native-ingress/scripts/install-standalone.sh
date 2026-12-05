@@ -103,10 +103,13 @@ install_kubectl() {
 
   mkdir -p -- "${TOOLS_DIR}"
   echo "kubectl não encontrado; baixando ${KUBECTL_VERSION}..."
+  
   curl --fail --location --silent --show-error \
     "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
     --output "${TOOLS_DIR}/kubectl"
+  
   chmod 700 -- "${TOOLS_DIR}/kubectl"
+  
   export PATH="${TOOLS_DIR}:${PATH}"
 }
 
@@ -218,10 +221,21 @@ clone_repository() {
 install_controller() {
   local chart_path="${REPOSITORY_DIR}/helm/oci-native-ingress-controller"
 
+  # O namespace pode ter sido criado pelo pipeline de namespaces. O chart não
+  # deve tentar criar ou assumir a posse de um recurso já existente.
+  kubectl create namespace "${NATIVE_INGRESS_NAMESPACE}" \
+    --dry-run=client \
+    --output yaml | kubectl apply --filename - >/dev/null
+
+  while IFS= read -r namespace_manifest; do
+    rm -f -- "${namespace_manifest}"
+  done < <(grep --files-with-matches --recursive --include='*.yaml' --include='*.yml' \
+    --extended-regexp '^[[:space:]]*kind:[[:space:]]*Namespace[[:space:]]*$' \
+    "${chart_path}/templates" 2>/dev/null || true)
+
   echo "Instalando o OCI Native Ingress Controller via Helm..."
   helm upgrade --install "${RELEASE_NAME}" "${chart_path}" \
     --namespace "${NATIVE_INGRESS_NAMESPACE}" \
-    --create-namespace \
     --set-string "compartment_id=${OKE_LOAD_BALANCER_COMPARTMENT_ID}" \
     --set-string "subnet_id=${OKE_LOAD_BALANCER_SUBNET_ID}" \
     --set-string "cluster_id=${OKE_CLUSTER_ID}" \
