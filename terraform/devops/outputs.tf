@@ -22,6 +22,11 @@ output "kubernetes_build_pipeline_id" {
   value       = module.kubernetes_build_pipeline.build_pipeline_id
 }
 
+output "kubernetes_cleanup_build_pipeline_id" {
+  description = "OCID da pipeline kubernetes-cleanup."
+  value       = module.kubernetes_cleanup_build_pipeline.build_pipeline_id
+}
+
 output "mirrored_repository_id" {
   description = "OCID do repositório do OCI DevOps que espelha o GitHub."
   value       = oci_devops_repository.ocipizza.id

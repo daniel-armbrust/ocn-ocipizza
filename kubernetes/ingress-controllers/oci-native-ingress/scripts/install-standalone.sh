@@ -247,13 +247,37 @@ install_controller() {
 
 # Confirma que ao menos um pod do controlador está pronto.
 verify_installation() {
+  local deployment_names=""
+  local attempt
+
   echo "Validando a instalação do OCI Native Ingress Controller..."
-  kubectl wait \
-    --namespace "${NATIVE_INGRESS_NAMESPACE}" \
-    --for=condition=Ready \
-    pod \
-    --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
-    --timeout "${CONTROLLER_TIMEOUT}"
+
+  # O Helm pode terminar antes de o Deployment ser criado pelo API Server.
+  for attempt in {1..60}; do
+    deployment_names="$(kubectl get deployments \
+      --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+      --output name 2>/dev/null || true)"
+
+    if [[ -n "${deployment_names}" ]]; then
+      break
+    fi
+
+    echo "Aguardando o Deployment do controlador ser criado (${attempt}/60)..."
+    sleep 5
+  done
+
+  if [[ -z "${deployment_names}" ]]; then
+    echo "Erro: nenhum Deployment foi criado no namespace ${NATIVE_INGRESS_NAMESPACE}." >&2
+    kubectl get all --namespace "${NATIVE_INGRESS_NAMESPACE}" || true
+    exit 1
+  fi
+
+  while IFS= read -r deployment_name; do
+    kubectl rollout status \
+      "${deployment_name}" \
+      --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+      --timeout "${CONTROLLER_TIMEOUT}"
+  done <<< "${deployment_names}"
 
   kubectl get pods \
     --namespace "${NATIVE_INGRESS_NAMESPACE}" \
