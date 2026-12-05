@@ -27,6 +27,8 @@ OKE_LOAD_BALANCER_COMPARTMENT_ID="${OKE_LOAD_BALANCER_COMPARTMENT_ID:-}"
 OKE_LOAD_BALANCER_SUBNET_ID="${OKE_LOAD_BALANCER_SUBNET_ID:-}"
 OCI_REGION="${OCI_REGION:-}"
 WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-${TMPDIR:-/tmp}}"
+TOOLS_DIR="${WORKSPACE_DIR}/oci-native-ingress-tools"
+KUBECTL_VERSION="${KUBECTL_VERSION:-v1.31.4}"
 KUBECONFIG_WAS_PROVIDED="false"
 
 if [[ -n "${KUBECONFIG:-}" ]]; then
@@ -79,16 +81,42 @@ cleanup() {
     rm -rf -- "${TEMP_DIR}"
   fi
 
+  if [[ -d "${TOOLS_DIR}" ]]; then
+    rm -rf -- "${TOOLS_DIR}"
+  fi
+
   if [[ "${KEEP_KUBECONFIG}" != "true" && "${KUBECONFIG_WAS_PROVIDED}" == "false" && -f "${KUBECONFIG}" ]]; then
     rm -f -- "${KUBECONFIG}"
   fi
+}
+
+# Disponibiliza o kubectl quando a imagem do Managed Build não o inclui.
+install_kubectl() {
+  if command -v kubectl >/dev/null 2>&1; then
+    return
+  fi
+
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "Erro: kubectl não está instalado e curl não está disponível para instalá-lo." >&2
+    exit 1
+  fi
+
+  mkdir -p -- "${TOOLS_DIR}"
+  echo "kubectl não encontrado; baixando ${KUBECTL_VERSION}..."
+  curl --fail --location --silent --show-error \
+    "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+    --output "${TOOLS_DIR}/kubectl"
+  chmod 700 -- "${TOOLS_DIR}/kubectl"
+  export PATH="${TOOLS_DIR}:${PATH}"
 }
 
 # Verifica as ferramentas necessárias para a instalação e o acesso ao cluster.
 check_dependencies() {
   local command_name
 
-  for command_name in oci kubectl helm git; do
+  install_kubectl
+
+  for command_name in oci helm git kubectl; do
     if ! command -v "${command_name}" >/dev/null 2>&1; then
       echo "Erro: o comando '${command_name}' não está instalado ou não está no PATH." >&2
       exit 1
