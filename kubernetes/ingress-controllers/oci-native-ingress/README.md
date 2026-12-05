@@ -51,8 +51,8 @@ Variáveis adicionais utilizadas pelo instalador:
 
 ```text
 OKE_CLUSTER_ID=<OCID do cluster OKE>
-OKE_LOAD_BALANCER_COMPARTMENT_ID=<OCID do compartment do Load Balancer>
-OKE_LOAD_BALANCER_SUBNET_ID=<OCID da subnet do Load Balancer>
+OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID=<OCID do compartment do Load Balancer>
+OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID=<OCID da subnet do Load Balancer>
 OCI_REGION=sa-saopaulo-1|sa-vinhedo-1
 OCI_AUTH_MODE=resource_principal
 OCI_NATIVE_INGRESS_AUTH_TYPE=instance
@@ -86,7 +86,7 @@ Terraform cria conjuntos com os prefixos `OKE_INGRESS_GRU_PROD_`,
 DEPLOYMENT_ENVIRONMENT=homol|prod
 REGION_KEY=gru|vcp
 KUBERNETES_NAMESPACE=ocipizza-homol|ocipizza-prod
-INGRESS_HOST=homol.ocipizza.com.br|www.ocipizza.com.br
+OCI_NATIVE_INGRESS_HOST=homol.ocipizza.com.br|www.ocipizza.com.br
 OCI_NATIVE_INGRESS_CLASS_NAME=ocipizza-native-ingress-homol|ocipizza-native-ingress-prod
 OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME=ocipizza-ingress-parameters-homol|ocipizza-ingress-parameters-prod
 OCI_NATIVE_INGRESS_POLICY=LEAST_CONNECTIONS
@@ -98,8 +98,8 @@ OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES=3
 OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS=10
 OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS=100
 OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID=<OCID do endereço público reservado>
-OKE_LOAD_BALANCER_COMPARTMENT_ID=<OCID do compartment>
-OKE_LOAD_BALANCER_SUBNET_ID=<OCID da subnet de Load Balancer>
+OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID=<OCID do compartment>
+OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID=<OCID da subnet de Load Balancer>
 ```
 
 `OCI_NATIVE_INGRESS_POLICY` é utilizado na annotation

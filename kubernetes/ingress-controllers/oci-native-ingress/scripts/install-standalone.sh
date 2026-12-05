@@ -23,8 +23,8 @@ CONTROLLER_TIMEOUT="${CONTROLLER_TIMEOUT:-15m}"
 OCI_AUTH_MODE="${OCI_AUTH_MODE:-resource_principal}"
 OCI_NATIVE_INGRESS_AUTH_TYPE="${OCI_NATIVE_INGRESS_AUTH_TYPE:-instance}"
 OKE_CLUSTER_ID="${OKE_CLUSTER_ID:-}"
-OKE_LOAD_BALANCER_COMPARTMENT_ID="${OKE_LOAD_BALANCER_COMPARTMENT_ID:-}"
-OKE_LOAD_BALANCER_SUBNET_ID="${OKE_LOAD_BALANCER_SUBNET_ID:-}"
+OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID:-}"
+OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID:-}"
 OCI_REGION="${OCI_REGION:-}"
 WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-${TMPDIR:-/tmp}}"
 TOOLS_DIR="${WORKSPACE_DIR}/oci-native-ingress-tools"
@@ -61,8 +61,8 @@ aplicação. Essa segunda etapa é executada pelos build specs da pipeline.
 
 Variáveis obrigatórias:
   OKE_CLUSTER_ID
-  OKE_LOAD_BALANCER_COMPARTMENT_ID
-  OKE_LOAD_BALANCER_SUBNET_ID
+  OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID
+  OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID
   OCI_REGION
 
 Variáveis opcionais:
@@ -134,8 +134,8 @@ validate_configuration() {
 
   for variable_name in \
     OKE_CLUSTER_ID \
-    OKE_LOAD_BALANCER_COMPARTMENT_ID \
-    OKE_LOAD_BALANCER_SUBNET_ID \
+    OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID \
+    OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID \
     OCI_REGION; do
     
     if [[ -z "${!variable_name}" ]]; then
@@ -236,8 +236,8 @@ install_controller() {
   echo "Instalando o OCI Native Ingress Controller via Helm..."
   helm upgrade --install "${RELEASE_NAME}" "${chart_path}" \
     --namespace "${NATIVE_INGRESS_NAMESPACE}" \
-    --set-string "compartment_id=${OKE_LOAD_BALANCER_COMPARTMENT_ID}" \
-    --set-string "subnet_id=${OKE_LOAD_BALANCER_SUBNET_ID}" \
+    --set-string "compartment_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
+    --set-string "subnet_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}" \
     --set-string "cluster_id=${OKE_CLUSTER_ID}" \
     --set-string "authType=${OCI_NATIVE_INGRESS_AUTH_TYPE}" \
     --set "replicaCount=${REPLICA_COUNT}" \

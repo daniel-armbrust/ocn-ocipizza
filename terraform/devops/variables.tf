@@ -122,27 +122,27 @@ variable "user_service_database_credentials_secret_id" {
 variable "ingress_targets" {
   description = "Configurações dos destinos GRU/VCP em homologação e produção."
   type = map(object({
-    cluster_id                        = string
-    oci_region                        = string
-    load_balancer_compartment_id      = string
-    load_balancer_subnet_id           = string
-    reserved_public_address_id        = string
-    deployment_environment            = string
-    region_key                        = string
-    kubernetes_namespace              = string
-    ingress_host                      = string
-    ingress_class_name                = string
-    ingress_class_parameters_name     = string
-    ingress_policy                    = string
-    http_listener_port                = string
-    listener_connection_idle_timeout  = string
-    healthcheck_interval_milliseconds = string
-    healthcheck_timeout_milliseconds  = string
-    healthcheck_retries               = string
-    min_bandwidth_mbps                = string
-    max_bandwidth_mbps                = string
-    oci_auth_mode                     = string
-    controller_auth_type              = string
+    cluster_id                                           = string
+    oci_region                                           = string
+    oci_native_ingress_load_balancer_compartment_id      = string
+    oci_native_ingress_load_balancer_subnet_id           = string
+    oci_native_ingress_reserved_public_address_id        = string
+    deployment_environment                               = string
+    region_key                                           = string
+    kubernetes_namespace                                 = string
+    oci_native_ingress_host                              = string
+    oci_native_ingress_class_name                        = string
+    oci_native_ingress_class_parameters_name             = string
+    oci_native_ingress_policy                            = string
+    oci_native_ingress_http_listener_port                = string
+    oci_native_ingress_listener_connection_idle_timeout  = string
+    oci_native_ingress_healthcheck_interval_milliseconds = string
+    oci_native_ingress_healthcheck_timeout_milliseconds  = string
+    oci_native_ingress_healthcheck_retries               = string
+    oci_native_ingress_min_bandwidth_mbps                = string
+    oci_native_ingress_max_bandwidth_mbps                = string
+    oci_auth_mode                                        = string
+    oci_native_ingress_auth_type                         = string
   }))
 
   validation {

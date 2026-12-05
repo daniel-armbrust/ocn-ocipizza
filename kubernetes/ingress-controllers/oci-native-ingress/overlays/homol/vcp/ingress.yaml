@@ -14,7 +14,7 @@ metadata:
 spec:
   ingressClassName: ${OCI_NATIVE_INGRESS_CLASS_NAME}
   rules:
-    - host: ${INGRESS_HOST}
+    - host: ${OCI_NATIVE_INGRESS_HOST}
       http:
         paths:
           - path: /admin
