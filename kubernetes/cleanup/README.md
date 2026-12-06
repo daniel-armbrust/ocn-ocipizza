@@ -17,7 +17,7 @@ cleanup/
 
 O fluxo remove, nesta ordem:
 
-1. Ingresses, `IngressClass` e `IngressClassParameters` em GRU e VCP;
+1. Ingresses, `IngressClass` e `IngressClassParameters` de GRU e VCP;
 2. OCI Native Ingress Controller e seu namespace técnico;
 3. Namespaces da aplicação em GRU e VCP.
 

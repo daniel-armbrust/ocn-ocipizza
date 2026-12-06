@@ -69,21 +69,54 @@ target_value() {
   printf '%s' "${!variable_name}"
 }
 
-# Verifica se ainda existem recursos cluster-scoped do outro ambiente.
+# Verifica se ainda existem recursos do outro ambiente.
 has_remaining_ingress_resources() {
   local kubeconfig="$1"
   local environment="$2"
+  local application_namespace="ocipizza-${environment}"
 
   KUBECONFIG="${kubeconfig}" kubectl get ingressclass \
     "ocipizza-native-ingress-${environment}" >/dev/null 2>&1 || \
   KUBECONFIG="${kubeconfig}" kubectl get ingressclassparameters \
-    "ocipizza-ingress-parameters-${environment}" >/dev/null 2>&1
+    "ocipizza-ingress-parameters-${environment}" \
+    --namespace "${application_namespace}" >/dev/null 2>&1
+}
+
+# Remove um Load Balancer órfão identificado pelos parâmetros do Ingress.
+remove_load_balancer() {
+  local region_name="$1"
+  local compartment_id="$2"
+  local load_balancer_name="$3"
+  local load_balancer_id
+
+  if [[ -z "${compartment_id}" || -z "${load_balancer_name}" ]]; then
+    return
+  fi
+
+  load_balancer_id="$(oci lb load-balancer list \
+    --compartment-id "${compartment_id}" \
+    --region "${region_name}" \
+    --all \
+    --query "data[?\"display-name\"=='${load_balancer_name}'].id | [0]" \
+    --raw-output 2>/dev/null || true)"
+
+  if [[ -z "${load_balancer_id}" || "${load_balancer_id}" == "null" ]]; then
+    echo "Load Balancer ${load_balancer_name} não encontrado em ${region_name}."
+    return
+  fi
+
+  echo "Removendo o Load Balancer ${load_balancer_name}..."
+  oci lb load-balancer delete \
+    --load-balancer-id "${load_balancer_id}" \
+    --force \
+    --wait-for-state TERMINATED
 }
 
 remove_controller() {
   local target="$1"
   local cluster_id REGION_NAME auth_mode kubeconfig application_namespace
   local ingress_name ingress_class ingress_parameters other_environment
+  local load_balancer_name load_balancer_compartment_id
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
 
@@ -119,6 +152,16 @@ remove_controller() {
   ingress_name="ocipizza-application-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_class="ocipizza-native-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_parameters="ocipizza-ingress-parameters-${OKE_INGRESS_ENVIRONMENT}"
+ 
+  load_balancer_name="$(KUBECONFIG="${kubeconfig}" kubectl get ingressclassparameters \
+    "${ingress_parameters}" \
+    --namespace "${application_namespace}" \
+    --output=jsonpath='{.spec.loadBalancerName}' 2>/dev/null || true)"
+ 
+  load_balancer_compartment_id="$(KUBECONFIG="${kubeconfig}" kubectl get ingressclassparameters \
+    "${ingress_parameters}" \
+    --namespace "${application_namespace}" \
+    --output=jsonpath='{.spec.compartmentId}' 2>/dev/null || true)"
 
   echo "Removendo os recursos do Ingress ${OKE_INGRESS_ENVIRONMENT} do cluster ${target}..."
 
@@ -143,9 +186,16 @@ remove_controller() {
     --timeout=10m
 
   KUBECONFIG="${kubeconfig}" kubectl delete ingressclassparameters "${ingress_parameters}" \
+    --namespace "${application_namespace}" \
     --ignore-not-found=true \
     --wait=true \
     --timeout=10m
+
+  # O controlador normalmente remove o LB ao excluir o Ingress. Esta chamada
+  # cobre também LBs órfãos deixados por execuções interrompidas anteriormente.
+  remove_load_balancer "${REGION_NAME}" \
+    "${load_balancer_compartment_id}" \
+    "${load_balancer_name}"
 
   other_environment="prod"
 
