@@ -28,5 +28,5 @@ seu próprio diretório e entrypoint de cleanup, permitindo adicionar novos
 Ingress Controllers sem misturar seus scripts. Os entrypoints reutilizam os
 scripts operacionais específicos de cada componente.
 
-O `cert-manager` não é removido, pois pode ser utilizado por outros
-componentes do cluster.
+O cleanup também remove o `cert-manager` instalado pelo pipeline do OCI Native
+Ingress, incluindo seus recursos cluster-scoped (CRDs, RBAC e webhooks).

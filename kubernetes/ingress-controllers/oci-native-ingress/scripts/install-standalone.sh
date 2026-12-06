@@ -351,12 +351,14 @@ verify_installation() {
   # Não aguardamos todas as réplicas ficarem Ready, pois uma réplica secundária
   # pode estar sendo recriada sem impedir a operação do controlador líder.
   local running_pod=""
+  local running_pods=()
   for attempt in {1..180}; do
-    running_pod="$(kubectl get pods \
+    mapfile -t running_pods < <(kubectl get pods \
       --namespace "${NATIVE_INGRESS_NAMESPACE}" \
       --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
       --field-selector=status.phase=Running \
-      --output name 2>/dev/null | head -n 1)"
+      --output name 2>/dev/null || true)
+    running_pod="${running_pods[0]:-}"
 
     if [[ -n "${running_pod}" ]]; then
       echo "Pelo menos um pod do controlador está Running: ${running_pod}"
