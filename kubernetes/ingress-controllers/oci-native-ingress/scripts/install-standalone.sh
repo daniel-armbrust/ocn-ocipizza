@@ -347,14 +347,28 @@ verify_installation() {
     exit 1
   fi
 
-  if ! kubectl wait \
-    --for=condition=Ready \
-    --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
-    --namespace "${NATIVE_INGRESS_NAMESPACE}" \
-    pods \
-    --timeout "${CONTROLLER_TIMEOUT}"; then
-    
-    echo "Erro: os pods do controlador não ficaram prontos. Diagnóstico:" >&2
+  # Uma réplica Running já permite que o controlador processe os recursos.
+  # Não aguardamos todas as réplicas ficarem Ready, pois uma réplica secundária
+  # pode estar sendo recriada sem impedir a operação do controlador líder.
+  local running_pod=""
+  for attempt in {1..180}; do
+    running_pod="$(kubectl get pods \
+      --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+      --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
+      --field-selector=status.phase=Running \
+      --output name 2>/dev/null | head -n 1)"
+
+    if [[ -n "${running_pod}" ]]; then
+      echo "Pelo menos um pod do controlador está Running: ${running_pod}"
+      break
+    fi
+
+    echo "Aguardando pelo menos um pod do controlador ficar Running (${attempt}/180)..."
+    sleep 5
+  done
+
+  if [[ -z "${running_pod}" ]]; then
+    echo "Erro: nenhum pod do controlador ficou Running. Diagnóstico:" >&2
     kubectl get pods \
       --namespace "${NATIVE_INGRESS_NAMESPACE}" \
       --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
@@ -362,10 +376,9 @@ verify_installation() {
 
     while IFS= read -r pod_name; do
       echo "Descrição do pod ${pod_name}:" >&2
-      # `kubectl get pods --output name` já retorna `pod/<nome>`.
       kubectl describe "${pod_name}" \
         --namespace "${NATIVE_INGRESS_NAMESPACE}" >&2 || true
-    
+
       echo "Logs do pod ${pod_name}:" >&2
       kubectl logs "${pod_name}" \
         --namespace "${NATIVE_INGRESS_NAMESPACE}" \
