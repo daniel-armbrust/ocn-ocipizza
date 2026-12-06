@@ -63,18 +63,18 @@ target_value() {
 
 remove_namespace() {
   local target="$1"
-  local cluster_id region auth_mode kubeconfig namespace
+  local cluster_id region_name auth_mode kubeconfig namespace
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
-  region="$(target_value "${target}" OCI_REGION)"
+  region_name="$(target_value "${target}" REGION_NAME)"
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
-  namespace="$(target_value "${target}" KUBERNETES_NAMESPACE)"
+  namespace="ocipizza-${NAMESPACE_ENVIRONMENT}"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
 
   echo "Removendo o namespace ${namespace} do cluster ${target}..."
   oci ce cluster create-kubeconfig \
     --cluster-id "${cluster_id}" \
-    --region "${region}" \
+    --region "${region_name}" \
     --auth "${auth_mode}" \
     --kube-endpoint PRIVATE_ENDPOINT \
     --file "${kubeconfig}" \

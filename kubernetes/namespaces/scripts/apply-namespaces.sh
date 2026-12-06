@@ -55,13 +55,12 @@ target_value() {
 
 apply_namespace() {
   local target="$1"
-  local environment region_key cluster_id region auth_mode kubeconfig manifest
+  local environment region_key cluster_id region_name auth_mode kubeconfig manifest
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
-  region="$(target_value "${target}" OCI_REGION)"
+  region_name="$(target_value "${target}" REGION_NAME)"
   environment="${NAMESPACE_ENVIRONMENT}"
-  region_key="${target%%_*}"
-  region_key="${region_key,,}"
+  region_key="$(target_value "${target}" REGION_KEY)"
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
   manifest="${SOURCE_DIR}/overlays/${environment}/${region_key}/namespace.yaml"
@@ -69,7 +68,7 @@ apply_namespace() {
   echo "Criando namespace de ${environment} no cluster ${target}..."
   oci ce cluster create-kubeconfig \
     --cluster-id "${cluster_id}" \
-    --region "${region}" \
+    --region "${region_name}" \
     --auth "${auth_mode}" \
     --kube-endpoint PRIVATE_ENDPOINT \
     --file "${kubeconfig}" \

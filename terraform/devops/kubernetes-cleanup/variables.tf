@@ -31,7 +31,8 @@ variable "ingress_targets" {
   description = "Configurações dos clusters OKE usados pelo cleanup."
   type = map(object({
     cluster_id    = string
-    oci_region    = string
+    region_key    = string
+    region_name   = string
     oci_auth_mode = string
   }))
 

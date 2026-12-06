@@ -352,15 +352,17 @@ padrão `OKE_INGRESS_<DESTINO>_<PARAMETRO>`, em que `<DESTINO>` pode ser:
 - `GRU_HOMOL`: homologação em sa-saopaulo-1;
 - `VCP_HOMOL`: homologação em sa-vinhedo-1.
 
-Por exemplo, `OKE_INGRESS_GRU_HOMOL_OCI_REGION` informa a região do cluster
-de homologação em GRU. Esses valores possuem defaults definidos pelo
+Por exemplo, `OKE_INGRESS_GRU_HOMOL_REGION_KEY` informa a chave lógica `gru`
+e `OKE_INGRESS_GRU_HOMOL_REGION_NAME` informa o nome oficial
+`sa-saopaulo-1`. Esses valores possuem defaults definidos pelo
 Terraform, mas podem ser substituídos em uma execução manual da pipeline
 quando for necessário testar outro destino ou configuração.
 
-`OKE_INGRESS_<DESTINO>_OCI_REGION` é o único parâmetro de região exposto pela
-pipeline. Durante a execução, o script lê o valor correspondente ao destino e
-o repassa temporariamente ao OCI CLI como `OCI_REGION`; essa variável interna
-não é um segundo parâmetro da pipeline nem precisa ser configurada
+`OKE_INGRESS_<DESTINO>_REGION_KEY` identifica a região lógica usada pelos
+overlays (`gru` ou `vcp`). `OKE_INGRESS_<DESTINO>_REGION_NAME` contém o nome
+oficial da região OCI (`sa-saopaulo-1` ou `sa-vinhedo-1`). Durante a execução,
+os scripts repassam `REGION_NAME` internamente ao OCI CLI como `OCI_REGION`;
+`OCI_REGION` não é um parâmetro da pipeline e não precisa ser configurado
 separadamente.
 
 O namespace também não é um parâmetro independente. O script o deriva do
@@ -385,7 +387,8 @@ automaticamente.
 | Parâmetro | Função |
 | --- | --- |
 | `CLUSTER_ID` | OCID do cluster OKE que receberá a instalação. |
-| `OCI_REGION` | Região OCI onde o cluster está localizado. |
+| `REGION_KEY` | Chave lógica da região usada pelos overlays: `gru` ou `vcp`. |
+| `REGION_NAME` | Nome oficial da região OCI, como `sa-saopaulo-1` ou `sa-vinhedo-1`. |
 | `OCI_AUTH_MODE` | Método usado pelo OCI CLI para acessar o cluster; no OCI DevOps, normalmente `resource_principal`. |
 | `OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID` | OCID do compartment onde o Load Balancer do Ingress será criado. |
 | `OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID` | OCID da sub-rede usada pelo Load Balancer. |

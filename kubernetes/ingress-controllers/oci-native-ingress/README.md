@@ -53,7 +53,10 @@ Variáveis adicionais utilizadas pelo instalador:
 OKE_CLUSTER_ID=<OCID do cluster OKE>
 OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID=<OCID do compartment do Load Balancer>
 OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID=<OCID da subnet do Load Balancer>
-OCI_REGION=sa-saopaulo-1|sa-vinhedo-1
+REGION_NAME=sa-saopaulo-1|sa-vinhedo-1
+REGION_KEY=gru|vcp
+# O wrapper deriva OCI_REGION de REGION_NAME antes de chamar o instalador.
+OCI_REGION=<derivado internamente de REGION_NAME>
 OCI_AUTH_MODE=resource_principal
 OCI_NATIVE_INGRESS_AUTH_TYPE=instance
 ```
@@ -84,8 +87,6 @@ Terraform cria conjuntos com os prefixos `OKE_INGRESS_GRU_PROD_`,
 
 ```text
 OKE_INGRESS_ENVIRONMENT=homol|prod
-REGION_KEY=gru|vcp
-KUBERNETES_NAMESPACE=ocipizza-homol|ocipizza-prod
 OCI_NATIVE_INGRESS_HOST=homol.ocipizza.com.br|www.ocipizza.com.br
 OCI_NATIVE_INGRESS_CLASS_NAME=ocipizza-native-ingress-homol|ocipizza-native-ingress-prod
 OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME=ocipizza-ingress-parameters-homol|ocipizza-ingress-parameters-prod

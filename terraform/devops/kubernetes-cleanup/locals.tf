@@ -9,7 +9,8 @@ locals {
     for target, config in var.ingress_targets : [
       for suffix, value in {
         CLUSTER_ID    = config.cluster_id
-        OCI_REGION    = config.oci_region
+        REGION_KEY    = config.region_key
+        REGION_NAME   = config.region_name
         OCI_AUTH_MODE = config.oci_auth_mode
         } : {
         name          = "OKE_INGRESS_${target}_${suffix}"

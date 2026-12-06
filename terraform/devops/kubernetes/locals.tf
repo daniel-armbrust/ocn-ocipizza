@@ -9,7 +9,8 @@ locals {
     for target, config in var.ingress_targets : [
       for suffix, value in {
         CLUSTER_ID                                           = config.cluster_id
-        OCI_REGION                                           = config.oci_region
+        REGION_KEY                                           = config.region_key
+        REGION_NAME                                          = config.region_name
         OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID      = config.oci_native_ingress_load_balancer_compartment_id
         OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID           = config.oci_native_ingress_load_balancer_subnet_id
         OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID        = config.oci_native_ingress_reserved_public_address_id

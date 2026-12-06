@@ -38,11 +38,11 @@ target_value() {
 # Instala o controlador em um cluster e mantém seu kubeconfig separado.
 install_target() {
   local target="$1"
-  local cluster_id region load_balancer_compartment_id load_balancer_subnet_id
+  local cluster_id region_name load_balancer_compartment_id load_balancer_subnet_id
   local oci_auth_mode native_ingress_auth_type kubeconfig reserved_public_address_id
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
-  region="$(target_value "${target}" OCI_REGION)"
+  region_name="$(target_value "${target}" REGION_NAME)"
   load_balancer_compartment_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
   load_balancer_subnet_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID)"
   oci_auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
@@ -52,7 +52,7 @@ install_target() {
 
   echo "Instalando o OCI Native Ingress Controller em ${target}..."
   OKE_CLUSTER_ID="${cluster_id}" \
-    OCI_REGION="${region}" \
+    OCI_REGION="${region_name}" \
     OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${load_balancer_compartment_id}" \
     OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${load_balancer_subnet_id}" \
     OCI_AUTH_MODE="${oci_auth_mode}" \
@@ -67,8 +67,8 @@ install_target() {
 apply_target() {
   local target="$1"
   local environment="${OKE_INGRESS_ENVIRONMENT}"
-  local region_key="${target%%_*}"
-  region_key="${region_key,,}"
+  local region_key
+  region_key="$(target_value "${target}" REGION_KEY)"
   local kubernetes_namespace="ocipizza-${environment}"
   local ingress_host
   local ingress_class_name="ocipizza-native-ingress-${environment}-${region_key}"
