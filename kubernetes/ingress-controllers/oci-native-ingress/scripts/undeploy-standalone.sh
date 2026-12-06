@@ -33,6 +33,7 @@ KUBECTL_VERSION="${KUBECTL_VERSION:-v1.31.4}"
 RELEASE_NAME="${RELEASE_NAME:-oci-native-ingress-controller}"
 NATIVE_INGRESS_NAMESPACE="${NATIVE_INGRESS_NAMESPACE:-native-ingress-controller-system}"
 CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.17.2}"
+CERT_MANAGER_NAMESPACE="cert-manager"
 CERT_MANAGER_MANIFEST="https://github.com/jetstack/cert-manager/releases/download/${CERT_MANAGER_VERSION}/cert-manager.yaml"
 
 mkdir -p -- "${TOOLS_DIR}" "${KUBECONFIG_DIR}"
