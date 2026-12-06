@@ -362,7 +362,8 @@ verify_installation() {
 
     while IFS= read -r pod_name; do
       echo "Descrição do pod ${pod_name}:" >&2
-      kubectl describe pod "${pod_name}" \
+      # `kubectl get pods --output name` já retorna `pod/<nome>`.
+      kubectl describe "${pod_name}" \
         --namespace "${NATIVE_INGRESS_NAMESPACE}" >&2 || true
     
       echo "Logs do pod ${pod_name}:" >&2
