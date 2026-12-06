@@ -8,12 +8,6 @@ resource "oci_devops_build_pipeline" "kubernetes_cleanup" {
   description  = "Pipeline destrutiva para remover recursos Kubernetes da OCI Pizza."
 
   build_pipeline_parameters {
-    items {
-      name          = "CLEANUP_ENVIRONMENT"
-      default_value = "homol"
-      description   = "Ambiente a ser removido: homol (padrão) ou prod."
-    }
-
     dynamic "items" {
       for_each = local.cleanup_pipeline_parameters
 
@@ -30,7 +24,7 @@ resource "oci_devops_build_pipeline_stage" "cleanup_kubernetes" {
   build_pipeline_id         = oci_devops_build_pipeline.kubernetes_cleanup.id
   build_pipeline_stage_type = "BUILD"
   display_name              = "cleanup-kubernetes"
-  description               = "Remove o Ingress Controller e o namespace do ambiente selecionado."
+  description               = "Remove os namespaces e os OCI Native Ingress Controllers de produção e homologação em GRU e VCP."
 
   build_pipeline_stage_predecessor_collection {
     items {

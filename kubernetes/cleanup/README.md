@@ -20,10 +20,9 @@ O fluxo remove, nesta ordem:
 1. Namespace da aplicação em GRU e VCP;
 2. OCI Native Ingress Controller e seu namespace técnico.
 
-O ambiente é definido por `CLEANUP_ENVIRONMENT`, que aceita `homol` ou `prod`.
-O valor padrão da pipeline é `homol`, para que a execução sem substituição
-explícita remova o ambiente de homologação. Para remover produção, informe
-`CLEANUP_ENVIRONMENT=prod` na execução manual.
+A pipeline remove os dois ambientes (`homol` e `prod`) em GRU e VCP na mesma
+execução. Não existe seleção de apenas um ambiente: o objetivo é eliminar os
+recursos criados pela pipeline `kubernetes`.
 O Build Spec possui um step explícito para cada recurso. Cada recurso possui
 seu próprio diretório e entrypoint de cleanup, permitindo adicionar novos
 Ingress Controllers sem misturar seus scripts. Os entrypoints reutilizam os

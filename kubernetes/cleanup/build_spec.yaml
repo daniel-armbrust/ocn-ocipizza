@@ -7,16 +7,29 @@ failImmediatelyOnError: true
 
 steps:
   - type: Command
-    name: "Remover namespace da aplicação"
+    name: "Remover namespaces de homologação"
     timeoutInSeconds: 1800
     command: |
-      echo "Removendo o ambiente Kubernetes: ${CLEANUP_ENVIRONMENT}"
-      NAMESPACE_ENVIRONMENT="${CLEANUP_ENVIRONMENT}" \
+      NAMESPACE_ENVIRONMENT="homol" \
         bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/namespaces/remove-namespaces.sh"
 
   - type: Command
-    name: "Remover OCI Native Ingress Controller"
+    name: "Remover namespaces de produção"
     timeoutInSeconds: 1800
     command: |
-      OKE_INGRESS_ENVIRONMENT="${CLEANUP_ENVIRONMENT}" \
+      NAMESPACE_ENVIRONMENT="prod" \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/namespaces/remove-namespaces.sh"
+
+  - type: Command
+    name: "Remover OCI Native Ingress de homologação"
+    timeoutInSeconds: 1800
+    command: |
+      OKE_INGRESS_ENVIRONMENT="homol" \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/oci-native-ingress/remove-oci-native-ingress.sh"
+
+  - type: Command
+    name: "Remover OCI Native Ingress de produção"
+    timeoutInSeconds: 1800
+    command: |
+      OKE_INGRESS_ENVIRONMENT="prod" \
         bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/oci-native-ingress/remove-oci-native-ingress.sh"
