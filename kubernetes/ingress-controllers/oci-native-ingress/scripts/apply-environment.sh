@@ -18,9 +18,31 @@ SOURCE_DIR="${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-
 KUSTOMIZE_SOURCE="${OCI_WORKSPACE_DIR}/oci-native-ingress-kustomize"
 OUTPUT_MANIFEST="${OCI_WORKSPACE_DIR}/oci-native-ingress-${OKE_INGRESS_ENVIRONMENT}.yaml"
 KUBECONFIG_DIR="${OCI_WORKSPACE_DIR}/oci-native-ingress-kubeconfigs"
+TOOLS_DIR="${OCI_WORKSPACE_DIR}/oci-native-ingress-apply-tools"
+KUBECTL_VERSION="${KUBECTL_VERSION:-v1.31.4}"
 
-mkdir -p -- "${KUBECONFIG_DIR}"
-trap 'rm -rf -- "${KUBECONFIG_DIR}" "${KUSTOMIZE_SOURCE}"' EXIT
+mkdir -p -- "${KUBECONFIG_DIR}" "${TOOLS_DIR}"
+trap 'rm -rf -- "${KUBECONFIG_DIR}" "${KUSTOMIZE_SOURCE}" "${TOOLS_DIR}"' EXIT
+
+install_kubectl() {
+  if command -v kubectl >/dev/null 2>&1; then
+    return
+  fi
+
+  if ! command -v curl >/dev/null 2>&1; then
+    echo "Erro: kubectl não está instalado e curl não está disponível." >&2
+    exit 1
+  fi
+
+  echo "kubectl não encontrado; baixando ${KUBECTL_VERSION}..."
+  curl --fail --location --silent --show-error \
+    "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+    --output "${TOOLS_DIR}/kubectl"
+  
+  chmod 700 -- "${TOOLS_DIR}/kubectl"
+  
+  export PATH="${TOOLS_DIR}:${PATH}"
+}
 
 # Retorna um parâmetro do destino atual, por exemplo OKE_INGRESS_GRU_PROD_*.
 target_value() {
@@ -84,9 +106,12 @@ apply_target() {
   local target="$1"
   local environment="${OKE_INGRESS_ENVIRONMENT}"
   local REGION_KEY="${target%%_*}"
+
   REGION_KEY="${REGION_KEY,,}"
+  
   local kubernetes_namespace="ocipizza-${environment}"
   local ingress_host
+  
   # Cada cluster possui seu próprio conjunto de recursos. O sufixo do overlay
   # diferencia produção e homologação; a região não precisa fazer parte do
   # nome e não deve divergir do nome gerado pelo Kustomize.
@@ -144,6 +169,7 @@ apply_target() {
   
   kubectl get ingress "ocipizza-application-ingress-${environment}" \
     --namespace "${kubernetes_namespace}" >/dev/null
+  
   echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."
   
   if [[ -s "${OUTPUT_MANIFEST}" ]]; then
@@ -158,6 +184,8 @@ rm -rf -- "${KUSTOMIZE_SOURCE}"
 mkdir -p -- "${KUSTOMIZE_SOURCE}"
 cp -R "${SOURCE_DIR}/base" "${KUSTOMIZE_SOURCE}/base"
 cp -R "${SOURCE_DIR}/overlays" "${KUSTOMIZE_SOURCE}/overlays"
+
+install_kubectl
 
 # Cada Managed Build aplica primeiro GRU e depois VCP no mesmo ambiente.
 for target in "GRU_${OKE_INGRESS_ENVIRONMENT^^}" "VCP_${OKE_INGRESS_ENVIRONMENT^^}"; do
