@@ -276,7 +276,18 @@ verify_installation() {
     
     kubectl get all --namespace "${NATIVE_INGRESS_NAMESPACE}" || true
     kubectl get events --namespace "${NATIVE_INGRESS_NAMESPACE}" --sort-by=.lastTimestamp || true
-    
+    echo "Recursos do controlador em todos os namespaces:"
+    kubectl get deployments,pods \
+      --all-namespaces \
+      --selector='app.kubernetes.io/name=oci-native-ingress-controller' || true
+    echo "Status do release Helm:"
+    helm status "${RELEASE_NAME}" \
+      --namespace "${NATIVE_INGRESS_NAMESPACE}" || true
+    echo "Manifest do release Helm (recursos principais):"
+    helm get manifest "${RELEASE_NAME}" \
+      --namespace "${NATIVE_INGRESS_NAMESPACE}" 2>/dev/null \
+      | grep --extended-regexp '^(kind:|  name:|  namespace:)' || true
+
     exit 1
   fi
 
