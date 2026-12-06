@@ -35,3 +35,8 @@ Ingress, incluindo seus recursos cluster-scoped (CRDs, RBAC e webhooks).
 Os Load Balancers têm a remoção solicitada pelo OCI Native Ingress Controller
 durante a exclusão dos objetos `Ingress`. Os IPs públicos reservados permanecem
 gerenciados pelo Terraform e não são excluídos por esta pipeline.
+
+As exclusões aguardam a confirmação do Kubernetes, mas possuem timeout padrão
+de 60 segundos (`DELETE_TIMEOUT`). Se um finalizer ou Load Balancer não for
+removido nesse período, a pipeline falha explicitamente para permitir análise e
+uma nova execução, sem permanecer bloqueada indefinidamente.

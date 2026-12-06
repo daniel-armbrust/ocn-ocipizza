@@ -35,6 +35,7 @@ NATIVE_INGRESS_NAMESPACE="${NATIVE_INGRESS_NAMESPACE:-native-ingress-controller-
 CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.17.2}"
 CERT_MANAGER_NAMESPACE="cert-manager"
 CERT_MANAGER_MANIFEST="https://github.com/jetstack/cert-manager/releases/download/${CERT_MANAGER_VERSION}/cert-manager.yaml"
+DELETE_TIMEOUT="${DELETE_TIMEOUT:-60s}"
 
 mkdir -p -- "${TOOLS_DIR}" "${KUBECONFIG_DIR}"
 trap 'rm -rf -- "${TOOLS_DIR}" "${KUBECONFIG_DIR}"' EXIT
@@ -133,7 +134,8 @@ remove_controller() {
         --namespace "${application_namespace}" >/dev/null 2>&1; then
       KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
         --namespace "${application_namespace}" \
-        --wait=true
+        --wait=true \
+        --timeout="${DELETE_TIMEOUT}"
     else
       echo "Ingress ${ingress_name} não existe no cluster ${target}."
     fi
@@ -146,7 +148,8 @@ remove_controller() {
   if KUBECONFIG="${kubeconfig}" kubectl get ingressclass "${ingress_class}" \
       >/dev/null 2>&1; then
     KUBECONFIG="${kubeconfig}" kubectl delete ingressclass "${ingress_class}" \
-      --wait=true
+      --wait=true \
+      --timeout="${DELETE_TIMEOUT}"
   else
     echo "IngressClass ${ingress_class} não existe no cluster ${target}."
   fi
@@ -155,7 +158,8 @@ remove_controller() {
       --namespace "${application_namespace}" >/dev/null 2>&1; then
     KUBECONFIG="${kubeconfig}" kubectl delete ingressclassparameters "${ingress_parameters}" \
       --namespace "${application_namespace}" \
-      --wait=true
+      --wait=true \
+      --timeout="${DELETE_TIMEOUT}"
   else
     echo "IngressClassParameters ${ingress_parameters} não existe no cluster ${target}."
   fi
@@ -186,7 +190,8 @@ remove_controller() {
 
   KUBECONFIG="${kubeconfig}" kubectl delete namespace "${NATIVE_INGRESS_NAMESPACE}" \
     --ignore-not-found \
-    --wait=true
+    --wait=true \
+    --timeout="${DELETE_TIMEOUT}"
 }
 
 remove_cert_manager() {
@@ -242,7 +247,8 @@ remove_cert_manager() {
   KUBECONFIG="${kubeconfig}" kubectl delete \
     --filename "${CERT_MANAGER_MANIFEST}" \
     --ignore-not-found=true \
-    --wait=true
+    --wait=true \
+    --timeout="${DELETE_TIMEOUT}"
 
   echo "cert-manager removido do cluster ${target}."
 }

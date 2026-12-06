@@ -28,6 +28,7 @@ WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-/tmp}"
 TOOLS_DIR="${WORKSPACE_DIR}/ocipizza-cleanup-tools"
 KUBECONFIG_DIR="${WORKSPACE_DIR}/ocipizza-cleanup-kubeconfigs"
 KUBECTL_VERSION="${KUBECTL_VERSION:-v1.31.4}"
+DELETE_TIMEOUT="${DELETE_TIMEOUT:-60s}"
 
 mkdir -p -- "${TOOLS_DIR}" "${KUBECONFIG_DIR}"
 trap 'rm -rf -- "${TOOLS_DIR}" "${KUBECONFIG_DIR}"' EXIT
@@ -105,7 +106,8 @@ remove_namespace() {
 
   if ! KUBECONFIG="${kubeconfig}" kubectl delete namespace "${namespace}" \
     --ignore-not-found \
-    --wait=true; then
+    --wait=true \
+    --timeout="${DELETE_TIMEOUT}"; then
     
     echo "Erro: não foi possível concluir a exclusão do namespace ${namespace} no cluster ${target}." >&2
     
