@@ -207,7 +207,7 @@ module "objectstorage_buckets" {
   objectstorage_namespace = data.oci_objectstorage_namespace.ocipizza.namespace
 }
 
-# IP público reservado para lb-gru.ocipizza.com.br.
+# IP público reservado para o Load Balancer de produção em GRU.
 module "public_ip_load_balancer_gru" {
   source = "./public-ip"
 

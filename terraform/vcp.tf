@@ -138,7 +138,7 @@ module "dns_private_vcp" {
   }
 }
 
-# IP público reservado para lb-vcp.ocipizza.com.br.
+# IP público reservado para o Load Balancer de produção em VCP.
 module "public_ip_load_balancer_vcp" {
   source = "./public-ip"
 

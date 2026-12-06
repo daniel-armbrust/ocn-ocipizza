@@ -17,8 +17,9 @@ cleanup/
 
 O fluxo remove, nesta ordem:
 
-1. Namespace da aplicação em GRU e VCP;
-2. OCI Native Ingress Controller e seu namespace técnico.
+1. Ingresses, `IngressClass` e `IngressClassParameters` em GRU e VCP;
+2. OCI Native Ingress Controller e seu namespace técnico;
+3. Namespaces da aplicação em GRU e VCP.
 
 A pipeline remove os dois ambientes (`homol` e `prod`) em GRU e VCP na mesma
 execução. Não existe seleção de apenas um ambiente: o objetivo é eliminar os
@@ -30,3 +31,7 @@ scripts operacionais específicos de cada componente.
 
 O cleanup também remove o `cert-manager` instalado pelo pipeline do OCI Native
 Ingress, incluindo seus recursos cluster-scoped (CRDs, RBAC e webhooks).
+
+Os Load Balancers são removidos pelo próprio OCI Native Ingress Controller
+durante a exclusão dos objetos `Ingress`. Os IPs públicos reservados permanecem
+gerenciados pelo Terraform e não são excluídos por esta pipeline.

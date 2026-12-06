@@ -7,20 +7,6 @@ failImmediatelyOnError: true
 
 steps:
   - type: Command
-    name: "Remover namespaces de homologação"
-    timeoutInSeconds: 1800
-    command: |
-      NAMESPACE_ENVIRONMENT="homol" \
-        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/namespaces/remove-namespaces.sh"
-
-  - type: Command
-    name: "Remover namespaces de produção"
-    timeoutInSeconds: 1800
-    command: |
-      NAMESPACE_ENVIRONMENT="prod" \
-        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/namespaces/remove-namespaces.sh"
-
-  - type: Command
     name: "Remover OCI Native Ingress de homologação"
     timeoutInSeconds: 1800
     command: |
@@ -33,3 +19,19 @@ steps:
     command: |
       OKE_INGRESS_ENVIRONMENT="prod" \
         bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/oci-native-ingress/remove-oci-native-ingress.sh"
+
+  # Os Ingresses precisam ser removidos antes dos namespaces para que o
+  # controlador consiga excluir os Load Balancers gerenciados no OCI.
+  - type: Command
+    name: "Remover namespaces de homologação"
+    timeoutInSeconds: 1800
+    command: |
+      NAMESPACE_ENVIRONMENT="homol" \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/namespaces/remove-namespaces.sh"
+
+  - type: Command
+    name: "Remover namespaces de produção"
+    timeoutInSeconds: 1800
+    command: |
+      NAMESPACE_ENVIRONMENT="prod" \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/cleanup/namespaces/remove-namespaces.sh"

@@ -3,6 +3,6 @@
 #
 
 locals {
-  # Nome administrativo do endereço reservado para o load balancer.
-  display_name = var.environment == "prod" ? "lb-${var.region_key}" : "lb-${var.region_key}-${var.environment}"
+  # Segue o padrão ocipizza-lb-<região>-<ambiente>.
+  display_name = "ocipizza-lb-${var.region_key}-${var.environment}"
 }

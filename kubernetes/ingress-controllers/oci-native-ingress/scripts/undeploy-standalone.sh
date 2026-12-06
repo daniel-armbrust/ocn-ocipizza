@@ -69,9 +69,21 @@ target_value() {
   printf '%s' "${!variable_name}"
 }
 
+# Verifica se ainda existem recursos cluster-scoped do outro ambiente.
+has_remaining_ingress_resources() {
+  local kubeconfig="$1"
+  local environment="$2"
+
+  KUBECONFIG="${kubeconfig}" kubectl get ingressclass \
+    "ocipizza-native-ingress-${environment}" >/dev/null 2>&1 || \
+  KUBECONFIG="${kubeconfig}" kubectl get ingressclassparameters \
+    "ocipizza-ingress-parameters-${environment}" >/dev/null 2>&1
+}
+
 remove_controller() {
   local target="$1"
-  local cluster_id REGION_NAME auth_mode kubeconfig
+  local cluster_id REGION_NAME auth_mode kubeconfig application_namespace
+  local ingress_name ingress_class ingress_parameters other_environment
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
 
@@ -103,11 +115,58 @@ remove_controller() {
 
   chmod 600 -- "${kubeconfig}"
 
-  if ! KUBECONFIG="${kubeconfig}" kubectl get namespace "${NATIVE_INGRESS_NAMESPACE}" >/dev/null 2>&1; then
-    echo "Namespace técnico não existe no cluster ${target}; nada a remover."
+  application_namespace="ocipizza-${OKE_INGRESS_ENVIRONMENT}"
+  ingress_name="ocipizza-application-ingress-${OKE_INGRESS_ENVIRONMENT}"
+  ingress_class="ocipizza-native-ingress-${OKE_INGRESS_ENVIRONMENT}"
+  ingress_parameters="ocipizza-ingress-parameters-${OKE_INGRESS_ENVIRONMENT}"
+
+  echo "Removendo os recursos do Ingress ${OKE_INGRESS_ENVIRONMENT} do cluster ${target}..."
+
+  # O Ingress precisa ser removido enquanto o controlador ainda está ativo;
+  # essa reconciliação solicita a exclusão do Load Balancer no OCI.
+  if KUBECONFIG="${kubeconfig}" kubectl get namespace "${application_namespace}" \
+      >/dev/null 2>&1; then
+    KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
+      --namespace "${application_namespace}" \
+      --ignore-not-found=true \
+      --wait=true \
+      --timeout=30m
+  else
+    echo "Namespace ${application_namespace} não existe no cluster ${target}; Ingress já removido."
+  fi
+
+  # Estes objetos são cluster-scoped e foram aplicados pelo Kustomize, não pelo
+  # Helm; por isso não são removidos automaticamente durante helm uninstall.
+  KUBECONFIG="${kubeconfig}" kubectl delete ingressclass "${ingress_class}" \
+    --ignore-not-found=true \
+    --wait=true \
+    --timeout=10m
+
+  KUBECONFIG="${kubeconfig}" kubectl delete ingressclassparameters "${ingress_parameters}" \
+    --ignore-not-found=true \
+    --wait=true \
+    --timeout=10m
+
+  other_environment="prod"
+
+  if [[ "${OKE_INGRESS_ENVIRONMENT}" == "prod" ]]; then
+    other_environment="homol"
+  fi
+
+  # Mantém o controlador instalado enquanto ainda houver outro ambiente para
+  # reconciliar no mesmo cluster. A segunda execução fará a desinstalação.
+  if has_remaining_ingress_resources "${kubeconfig}" "${other_environment}"; then
+    echo "O controlador ${target} será mantido enquanto o ambiente ${other_environment} existir."
     return
   fi
 
+  if ! KUBECONFIG="${kubeconfig}" kubectl get namespace "${NATIVE_INGRESS_NAMESPACE}" >/dev/null 2>&1; then
+    echo "Namespace técnico não existe no cluster ${target}; nada mais a remover."
+    return
+  fi
+
+  echo "Removendo o OCI Native Ingress Controller do cluster ${target}..."
+  
   KUBECONFIG="${kubeconfig}" helm uninstall "${RELEASE_NAME}" \
     --namespace "${NATIVE_INGRESS_NAMESPACE}" \
     --ignore-not-found
@@ -118,7 +177,7 @@ remove_controller() {
 
 remove_cert_manager() {
   local target="$1"
-  local cluster_id REGION_NAME auth_mode kubeconfig
+  local cluster_id REGION_NAME auth_mode kubeconfig other_environment
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
 
@@ -138,6 +197,16 @@ remove_cert_manager() {
   
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
+  other_environment="prod"
+  
+  if [[ "${OKE_INGRESS_ENVIRONMENT}" == "prod" ]]; then
+    other_environment="homol"
+  fi
+
+  if has_remaining_ingress_resources "${kubeconfig}" "${other_environment}"; then
+    echo "Mantendo o cert-manager no cluster ${target} enquanto o ambiente ${other_environment} existir."
+    return
+  fi
 
   echo "Removendo o cert-manager do cluster ${target}..."
   oci ce cluster create-kubeconfig \
@@ -167,6 +236,7 @@ if ! command -v helm >/dev/null 2>&1; then
 fi
 
 environment_upper="${OKE_INGRESS_ENVIRONMENT^^}"
+
 for target in "GRU_${environment_upper}" "VCP_${environment_upper}"; do
   remove_controller "${target}"
 done
