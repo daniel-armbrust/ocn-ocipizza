@@ -257,19 +257,18 @@ install_controller() {
     --output yaml | kubectl apply --filename - >/dev/null
 
   # Reutiliza um release existente mesmo que ele tenha sido criado em outro
-  # namespace durante uma execução anterior do bootstrap.
-  if ! helm status "${RELEASE_NAME}" \
-    --namespace "${NATIVE_INGRESS_NAMESPACE}" >/dev/null 2>&1; then
-    existing_release_namespace="$(helm list \
-      --all-namespaces \
-      --filter "^${RELEASE_NAME}$" \
-      --output table 2>/dev/null \
-      | awk 'NR == 2 { print $2 }')"
+  # namespace durante uma execução anterior do bootstrap. A busca pelo nome
+  # da release evita depender da posição de linhas da tabela do Helm.
+  existing_release_namespace="$(helm list \
+    --all-namespaces \
+    --all \
+    --filter "^${RELEASE_NAME}$" \
+    --output table 2>/dev/null \
+    | awk -v release_name="${RELEASE_NAME}" '$1 == release_name { print $2; exit }')"
 
-    if [[ -n "${existing_release_namespace}" ]]; then
-      HELM_RELEASE_NAMESPACE="${existing_release_namespace}"
-      echo "Release Helm existente encontrado no namespace ${HELM_RELEASE_NAMESPACE}; reutilizando-o."
-    fi
+  if [[ -n "${existing_release_namespace}" ]]; then
+    HELM_RELEASE_NAMESPACE="${existing_release_namespace}"
+    echo "Release Helm existente encontrado no namespace ${HELM_RELEASE_NAMESPACE}; reutilizando-o."
   fi
 
   # Releases interrompidos podem ficar nos estados FAILED ou PENDING_* e
