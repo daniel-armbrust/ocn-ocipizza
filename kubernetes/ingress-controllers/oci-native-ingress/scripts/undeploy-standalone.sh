@@ -82,41 +82,10 @@ has_remaining_ingress_resources() {
     --namespace "${application_namespace}" >/dev/null 2>&1
 }
 
-# Remove um Load Balancer órfão identificado pelos parâmetros do Ingress.
-remove_load_balancer() {
-  local region_name="$1"
-  local compartment_id="$2"
-  local load_balancer_name="$3"
-  local load_balancer_id
-
-  if [[ -z "${compartment_id}" || -z "${load_balancer_name}" ]]; then
-    return
-  fi
-
-  load_balancer_id="$(oci lb load-balancer list \
-    --compartment-id "${compartment_id}" \
-    --region "${region_name}" \
-    --all \
-    --query "data[?\"display-name\"=='${load_balancer_name}'].id | [0]" \
-    --raw-output 2>/dev/null || true)"
-
-  if [[ -z "${load_balancer_id}" || "${load_balancer_id}" == "null" ]]; then
-    echo "Load Balancer ${load_balancer_name} não encontrado em ${region_name}."
-    return
-  fi
-
-  echo "Removendo o Load Balancer ${load_balancer_name}..."
-  oci lb load-balancer delete \
-    --load-balancer-id "${load_balancer_id}" \
-    --force \
-    --wait-for-state TERMINATED
-}
-
 remove_controller() {
   local target="$1"
   local cluster_id REGION_NAME auth_mode kubeconfig application_namespace
   local ingress_name ingress_class ingress_parameters other_environment
-  local load_balancer_name load_balancer_compartment_id
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
 
@@ -152,16 +121,6 @@ remove_controller() {
   ingress_name="ocipizza-application-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_class="ocipizza-native-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_parameters="ocipizza-ingress-parameters-${OKE_INGRESS_ENVIRONMENT}"
- 
-  load_balancer_name="$(KUBECONFIG="${kubeconfig}" kubectl get ingressclassparameters \
-    "${ingress_parameters}" \
-    --namespace "${application_namespace}" \
-    --output=jsonpath='{.spec.loadBalancerName}' 2>/dev/null || true)"
- 
-  load_balancer_compartment_id="$(KUBECONFIG="${kubeconfig}" kubectl get ingressclassparameters \
-    "${ingress_parameters}" \
-    --namespace "${application_namespace}" \
-    --output=jsonpath='{.spec.compartmentId}' 2>/dev/null || true)"
 
   echo "Removendo os recursos do Ingress ${OKE_INGRESS_ENVIRONMENT} do cluster ${target}..."
 
@@ -169,33 +128,36 @@ remove_controller() {
   # essa reconciliação solicita a exclusão do Load Balancer no OCI.
   if KUBECONFIG="${kubeconfig}" kubectl get namespace "${application_namespace}" \
       >/dev/null 2>&1; then
-    KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
-      --namespace "${application_namespace}" \
-      --ignore-not-found=true \
-      --wait=true \
-      --timeout=30m
+    if KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
+        --namespace "${application_namespace}" >/dev/null 2>&1; then
+      KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
+        --namespace "${application_namespace}" \
+        --wait=true
+    else
+      echo "Ingress ${ingress_name} não existe no cluster ${target}."
+    fi
   else
     echo "Namespace ${application_namespace} não existe no cluster ${target}; Ingress já removido."
   fi
 
-  # Estes objetos são cluster-scoped e foram aplicados pelo Kustomize, não pelo
-  # Helm; por isso não são removidos automaticamente durante helm uninstall.
-  KUBECONFIG="${kubeconfig}" kubectl delete ingressclass "${ingress_class}" \
-    --ignore-not-found=true \
-    --wait=true \
-    --timeout=10m
+  # Estes objetos foram aplicados pelo Kustomize, não pelo Helm; por isso não
+  # são removidos automaticamente durante helm uninstall.
+  if KUBECONFIG="${kubeconfig}" kubectl get ingressclass "${ingress_class}" \
+      >/dev/null 2>&1; then
+    KUBECONFIG="${kubeconfig}" kubectl delete ingressclass "${ingress_class}" \
+      --wait=true
+  else
+    echo "IngressClass ${ingress_class} não existe no cluster ${target}."
+  fi
 
-  KUBECONFIG="${kubeconfig}" kubectl delete ingressclassparameters "${ingress_parameters}" \
-    --namespace "${application_namespace}" \
-    --ignore-not-found=true \
-    --wait=true \
-    --timeout=10m
-
-  # O controlador normalmente remove o LB ao excluir o Ingress. Esta chamada
-  # cobre também LBs órfãos deixados por execuções interrompidas anteriormente.
-  remove_load_balancer "${REGION_NAME}" \
-    "${load_balancer_compartment_id}" \
-    "${load_balancer_name}"
+  if KUBECONFIG="${kubeconfig}" kubectl get ingressclassparameters "${ingress_parameters}" \
+      --namespace "${application_namespace}" >/dev/null 2>&1; then
+    KUBECONFIG="${kubeconfig}" kubectl delete ingressclassparameters "${ingress_parameters}" \
+      --namespace "${application_namespace}" \
+      --wait=true
+  else
+    echo "IngressClassParameters ${ingress_parameters} não existe no cluster ${target}."
+  fi
 
   other_environment="prod"
 
@@ -222,7 +184,8 @@ remove_controller() {
     --ignore-not-found
 
   KUBECONFIG="${kubeconfig}" kubectl delete namespace "${NATIVE_INGRESS_NAMESPACE}" \
-    --ignore-not-found
+    --ignore-not-found \
+    --wait=true
 }
 
 remove_cert_manager() {
@@ -258,7 +221,6 @@ remove_cert_manager() {
     return
   fi
 
-  echo "Removendo o cert-manager do cluster ${target}..."
   oci ce cluster create-kubeconfig \
     --cluster-id "${cluster_id}" \
     --region "${REGION_NAME}" \
@@ -269,11 +231,17 @@ remove_cert_manager() {
 
   chmod 600 -- "${kubeconfig}"
 
+  if ! KUBECONFIG="${kubeconfig}" kubectl get namespace "${CERT_MANAGER_NAMESPACE}" \
+      >/dev/null 2>&1; then
+    echo "Namespace ${CERT_MANAGER_NAMESPACE} não existe no cluster ${target}; nada a remover."
+    return
+  fi
+
+  echo "Removendo o cert-manager do cluster ${target}..."
   KUBECONFIG="${kubeconfig}" kubectl delete \
     --filename "${CERT_MANAGER_MANIFEST}" \
     --ignore-not-found=true \
-    --wait=true \
-    --timeout=10m
+    --wait=true
 
   echo "cert-manager removido do cluster ${target}."
 }

@@ -105,8 +105,7 @@ remove_namespace() {
 
   if ! KUBECONFIG="${kubeconfig}" kubectl delete namespace "${namespace}" \
     --ignore-not-found \
-    --wait=true \
-    --timeout=30m; then
+    --wait=true; then
     
     echo "Erro: não foi possível concluir a exclusão do namespace ${namespace} no cluster ${target}." >&2
     
@@ -118,18 +117,7 @@ remove_namespace() {
     exit 1
   fi
 
-  if KUBECONFIG="${kubeconfig}" kubectl get namespace "${namespace}" >/dev/null 2>&1; then
-    echo "Erro: o namespace ${namespace} ainda existe no cluster ${target} após a exclusão." >&2
-    
-    echo "Verifique finalizers ou recursos em estado Terminating antes de executar o cleanup novamente." >&2
-    
-    KUBECONFIG="${kubeconfig}" kubectl get namespace "${namespace}" \
-      -o jsonpath='{.status.phase}{"\n"}' >&2 || true
-    
-    exit 1
-  fi
-
-  echo "Namespace ${namespace} removido do cluster ${target}."
+  echo "Solicitada a remoção do namespace ${namespace} no cluster ${target}."
 }
 
 install_kubectl

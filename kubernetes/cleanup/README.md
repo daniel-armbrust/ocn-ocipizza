@@ -32,6 +32,6 @@ scripts operacionais específicos de cada componente.
 O cleanup também remove o `cert-manager` instalado pelo pipeline do OCI Native
 Ingress, incluindo seus recursos cluster-scoped (CRDs, RBAC e webhooks).
 
-Os Load Balancers são removidos pelo próprio OCI Native Ingress Controller
+Os Load Balancers têm a remoção solicitada pelo OCI Native Ingress Controller
 durante a exclusão dos objetos `Ingress`. Os IPs públicos reservados permanecem
 gerenciados pelo Terraform e não são excluídos por esta pipeline.
