@@ -304,6 +304,121 @@ Não versione arquivos `.env`, senhas, tokens, chaves privadas ou outros
 segredos. Em ambientes OCI, prefira Instance Principal, Dynamic Groups, IAM
 Policies e serviços de secrets em vez de credenciais estáticas.
 
+## Pipelines do OCI DevOps
+
+Os pipelines de CI/CD da aplicação são criados pelo Terraform e executados
+pelo OCI DevOps. O repositório utilizado pelos Managed Builds é o próprio
+Code Repository do OCI Pizza, normalmente na branch `main`.
+
+### Pipeline Kubernetes
+
+A pipeline `kubernetes` é responsável por preparar os recursos Kubernetes
+comuns e instalar o OCI Native Ingress Controller nos clusters OKE de GRU e
+VCP. Ela possui quatro Managed Build stages:
+
+1. `create-kubernetes-namespaces-prod` cria os namespaces de produção nos
+   clusters de GRU e VCP.
+2. `create-kubernetes-namespaces-homol` cria os namespaces de homologação nos
+   clusters de GRU e VCP.
+3. `install-oci-native-ingress-prod` instala o controlador e aplica os
+   manifests de produção em GRU e VCP.
+4. `install-oci-native-ingress-homol` instala o controlador e aplica os
+   manifests de homologação em GRU e VCP.
+
+Os stages de namespace recebem somente `NAMESPACE_ENVIRONMENT` no Build Spec,
+com valor fixo `prod` ou `homol`. O script deriva o namespace da aplicação e a
+chave regional a partir desse ambiente e do destino do cluster; não é
+necessário configurar variáveis adicionais para isso.
+
+Cada stage de Ingress depende do stage de namespace do mesmo ambiente. Os
+manifests são renderizados com Kustomize e aplicados nos clusters pelo script
+`kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-environment.sh`.
+Os manifests renderizados também são publicados como artefatos do Managed
+Build.
+
+Os runners usam, por padrão, Oracle Linux 8, 2 OCPUs, 4 GB de memória e
+Private Access pela sub-rede privada configurada no Terraform. O timeout padrão
+de um stage é 1.200 segundos (20 minutos). Os stages de instalação do Ingress
+utilizam o dobro desse valor, pois instalam o cert-manager, o controlador e
+aguardam os deployments ficarem disponíveis.
+
+#### Parâmetros da pipeline
+
+O Terraform cria os parâmetros para cada destino. O nome completo segue o
+padrão `OKE_INGRESS_<DESTINO>_<PARAMETRO>`, em que `<DESTINO>` pode ser:
+
+- `GRU_PROD`: produção em sa-saopaulo-1;
+- `VCP_PROD`: produção em sa-vinhedo-1;
+- `GRU_HOMOL`: homologação em sa-saopaulo-1;
+- `VCP_HOMOL`: homologação em sa-vinhedo-1.
+
+Por exemplo, `OKE_INGRESS_GRU_HOMOL_OCI_REGION` informa a região do cluster
+de homologação em GRU. Esses valores possuem defaults definidos pelo
+Terraform, mas podem ser substituídos em uma execução manual da pipeline
+quando for necessário testar outro destino ou configuração.
+
+`OKE_INGRESS_<DESTINO>_OCI_REGION` é o único parâmetro de região exposto pela
+pipeline. Durante a execução, o script lê o valor correspondente ao destino e
+o repassa temporariamente ao OCI CLI como `OCI_REGION`; essa variável interna
+não é um segundo parâmetro da pipeline nem precisa ser configurada
+separadamente.
+
+O namespace também não é um parâmetro independente. O script o deriva do
+ambiente do Build Spec: `prod` usa `ocipizza-prod` e `homol` usa
+`ocipizza-homol`.
+
+O ambiente também não é repetido em cada destino. Cada Build Spec define
+`OKE_INGRESS_ENVIRONMENT` uma única vez (`prod` ou `homol`), e o script usa
+esse valor para selecionar os overlays e derivar o namespace correspondente.
+
+O host do Ingress também é derivado automaticamente: produção utiliza
+`www.ocipizza.com.br` e homologação utiliza `homol.ocipizza.com.br`.
+
+O nome do `IngressClass` segue o padrão fixo
+`ocipizza-native-ingress-<ambiente>-<região>` e também é derivado pelo
+script, sem parâmetro adicional na pipeline.
+
+O nome do `IngressClassParameters` segue o padrão
+`ocipizza-ingress-parameters-<ambiente>-<região>` e também é derivado
+automaticamente.
+
+| Parâmetro | Função |
+| --- | --- |
+| `CLUSTER_ID` | OCID do cluster OKE que receberá a instalação. |
+| `OCI_REGION` | Região OCI onde o cluster está localizado. |
+| `OCI_AUTH_MODE` | Método usado pelo OCI CLI para acessar o cluster; no OCI DevOps, normalmente `resource_principal`. |
+| `OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID` | OCID do compartment onde o Load Balancer do Ingress será criado. |
+| `OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID` | OCID da sub-rede usada pelo Load Balancer. |
+| `OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID` | OCID do endereço IPv4 público reservado associado ao Load Balancer. |
+| `OCI_NATIVE_INGRESS_POLICY` | Política de balanceamento, por exemplo `LEAST_CONNECTIONS`. |
+| `OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT` | Porta HTTP anunciada pelo Load Balancer. |
+| `OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT` | Timeout de conexão ociosa do listener, em segundos. |
+| `OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS` | Intervalo entre verificações de saúde. |
+| `OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS` | Tempo máximo de cada verificação de saúde. |
+| `OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES` | Quantidade de tentativas do health check antes de marcar o backend como indisponível. |
+| `OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS` | Largura de banda mínima do Load Balancer. |
+| `OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS` | Largura de banda máxima do Load Balancer. |
+| `OCI_NATIVE_INGRESS_AUTH_TYPE` | Autenticação usada pelo OCI Native Ingress Controller; `instance` significa Instance Principal no chart do controlador. |
+
+`OCI_AUTH_MODE` e `OCI_NATIVE_INGRESS_AUTH_TYPE` têm responsabilidades
+diferentes: o primeiro autentica o OCI CLI usado pelo Managed Build; o segundo
+é uma configuração do Helm Chart do OCI Native Ingress Controller. Por isso,
+`OCI_NATIVE_INGRESS_AUTH_TYPE` recebe `instance`, e não
+`instance_principal`.
+
+Os Build Specs específicos ficam em:
+
+```text
+kubernetes/namespaces/build_spec_prod.yaml
+kubernetes/namespaces/build_spec_homol.yaml
+kubernetes/ingress-controllers/oci-native-ingress/build_spec_prod.yaml
+kubernetes/ingress-controllers/oci-native-ingress/build_spec_homol.yaml
+```
+
+O Terraform correspondente está organizado em
+`terraform/devops/kubernetes/`, com módulos separados para namespaces e
+Ingress Controllers.
+
 ## Qualidade e CI/CD
 
 <!-- TODO: Implementar e documentar os comandos compartilhados de lint. -->

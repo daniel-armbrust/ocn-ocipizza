@@ -59,8 +59,9 @@ apply_namespace() {
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
   region="$(target_value "${target}" OCI_REGION)"
-  environment="$(target_value "${target}" DEPLOYMENT_ENVIRONMENT)"
-  region_key="$(target_value "${target}" REGION_KEY)"
+  environment="${NAMESPACE_ENVIRONMENT}"
+  region_key="${target%%_*}"
+  region_key="${region_key,,}"
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
   manifest="${SOURCE_DIR}/overlays/${environment}/${region_key}/namespace.yaml"

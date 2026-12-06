@@ -13,12 +13,6 @@ locals {
         OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID      = config.oci_native_ingress_load_balancer_compartment_id
         OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID           = config.oci_native_ingress_load_balancer_subnet_id
         OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID        = config.oci_native_ingress_reserved_public_address_id
-        DEPLOYMENT_ENVIRONMENT                               = config.deployment_environment
-        REGION_KEY                                           = config.region_key
-        KUBERNETES_NAMESPACE                                 = config.kubernetes_namespace
-        OCI_NATIVE_INGRESS_HOST                              = config.oci_native_ingress_host
-        OCI_NATIVE_INGRESS_CLASS_NAME                        = config.oci_native_ingress_class_name
-        OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME             = config.oci_native_ingress_class_parameters_name
         OCI_NATIVE_INGRESS_POLICY                            = config.oci_native_ingress_policy
         OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT                = config.oci_native_ingress_http_listener_port
         OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT  = config.oci_native_ingress_listener_connection_idle_timeout

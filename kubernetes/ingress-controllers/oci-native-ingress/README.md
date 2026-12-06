@@ -83,7 +83,7 @@ Terraform cria conjuntos com os prefixos `OKE_INGRESS_GRU_PROD_`,
 `OKE_INGRESS_VCP_HOMOL_`.
 
 ```text
-DEPLOYMENT_ENVIRONMENT=homol|prod
+OKE_INGRESS_ENVIRONMENT=homol|prod
 REGION_KEY=gru|vcp
 KUBERNETES_NAMESPACE=ocipizza-homol|ocipizza-prod
 OCI_NATIVE_INGRESS_HOST=homol.ocipizza.com.br|www.ocipizza.com.br

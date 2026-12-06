@@ -7,7 +7,7 @@ metadata:
 spec:
   compartmentId: "${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}"
   subnetId: "${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}"
-  loadBalancerName: "ocipizza-${DEPLOYMENT_ENVIRONMENT}-${REGION_KEY}-ingress"
+  loadBalancerName: "ocipizza-${OKE_INGRESS_ENVIRONMENT}-${REGION_KEY}-ingress"
   reservedPublicAddressId: "${OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID}"
   minBandwidthMbps: ${OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS}
   maxBandwidthMbps: ${OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS}

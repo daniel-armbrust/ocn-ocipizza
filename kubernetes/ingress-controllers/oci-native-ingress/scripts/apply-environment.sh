@@ -38,35 +38,61 @@ target_value() {
 # Instala o controlador em um cluster e mantém seu kubeconfig separado.
 install_target() {
   local target="$1"
-  export OKE_CLUSTER_ID="$(target_value "${target}" CLUSTER_ID)"
-  export OCI_REGION="$(target_value "${target}" OCI_REGION)"
-  export OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
-  export OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID)"
-  export OCI_AUTH_MODE="$(target_value "${target}" OCI_AUTH_MODE)"
-  export OCI_NATIVE_INGRESS_AUTH_TYPE="$(target_value "${target}" OCI_NATIVE_INGRESS_AUTH_TYPE)"
-  export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
-  export KEEP_KUBECONFIG=true
-  export OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="$(target_value "${target}" OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID)"
+  local cluster_id region load_balancer_compartment_id load_balancer_subnet_id
+  local oci_auth_mode native_ingress_auth_type kubeconfig reserved_public_address_id
+
+  cluster_id="$(target_value "${target}" CLUSTER_ID)"
+  region="$(target_value "${target}" OCI_REGION)"
+  load_balancer_compartment_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
+  load_balancer_subnet_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID)"
+  oci_auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
+  native_ingress_auth_type="$(target_value "${target}" OCI_NATIVE_INGRESS_AUTH_TYPE)"
+  kubeconfig="${KUBECONFIG_DIR}/${target}"
+  reserved_public_address_id="$(target_value "${target}" OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID)"
 
   echo "Instalando o OCI Native Ingress Controller em ${target}..."
-  bash "${SOURCE_DIR}/scripts/install-standalone.sh"
+  OKE_CLUSTER_ID="${cluster_id}" \
+    OCI_REGION="${region}" \
+    OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${load_balancer_compartment_id}" \
+    OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${load_balancer_subnet_id}" \
+    OCI_AUTH_MODE="${oci_auth_mode}" \
+    OCI_NATIVE_INGRESS_AUTH_TYPE="${native_ingress_auth_type}" \
+    KUBECONFIG="${kubeconfig}" \
+    KEEP_KUBECONFIG=true \
+    OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="${reserved_public_address_id}" \
+    bash "${SOURCE_DIR}/scripts/install-standalone.sh"
 }
 
 # Renderiza e aplica o overlay do cluster já preparado.
 apply_target() {
   local target="$1"
-  local environment="$(target_value "${target}" DEPLOYMENT_ENVIRONMENT)"
-  local region_key="$(target_value "${target}" REGION_KEY)"
+  local environment="${OKE_INGRESS_ENVIRONMENT}"
+  local region_key="${target%%_*}"
+  region_key="${region_key,,}"
+  local kubernetes_namespace="ocipizza-${environment}"
+  local ingress_host
+  local ingress_class_name="ocipizza-native-ingress-${environment}-${region_key}"
+  local ingress_class_parameters_name="ocipizza-ingress-parameters-${environment}-${region_key}"
+
+  case "${environment}" in
+    prod)
+      ingress_host="www.ocipizza.com.br"
+      ;;
+
+    homol)
+      ingress_host="homol.ocipizza.com.br"
+      ;;
+  esac
+
   local overlay="${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"
   local manifest="${KUSTOMIZE_SOURCE}/${target}.yaml"
 
   export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
-  export DEPLOYMENT_ENVIRONMENT="${environment}"
   export REGION_KEY="${region_key}"
-  export KUBERNETES_NAMESPACE="$(target_value "${target}" KUBERNETES_NAMESPACE)"
-  export OCI_NATIVE_INGRESS_HOST="$(target_value "${target}" OCI_NATIVE_INGRESS_HOST)"
-  export OCI_NATIVE_INGRESS_CLASS_NAME="$(target_value "${target}" OCI_NATIVE_INGRESS_CLASS_NAME)"
-  export OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME="$(target_value "${target}" OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME)"
+  export KUBERNETES_NAMESPACE="${kubernetes_namespace}"
+  export OCI_NATIVE_INGRESS_HOST="${ingress_host}"
+  export OCI_NATIVE_INGRESS_CLASS_NAME="${ingress_class_name}"
+  export OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME="${ingress_class_parameters_name}"
   export OCI_NATIVE_INGRESS_POLICY="$(target_value "${target}" OCI_NATIVE_INGRESS_POLICY)"
   export OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT="$(target_value "${target}" OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT)"
   export OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT="$(target_value "${target}" OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT)"
@@ -80,7 +106,7 @@ apply_target() {
   export OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID)"
 
   for source_manifest in "${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"/ingress*.yaml; do
-    envsubst '${DEPLOYMENT_ENVIRONMENT} ${REGION_KEY} ${KUBERNETES_NAMESPACE} ${OCI_NATIVE_INGRESS_HOST} ${OCI_NATIVE_INGRESS_CLASS_NAME} ${OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME} ${OCI_NATIVE_INGRESS_POLICY} ${OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT} ${OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT} ${OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES} ${OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID} ${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID} ${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}' \
+    envsubst '${OKE_INGRESS_ENVIRONMENT} ${REGION_KEY} ${KUBERNETES_NAMESPACE} ${OCI_NATIVE_INGRESS_HOST} ${OCI_NATIVE_INGRESS_CLASS_NAME} ${OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME} ${OCI_NATIVE_INGRESS_POLICY} ${OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT} ${OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT} ${OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES} ${OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID} ${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID} ${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}' \
       < "${source_manifest}" > "${source_manifest}.rendered"
     
     mv -- "${source_manifest}.rendered" "${source_manifest}"

@@ -46,12 +46,6 @@ variable "ingress_targets" {
     oci_native_ingress_load_balancer_compartment_id      = string
     oci_native_ingress_load_balancer_subnet_id           = string
     oci_native_ingress_reserved_public_address_id        = string
-    deployment_environment                               = string
-    region_key                                           = string
-    kubernetes_namespace                                 = string
-    oci_native_ingress_host                              = string
-    oci_native_ingress_class_name                        = string
-    oci_native_ingress_class_parameters_name             = string
     oci_native_ingress_policy                            = string
     oci_native_ingress_http_listener_port                = string
     oci_native_ingress_listener_connection_idle_timeout  = string
