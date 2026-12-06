@@ -297,9 +297,7 @@ install_controller() {
     --set-string "cluster_id=${OKE_CLUSTER_ID}" \
     --set-string "region=${OCI_REGION}" \
     --set-string "authType=${OCI_NATIVE_INGRESS_AUTH_TYPE}" \
-    --set "replicaCount=${REPLICA_COUNT}" \
-    --wait \
-    --timeout "${CONTROLLER_TIMEOUT}"
+    --set "replicaCount=${REPLICA_COUNT}"
 }
 
 # Confirma que os pods do controlador foram criados e estão prontos.
