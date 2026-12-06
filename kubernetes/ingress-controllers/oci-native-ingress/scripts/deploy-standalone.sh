@@ -285,10 +285,13 @@ install_controller() {
     --output json 2>/dev/null || true)"
 
   if [[ -n "${helm_status}" ]]; then
-    if grep --quiet --extended-regexp '"status":"(failed|pending-[^"]+)"' \
+    if grep --quiet --extended-regexp '"status"[[:space:]]*:[[:space:]]*"(failed|pending-[^"]+)"' \
       <<< "${helm_status}"; then
       echo "Removendo o release Helm interrompido anteriormente..."
-      helm uninstall "${RELEASE_NAME}" --namespace "${HELM_RELEASE_NAMESPACE}"
+      helm uninstall "${RELEASE_NAME}" \
+        --namespace "${HELM_RELEASE_NAMESPACE}" \
+        --wait \
+        --timeout "${CONTROLLER_TIMEOUT}"
     fi
   fi
 
