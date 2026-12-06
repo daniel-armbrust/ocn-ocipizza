@@ -44,11 +44,21 @@ install_target() {
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
   REGION_KEY="${target%%_*}"
   REGION_KEY="${REGION_KEY,,}"
+  
   case "${REGION_KEY}" in
-    gru) REGION_NAME="sa-saopaulo-1" ;;
-    vcp) REGION_NAME="sa-vinhedo-1" ;;
-    *) echo "Destino regional inválido: ${target}" >&2; exit 1 ;;
+    gru) 
+      REGION_NAME="sa-saopaulo-1" 
+      ;;
+
+    vcp) 
+      REGION_NAME="sa-vinhedo-1" 
+      ;;
+
+    *) 
+      echo "Destino regional inválido: ${target}" >&2; exit 1 
+      ;;
   esac
+  
   load_balancer_compartment_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
   load_balancer_subnet_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID)"
   oci_auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
