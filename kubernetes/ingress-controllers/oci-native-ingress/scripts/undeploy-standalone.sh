@@ -19,7 +19,7 @@ EOF
 case "${OKE_INGRESS_ENVIRONMENT}" in
   prod|homol) 
   ;;
-  
+
   *)
     echo "Erro: ambiente inválido: ${OKE_INGRESS_ENVIRONMENT}. Use prod ou homol." >&2
     exit 1
@@ -54,9 +54,9 @@ install_kubectl() {
   curl --fail --location --silent --show-error \
     "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
     --output "${TOOLS_DIR}/kubectl"
-  
+
   chmod 700 -- "${TOOLS_DIR}/kubectl"
-  
+
   export PATH="${TOOLS_DIR}:${PATH}"
 }
 
@@ -125,14 +125,41 @@ delete_ingress() {
     return 0
   fi
 
+  local load_balancer_status
+  
+  load_balancer_status="$(KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
+    --namespace "${application_namespace}" \
+    --output=jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{.hostname}{end}' \
+    2>/dev/null || true)"
+
+  # Sem endereço no status, o controlador não chegou a provisionar um LB.
+  # Nesse caso, o finalizer não protege nenhum recurso OCI e pode ser removido
+  # para liberar um Ingress órfão que não consegue mais ser reconciliado.
+  if [[ -z "${load_balancer_status}" ]]; then
+    echo "Nenhum Load Balancer foi registrado; removendo o finalizer do Ingress órfão."
+    KUBECONFIG="${kubeconfig}" kubectl patch ingress "${ingress_name}" \
+      --namespace "${application_namespace}" \
+      --type=merge \
+      --patch='{"metadata":{"finalizers":[]}}'
+
+    KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
+      --namespace "${application_namespace}" \
+      --wait=true \
+      --timeout="${DELETE_TIMEOUT}"
+    return 0
+  fi
+
   echo "Erro: o Ingress ${ingress_name} não foi removido em ${DELETE_TIMEOUT}." >&2
+
   echo "Finalizers atuais:" >&2
   KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
     --namespace "${application_namespace}" \
     --output=jsonpath='{.metadata.finalizers}{"\n"}' >&2 || true
+
   echo "Descrição do Ingress:" >&2
   KUBECONFIG="${kubeconfig}" kubectl describe ingress "${ingress_name}" \
     --namespace "${application_namespace}" >&2 || true
+
   return 1
 }
 
