@@ -5,7 +5,6 @@
 set -euo pipefail
 
 cat <<'EOF'
-
   ██████╗  ██████╗██╗    ██████╗ ██╗███████╗███████╗ █████╗
  ██╔═══██╗██╔════╝██║    ██╔══██╗██║╚══███╔╝╚══███╔╝██╔══██╗
  ██║   ██║██║     ██║    ██████╔╝██║  ███╔╝   ███╔╝ ███████║
@@ -18,7 +17,9 @@ EOF
 
 : "${OKE_INGRESS_ENVIRONMENT:?Defina OKE_INGRESS_ENVIRONMENT como prod ou homol}"
 case "${OKE_INGRESS_ENVIRONMENT}" in
-  prod|homol) ;;
+  prod|homol) 
+  ;;
+  
   *)
     echo "Erro: ambiente inválido: ${OKE_INGRESS_ENVIRONMENT}. Use prod ou homol." >&2
     exit 1

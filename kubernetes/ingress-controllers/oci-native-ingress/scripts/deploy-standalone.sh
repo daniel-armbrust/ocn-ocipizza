@@ -47,7 +47,6 @@ REPOSITORY_DIR=""
 # Exibe a ajuda e as variáveis esperadas pelo instalador.
 usage() {
   cat <<'EOF'
-  
  ██████╗  ██████╗██╗    ██████╗ ██╗███████╗███████╗ █████╗
 ██╔═══██╗██╔════╝██║    ██╔══██╗██║╚══███╔╝╚══███╔╝██╔══██╗
 ██║   ██║██║     ██║    ██████╔╝██║  ███╔╝   ███╔╝ ███████║
@@ -196,7 +195,13 @@ configure_kubeconfig() {
 # Instala o cert-manager e aguarda os deployments necessários ao controlador.
 install_cert_manager() {
   echo "Instalando o Cert-Manager ${CERT_MANAGER_VERSION}..."
-  kubectl apply --filename "${CERT_MANAGER_MANIFEST}"
+  # O cert-manager pode já existir após uma execução anterior. A aplicação
+  # server-side torna a instalação idempotente mesmo para CRDs sem a anotação
+  # kubectl.kubernetes.io/last-applied-configuration.
+  kubectl apply \
+    --server-side \
+    --force-conflicts \
+    --filename "${CERT_MANAGER_MANIFEST}"
 
   for deployment_name in cert-manager cert-manager-cainjector cert-manager-webhook; do
     kubectl rollout status \
