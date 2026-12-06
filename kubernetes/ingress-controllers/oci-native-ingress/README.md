@@ -33,7 +33,7 @@ antes da aplicação destes manifests.
 
 ## Instalação standalone pela pipeline
 
-O arquivo `scripts/install-standalone.sh` instala o cert-manager e o chart
+O arquivo `scripts/deploy-standalone.sh` instala o cert-manager e o chart
 oficial do OCI Native Ingress Controller diretamente no cluster, sem utilizar
 o add-on do OKE. O script obtém um kubeconfig temporário com
 `oci ce cluster create-kubeconfig` e, por padrão, utiliza

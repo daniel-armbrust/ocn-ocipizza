@@ -57,7 +57,7 @@ usage() {
 
    OCI Pizza - OCI Native Ingress Controller
 
-Uso: install-standalone.sh [--help]
+Uso: deploy-standalone.sh [--help]
 
 Instala o OCI Native Ingress Controller via Helm e não aplica os Ingress da
 aplicação. Essa segunda etapa é executada pelos build specs da pipeline.

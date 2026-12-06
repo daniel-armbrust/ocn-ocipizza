@@ -98,7 +98,7 @@ install_target() {
     KUBECONFIG="${kubeconfig}" \
     KEEP_KUBECONFIG=true \
     OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="${reserved_public_address_id}" \
-    bash "${SOURCE_DIR}/scripts/install-standalone.sh"
+    bash "${SOURCE_DIR}/scripts/deploy-standalone.sh"
 }
 
 # Renderiza e aplica o overlay do cluster já preparado.
