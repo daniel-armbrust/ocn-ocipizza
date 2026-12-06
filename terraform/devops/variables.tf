@@ -123,8 +123,6 @@ variable "ingress_targets" {
   description = "Configurações dos destinos GRU/VCP em homologação e produção."
   type = map(object({
     cluster_id                                           = string
-    region_key                                           = string
-    region_name                                          = string
     oci_native_ingress_load_balancer_compartment_id      = string
     oci_native_ingress_load_balancer_subnet_id           = string
     oci_native_ingress_reserved_public_address_id        = string

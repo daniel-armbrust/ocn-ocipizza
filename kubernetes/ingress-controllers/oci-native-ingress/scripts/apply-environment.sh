@@ -38,11 +38,17 @@ target_value() {
 # Instala o controlador em um cluster e mantém seu kubeconfig separado.
 install_target() {
   local target="$1"
-  local cluster_id region_name load_balancer_compartment_id load_balancer_subnet_id
+  local cluster_id REGION_KEY REGION_NAME load_balancer_compartment_id load_balancer_subnet_id
   local oci_auth_mode native_ingress_auth_type kubeconfig reserved_public_address_id
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
-  region_name="$(target_value "${target}" REGION_NAME)"
+  REGION_KEY="${target%%_*}"
+  REGION_KEY="${REGION_KEY,,}"
+  case "${REGION_KEY}" in
+    gru) REGION_NAME="sa-saopaulo-1" ;;
+    vcp) REGION_NAME="sa-vinhedo-1" ;;
+    *) echo "Destino regional inválido: ${target}" >&2; exit 1 ;;
+  esac
   load_balancer_compartment_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
   load_balancer_subnet_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID)"
   oci_auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
@@ -52,7 +58,7 @@ install_target() {
 
   echo "Instalando o OCI Native Ingress Controller em ${target}..."
   OKE_CLUSTER_ID="${cluster_id}" \
-    OCI_REGION="${region_name}" \
+    OCI_REGION="${REGION_NAME}" \
     OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${load_balancer_compartment_id}" \
     OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${load_balancer_subnet_id}" \
     OCI_AUTH_MODE="${oci_auth_mode}" \
@@ -67,12 +73,12 @@ install_target() {
 apply_target() {
   local target="$1"
   local environment="${OKE_INGRESS_ENVIRONMENT}"
-  local region_key
-  region_key="$(target_value "${target}" REGION_KEY)"
+  local REGION_KEY="${target%%_*}"
+  REGION_KEY="${REGION_KEY,,}"
   local kubernetes_namespace="ocipizza-${environment}"
   local ingress_host
-  local ingress_class_name="ocipizza-native-ingress-${environment}-${region_key}"
-  local ingress_class_parameters_name="ocipizza-ingress-parameters-${environment}-${region_key}"
+  local ingress_class_name="ocipizza-native-ingress-${environment}-${REGION_KEY}"
+  local ingress_class_parameters_name="ocipizza-ingress-parameters-${environment}-${REGION_KEY}"
 
   case "${environment}" in
     prod)
@@ -84,11 +90,11 @@ apply_target() {
       ;;
   esac
 
-  local overlay="${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"
+  local overlay="${KUSTOMIZE_SOURCE}/overlays/${environment}/${REGION_KEY}"
   local manifest="${KUSTOMIZE_SOURCE}/${target}.yaml"
 
   export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
-  export REGION_KEY="${region_key}"
+  export REGION_KEY
   export KUBERNETES_NAMESPACE="${kubernetes_namespace}"
   export OCI_NATIVE_INGRESS_HOST="${ingress_host}"
   export OCI_NATIVE_INGRESS_CLASS_NAME="${ingress_class_name}"
@@ -105,7 +111,7 @@ apply_target() {
   export OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
   export OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID)"
 
-  for source_manifest in "${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"/ingress*.yaml; do
+  for source_manifest in "${KUSTOMIZE_SOURCE}/overlays/${environment}/${REGION_KEY}"/ingress*.yaml; do
     envsubst '${OKE_INGRESS_ENVIRONMENT} ${REGION_KEY} ${KUBERNETES_NAMESPACE} ${OCI_NATIVE_INGRESS_HOST} ${OCI_NATIVE_INGRESS_CLASS_NAME} ${OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME} ${OCI_NATIVE_INGRESS_POLICY} ${OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT} ${OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT} ${OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS} ${OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES} ${OCI_NATIVE_INGRESS_MIN_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_MAX_BANDWIDTH_MBPS} ${OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID} ${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID} ${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}' \
       < "${source_manifest}" > "${source_manifest}.rendered"
     

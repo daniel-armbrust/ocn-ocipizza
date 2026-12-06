@@ -55,20 +55,25 @@ target_value() {
 
 apply_namespace() {
   local target="$1"
-  local environment region_key cluster_id region_name auth_mode kubeconfig manifest
+  local environment REGION_KEY REGION_NAME cluster_id auth_mode kubeconfig manifest
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
-  region_name="$(target_value "${target}" REGION_NAME)"
+  REGION_KEY="${target%%_*}"
+  REGION_KEY="${REGION_KEY,,}"
+  case "${REGION_KEY}" in
+    gru) REGION_NAME="sa-saopaulo-1" ;;
+    vcp) REGION_NAME="sa-vinhedo-1" ;;
+    *) echo "Destino regional inválido: ${target}" >&2; exit 1 ;;
+  esac
   environment="${NAMESPACE_ENVIRONMENT}"
-  region_key="$(target_value "${target}" REGION_KEY)"
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
-  manifest="${SOURCE_DIR}/overlays/${environment}/${region_key}/namespace.yaml"
+  manifest="${SOURCE_DIR}/overlays/${environment}/${REGION_KEY}/namespace.yaml"
 
   echo "Criando namespace de ${environment} no cluster ${target}..."
   oci ce cluster create-kubeconfig \
     --cluster-id "${cluster_id}" \
-    --region "${region_name}" \
+    --region "${REGION_NAME}" \
     --auth "${auth_mode}" \
     --kube-endpoint PRIVATE_ENDPOINT \
     --file "${kubeconfig}" \

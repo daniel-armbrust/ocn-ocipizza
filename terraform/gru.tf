@@ -325,8 +325,6 @@ module "devops_gru" {
   ingress_targets = {
     GRU_PROD = {
       cluster_id                                           = module.oke_gru.cluster_id
-      region_key                                           = "gru"
-      region_name                                          = local.regions.gru
       oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_gru.public_ip_id
@@ -344,8 +342,6 @@ module "devops_gru" {
 
     VCP_PROD = {
       cluster_id                                           = module.oke_vcp.cluster_id
-      region_key                                           = "vcp"
-      region_name                                          = local.regions.vcp
       oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_vcp.public_ip_id
@@ -363,8 +359,6 @@ module "devops_gru" {
 
     GRU_HOMOL = {
       cluster_id                                           = module.oke_gru.cluster_id
-      region_key                                           = "gru"
-      region_name                                          = local.regions.gru
       oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_homol_gru.public_ip_id
@@ -382,8 +376,6 @@ module "devops_gru" {
 
     VCP_HOMOL = {
       cluster_id                                           = module.oke_vcp.cluster_id
-      region_key                                           = "vcp"
-      region_name                                          = local.regions.vcp
       oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_homol_vcp.public_ip_id

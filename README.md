@@ -352,18 +352,11 @@ padrão `OKE_INGRESS_<DESTINO>_<PARAMETRO>`, em que `<DESTINO>` pode ser:
 - `GRU_HOMOL`: homologação em sa-saopaulo-1;
 - `VCP_HOMOL`: homologação em sa-vinhedo-1.
 
-Por exemplo, `OKE_INGRESS_GRU_HOMOL_REGION_KEY` informa a chave lógica `gru`
-e `OKE_INGRESS_GRU_HOMOL_REGION_NAME` informa o nome oficial
-`sa-saopaulo-1`. Esses valores possuem defaults definidos pelo
-Terraform, mas podem ser substituídos em uma execução manual da pipeline
-quando for necessário testar outro destino ou configuração.
-
-`OKE_INGRESS_<DESTINO>_REGION_KEY` identifica a região lógica usada pelos
-overlays (`gru` ou `vcp`). `OKE_INGRESS_<DESTINO>_REGION_NAME` contém o nome
-oficial da região OCI (`sa-saopaulo-1` ou `sa-vinhedo-1`). Durante a execução,
-os scripts repassam `REGION_NAME` internamente ao OCI CLI como `OCI_REGION`;
-`OCI_REGION` não é um parâmetro da pipeline e não precisa ser configurado
-separadamente.
+Não são criados parâmetros regionais com o prefixo do destino. Como os destinos
+já são nomeados `GRU_*` e `VCP_*`, os scripts derivam `REGION_KEY` (`gru` ou
+`vcp`) e `REGION_NAME` (`sa-saopaulo-1` ou `sa-vinhedo-1`) automaticamente.
+Durante a execução, `REGION_NAME` é repassada internamente ao OCI CLI como
+`OCI_REGION`; essa variável interna não é um parâmetro da pipeline.
 
 O namespace também não é um parâmetro independente. O script o deriva do
 ambiente do Build Spec: `prod` usa `ocipizza-prod` e `homol` usa

@@ -68,17 +68,21 @@ target_value() {
 
 remove_controller() {
   local target="$1"
-  local cluster_id region_name auth_mode kubeconfig
+  local cluster_id REGION_NAME auth_mode kubeconfig
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
-  region_name="$(target_value "${target}" REGION_NAME)"
+  case "${target%%_*}" in
+    GRU) REGION_NAME="sa-saopaulo-1" ;;
+    VCP) REGION_NAME="sa-vinhedo-1" ;;
+    *) echo "Destino regional inválido: ${target}" >&2; exit 1 ;;
+  esac
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
 
   echo "Removendo o OCI Native Ingress Controller do cluster ${target}..."
   oci ce cluster create-kubeconfig \
     --cluster-id "${cluster_id}" \
-    --region "${region_name}" \
+    --region "${REGION_NAME}" \
     --auth "${auth_mode}" \
     --kube-endpoint PRIVATE_ENDPOINT \
     --file "${kubeconfig}" \
