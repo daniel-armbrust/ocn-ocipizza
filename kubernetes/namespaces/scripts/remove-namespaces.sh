@@ -46,7 +46,9 @@ install_kubectl() {
   curl --fail --location --silent --show-error \
     "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
     --output "${TOOLS_DIR}/kubectl"
+  
   chmod 700 -- "${TOOLS_DIR}/kubectl"
+  
   export PATH="${TOOLS_DIR}:${PATH}"
 }
 
@@ -66,11 +68,21 @@ remove_namespace() {
   local cluster_id REGION_NAME auth_mode kubeconfig namespace
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
+  
   case "${target%%_*}" in
-    GRU) REGION_NAME="sa-saopaulo-1" ;;
-    VCP) REGION_NAME="sa-vinhedo-1" ;;
-    *) echo "Destino regional inválido: ${target}" >&2; exit 1 ;;
+    GRU) 
+      REGION_NAME="sa-saopaulo-1" 
+      ;;
+
+    VCP) 
+      REGION_NAME="sa-vinhedo-1" 
+      ;;
+
+    *) 
+      echo "Destino regional inválido: ${target}" >&2; exit 1 
+      ;;
   esac
+  
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
   namespace="ocipizza-${NAMESPACE_ENVIRONMENT}"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
@@ -91,12 +103,39 @@ remove_namespace() {
     return
   fi
 
-  KUBECONFIG="${kubeconfig}" kubectl delete namespace "${namespace}" --ignore-not-found
+  if ! KUBECONFIG="${kubeconfig}" kubectl delete namespace "${namespace}" \
+    --ignore-not-found \
+    --wait=true \
+    --timeout=30m; then
+    
+    echo "Erro: não foi possível concluir a exclusão do namespace ${namespace} no cluster ${target}." >&2
+    
+    echo "Verifique finalizers ou recursos em estado Terminating antes de executar o cleanup novamente." >&2
+    
+    KUBECONFIG="${kubeconfig}" kubectl get namespace "${namespace}" \
+      -o jsonpath='{.status.phase}{"\n"}' >&2 || true
+    
+    exit 1
+  fi
+
+  if KUBECONFIG="${kubeconfig}" kubectl get namespace "${namespace}" >/dev/null 2>&1; then
+    echo "Erro: o namespace ${namespace} ainda existe no cluster ${target} após a exclusão." >&2
+    
+    echo "Verifique finalizers ou recursos em estado Terminating antes de executar o cleanup novamente." >&2
+    
+    KUBECONFIG="${kubeconfig}" kubectl get namespace "${namespace}" \
+      -o jsonpath='{.status.phase}{"\n"}' >&2 || true
+    
+    exit 1
+  fi
+
+  echo "Namespace ${namespace} removido do cluster ${target}."
 }
 
 install_kubectl
 
 environment_upper="${NAMESPACE_ENVIRONMENT^^}"
+
 for target in "GRU_${environment_upper}" "VCP_${environment_upper}"; do
   remove_namespace "${target}"
 done

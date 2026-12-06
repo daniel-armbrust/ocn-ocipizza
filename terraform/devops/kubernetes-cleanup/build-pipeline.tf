@@ -10,8 +10,8 @@ resource "oci_devops_build_pipeline" "kubernetes_cleanup" {
   build_pipeline_parameters {
     items {
       name          = "CLEANUP_ENVIRONMENT"
-      default_value = "prod"
-      description   = "Ambiente a ser removido: prod ou homol."
+      default_value = "homol"
+      description   = "Ambiente a ser removido: homol (padrão) ou prod."
     }
 
     dynamic "items" {

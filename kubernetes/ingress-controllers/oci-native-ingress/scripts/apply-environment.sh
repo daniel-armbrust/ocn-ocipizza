@@ -87,8 +87,11 @@ apply_target() {
   REGION_KEY="${REGION_KEY,,}"
   local kubernetes_namespace="ocipizza-${environment}"
   local ingress_host
-  local ingress_class_name="ocipizza-native-ingress-${environment}-${REGION_KEY}"
-  local ingress_class_parameters_name="ocipizza-ingress-parameters-${environment}-${REGION_KEY}"
+  # Cada cluster possui seu próprio conjunto de recursos. O sufixo do overlay
+  # diferencia produção e homologação; a região não precisa fazer parte do
+  # nome e não deve divergir do nome gerado pelo Kustomize.
+  local ingress_class_name="ocipizza-native-ingress-${environment}"
+  local ingress_class_parameters_name="ocipizza-ingress-parameters-${environment}"
 
   case "${environment}" in
     prod)
@@ -130,6 +133,18 @@ apply_target() {
 
   kubectl kustomize "${overlay}" > "${manifest}"
   kubectl apply --filename "${manifest}"
+
+  # Confirma que os objetos essenciais foram criados com os nomes esperados.
+  # Sem esta validação, o pipeline poderia terminar com o controlador ativo,
+  # mas sem um Ingress associado a uma IngressClass existente.
+  kubectl get ingressclass "${ingress_class_name}" >/dev/null
+  
+  kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
+    --namespace "${kubernetes_namespace}" >/dev/null
+  
+  kubectl get ingress "ocipizza-application-ingress-${environment}" \
+    --namespace "${kubernetes_namespace}" >/dev/null
+  echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."
   
   if [[ -s "${OUTPUT_MANIFEST}" ]]; then
     printf '\n---\n' >> "${OUTPUT_MANIFEST}"

@@ -347,12 +347,36 @@ verify_installation() {
     exit 1
   fi
 
-  kubectl wait \
+  if ! kubectl wait \
     --for=condition=Ready \
     --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
     --namespace "${NATIVE_INGRESS_NAMESPACE}" \
     pods \
-    --timeout "${CONTROLLER_TIMEOUT}"
+    --timeout "${CONTROLLER_TIMEOUT}"; then
+    
+    echo "Erro: os pods do controlador não ficaram prontos. Diagnóstico:" >&2
+    kubectl get pods \
+      --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+      --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
+      --output wide >&2 || true
+
+    while IFS= read -r pod_name; do
+      echo "Descrição do pod ${pod_name}:" >&2
+      kubectl describe pod "${pod_name}" \
+        --namespace "${NATIVE_INGRESS_NAMESPACE}" >&2 || true
+    
+      echo "Logs do pod ${pod_name}:" >&2
+      kubectl logs "${pod_name}" \
+        --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+        --all-containers \
+        --tail=200 >&2 || true
+    done < <(kubectl get pods \
+      --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+      --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
+      --output name 2>/dev/null || true)
+
+    exit 1
+  fi
 
   kubectl get pods \
     --namespace "${NATIVE_INGRESS_NAMESPACE}" \

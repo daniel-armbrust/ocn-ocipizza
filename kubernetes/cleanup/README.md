@@ -17,10 +17,13 @@ cleanup/
 
 O fluxo remove, nesta ordem:
 
-1. OCI Native Ingress Controller e seu namespace técnico;
-2. Namespace da aplicação em GRU e VCP.
+1. Namespace da aplicação em GRU e VCP;
+2. OCI Native Ingress Controller e seu namespace técnico.
 
-O ambiente é definido por `CLEANUP_ENVIRONMENT`, que aceita `prod` ou `homol`.
+O ambiente é definido por `CLEANUP_ENVIRONMENT`, que aceita `homol` ou `prod`.
+O valor padrão da pipeline é `homol`, para que a execução sem substituição
+explícita remova o ambiente de homologação. Para remover produção, informe
+`CLEANUP_ENVIRONMENT=prod` na execução manual.
 O Build Spec possui um step explícito para cada recurso. Cada recurso possui
 seu próprio diretório e entrypoint de cleanup, permitindo adicionar novos
 Ingress Controllers sem misturar seus scripts. Os entrypoints reutilizam os

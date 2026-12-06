@@ -37,6 +37,46 @@ resource "oci_identity_policy" "ocipizza_instance_principals" {
   ]
 }
 
+# Dynamic Group usado pelo OCI Native Ingress Controller com Instance Principal.
+# O grupo contempla os worker nodes que executam o controlador no OKE.
+resource "oci_identity_dynamic_group" "oke_native_ingress_controller" {
+  provider = oci.gru
+
+  compartment_id = var.tenancy_id
+  name           = "${var.iam_dynamic_group_name}-native-ingress"
+  description    = "Worker nodes que executam o OCI Native Ingress Controller."
+  matching_rule  = "ALL {instance.compartment.id = '${var.compartment_id}'}"
+}
+
+# Permissões necessárias para o controlador criar Load Balancers, configurar a
+# rede e gerenciar certificados TLS usados pelos recursos de Ingress.
+resource "oci_identity_policy" "oke_native_ingress_controller" {
+  provider = oci.gru
+
+  compartment_id = var.tenancy_id
+  name           = "${var.iam_policy_name}-native-ingress"
+  description    = "Permissões do OCI Native Ingress Controller no compartment da aplicação."
+
+  statements = [
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage load-balancers in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to use virtual-network-family in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage cabundles in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage cabundle-associations in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage leaf-certificates in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to read leaf-certificate-bundles in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage leaf-certificate-versions in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage certificate-associations in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to read certificate-authorities in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage certificate-authority-associations in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to read certificate-authority-bundles in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to read public-ips in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage floating-ips in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to manage waf-family in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to read cluster-family in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.oke_native_ingress_controller.id} to use tag-namespaces in compartment id ${var.compartment_id}",
+  ]
+}
+
 # Agrupa os resource principals usados pelas conexões e pipelines do OCI
 # DevOps dentro do compartment da aplicação.
 resource "oci_identity_dynamic_group" "ocipizza_devops" {
