@@ -16,8 +16,11 @@ OCI_NATIVE_INGRESS_REPOSITORY="${OCI_NATIVE_INGRESS_REPOSITORY:-https://github.c
 CERT_MANAGER_VERSION="${CERT_MANAGER_VERSION:-v1.17.2}"
 CERT_MANAGER_NAMESPACE="cert-manager"
 CERT_MANAGER_MANIFEST="https://github.com/jetstack/cert-manager/releases/download/${CERT_MANAGER_VERSION}/cert-manager.yaml"
+CERT_MANAGER_CA_TIMEOUT="180"
+CERT_MANAGER_CA_POLL_INTERVAL="5"
 NATIVE_INGRESS_NAMESPACE="${NATIVE_INGRESS_NAMESPACE:-native-ingress-controller-system}"
 RELEASE_NAME="${RELEASE_NAME:-oci-native-ingress-controller}"
+HELM_RELEASE_NAMESPACE="${NATIVE_INGRESS_NAMESPACE}"
 REPLICA_COUNT="${REPLICA_COUNT:-2}"
 CONTROLLER_TIMEOUT="${CONTROLLER_TIMEOUT:-15m}"
 OCI_AUTH_MODE="${OCI_AUTH_MODE:-resource_principal}"
@@ -201,6 +204,31 @@ install_cert_manager() {
       --namespace "${CERT_MANAGER_NAMESPACE}" \
       --timeout "${CONTROLLER_TIMEOUT}"
   done
+
+  wait_for_cert_manager_ca
+}
+
+# Aguarda o cainjector publicar a CA usada pelo webhook do Cert-Manager.
+wait_for_cert_manager_ca() {
+  local elapsed=0
+  local ca_bundle
+
+  echo "Aguardando a CA do webhook do Cert-Manager..."
+
+  while (( elapsed < CERT_MANAGER_CA_TIMEOUT )); do
+    ca_bundle="$(kubectl get validatingwebhookconfiguration cert-manager-webhook \
+      --output=jsonpath='{.webhooks[0].clientConfig.caBundle}' 2>/dev/null || true)"
+
+    if [[ -n "${ca_bundle}" ]]; then
+      return 0
+    fi
+
+    sleep "${CERT_MANAGER_CA_POLL_INTERVAL}"
+    ((elapsed += CERT_MANAGER_CA_POLL_INTERVAL))
+  done
+
+  echo "Erro: tempo limite aguardando a CA do webhook do Cert-Manager." >&2
+  exit 1
 }
 
 # Clona o repositório oficial em um diretório temporário.
@@ -220,6 +248,7 @@ clone_repository() {
 # Instala ou atualiza o chart com os parâmetros da rede e do cluster OKE.
 install_controller() {
   local chart_path="${REPOSITORY_DIR}/helm/oci-native-ingress-controller"
+  local existing_release_namespace
 
   # O namespace pode ter sido criado pelo pipeline de namespaces. O chart
   # oficial verifica sua existência antes de renderizar o recurso Namespace.
@@ -227,9 +256,41 @@ install_controller() {
     --dry-run=client \
     --output yaml | kubectl apply --filename - >/dev/null
 
+  # Reutiliza um release existente mesmo que ele tenha sido criado em outro
+  # namespace durante uma execução anterior do bootstrap.
+  if ! helm status "${RELEASE_NAME}" \
+    --namespace "${NATIVE_INGRESS_NAMESPACE}" >/dev/null 2>&1; then
+    existing_release_namespace="$(helm list \
+      --all-namespaces \
+      --filter "^${RELEASE_NAME}$" \
+      --output table 2>/dev/null \
+      | awk 'NR == 2 { print $2 }')"
+
+    if [[ -n "${existing_release_namespace}" ]]; then
+      HELM_RELEASE_NAMESPACE="${existing_release_namespace}"
+      echo "Release Helm existente encontrado no namespace ${HELM_RELEASE_NAMESPACE}; reutilizando-o."
+    fi
+  fi
+
+  # Releases interrompidos podem ficar nos estados FAILED ou PENDING_* e
+  # impedir uma nova instalação. Remova somente o release deste controlador.
+  local helm_status
+  
+  helm_status="$(helm status "${RELEASE_NAME}" \
+    --namespace "${HELM_RELEASE_NAMESPACE}" \
+    --output json 2>/dev/null || true)"
+
+  if [[ -n "${helm_status}" ]]; then
+    if grep --quiet --extended-regexp '"status":"(failed|pending-[^"]+)"' \
+      <<< "${helm_status}"; then
+      echo "Removendo o release Helm interrompido anteriormente..."
+      helm uninstall "${RELEASE_NAME}" --namespace "${HELM_RELEASE_NAMESPACE}"
+    fi
+  fi
+
   echo "Instalando o OCI Native Ingress Controller via Helm..."
   helm upgrade --install "${RELEASE_NAME}" "${chart_path}" \
-    --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+    --namespace "${HELM_RELEASE_NAMESPACE}" \
     --set-string "deploymentNamespace=${NATIVE_INGRESS_NAMESPACE}" \
     --set-string "compartment_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
     --set-string "subnet_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}" \
@@ -267,19 +328,22 @@ verify_installation() {
   if [[ -z "${controller_pods}" ]]; then
     echo "Erro: nenhum pod do controlador foi criado no namespace ${NATIVE_INGRESS_NAMESPACE}." >&2
     echo "Diagnóstico dos recursos existentes:"
-    
+
     kubectl get all --namespace "${NATIVE_INGRESS_NAMESPACE}" || true
     kubectl get events --namespace "${NATIVE_INGRESS_NAMESPACE}" --sort-by=.lastTimestamp || true
+
     echo "Recursos do controlador em todos os namespaces:"
     kubectl get deployments,pods \
       --all-namespaces \
       --selector='app.kubernetes.io/name=oci-native-ingress-controller' || true
+
     echo "Status do release Helm:"
     helm status "${RELEASE_NAME}" \
-      --namespace "${NATIVE_INGRESS_NAMESPACE}" || true
+      --namespace "${HELM_RELEASE_NAMESPACE}" || true
+
     echo "Manifest do release Helm (recursos principais):"
     helm get manifest "${RELEASE_NAME}" \
-      --namespace "${NATIVE_INGRESS_NAMESPACE}" 2>/dev/null \
+      --namespace "${HELM_RELEASE_NAMESPACE}" 2>/dev/null \
       | grep --extended-regexp '^(kind:|  name:|  namespace:)' || true
 
     exit 1
