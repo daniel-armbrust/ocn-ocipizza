@@ -221,17 +221,11 @@ clone_repository() {
 install_controller() {
   local chart_path="${REPOSITORY_DIR}/helm/oci-native-ingress-controller"
 
-  # O namespace pode ter sido criado pelo pipeline de namespaces. O chart não
-  # deve tentar criar ou assumir a posse de um recurso já existente.
+  # O namespace pode ter sido criado pelo pipeline de namespaces. O chart
+  # oficial verifica sua existência antes de renderizar o recurso Namespace.
   kubectl create namespace "${NATIVE_INGRESS_NAMESPACE}" \
     --dry-run=client \
     --output yaml | kubectl apply --filename - >/dev/null
-
-  while IFS= read -r namespace_manifest; do
-    rm -f -- "${namespace_manifest}"
-  done < <(grep --files-with-matches --recursive --include='*.yaml' --include='*.yml' \
-    --extended-regexp '^[[:space:]]*kind:[[:space:]]*Namespace[[:space:]]*$' \
-    "${chart_path}/templates" 2>/dev/null || true)
 
   echo "Instalando o OCI Native Ingress Controller via Helm..."
   helm upgrade --install "${RELEASE_NAME}" "${chart_path}" \
