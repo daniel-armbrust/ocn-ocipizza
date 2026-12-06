@@ -11,11 +11,41 @@ env:
 
 steps:
   - type: Command
-    name: "Instalar e aplicar Ingress em GRU e VCP"
+    name: "Instalar OCI Native Ingress em GRU"
     timeoutInSeconds: 3600
     command: |
-      # O script compartilhado instala o controlador e aplica os dois overlays.
-      bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-environment.sh"
+      mkdir -p "${OCI_WORKSPACE_DIR}/oci-native-ingress-kubeconfigs"
+      OKE_CLUSTER_ID="${OKE_INGRESS_GRU_PROD_CLUSTER_ID}" \
+      OCI_REGION="sa-saopaulo-1" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${OKE_INGRESS_GRU_PROD_OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${OKE_INGRESS_GRU_PROD_OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}" \
+      OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="${OKE_INGRESS_GRU_PROD_OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID}" \
+      OCI_AUTH_MODE="${OKE_INGRESS_GRU_PROD_OCI_AUTH_MODE}" \
+      OCI_NATIVE_INGRESS_AUTH_TYPE="${OKE_INGRESS_GRU_PROD_OCI_NATIVE_INGRESS_AUTH_TYPE}" \
+      KUBECONFIG="${OCI_WORKSPACE_DIR}/oci-native-ingress-kubeconfigs/GRU_PROD" \
+      KEEP_KUBECONFIG=true \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/deploy-standalone.sh"
+
+  - type: Command
+    name: "Instalar OCI Native Ingress em VCP"
+    timeoutInSeconds: 3600
+    command: |
+      OKE_CLUSTER_ID="${OKE_INGRESS_VCP_PROD_CLUSTER_ID}" \
+      OCI_REGION="sa-vinhedo-1" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${OKE_INGRESS_VCP_PROD_OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${OKE_INGRESS_VCP_PROD_OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}" \
+      OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="${OKE_INGRESS_VCP_PROD_OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID}" \
+      OCI_AUTH_MODE="${OKE_INGRESS_VCP_PROD_OCI_AUTH_MODE}" \
+      OCI_NATIVE_INGRESS_AUTH_TYPE="${OKE_INGRESS_VCP_PROD_OCI_NATIVE_INGRESS_AUTH_TYPE}" \
+      KUBECONFIG="${OCI_WORKSPACE_DIR}/oci-native-ingress-kubeconfigs/VCP_PROD" \
+      KEEP_KUBECONFIG=true \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/deploy-standalone.sh"
+
+  - type: Command
+    name: "Aplicar manifests de Ingress em GRU e VCP"
+    timeoutInSeconds: 3600
+    command: |
+      bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-ingress-manifests.sh"
 
 outputArtifacts:
   - name: oci-native-ingress-prod-manifests

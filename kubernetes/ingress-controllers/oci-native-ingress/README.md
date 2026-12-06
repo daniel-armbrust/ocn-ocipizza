@@ -40,7 +40,7 @@ o add-on do OKE. O script obtém um kubeconfig temporário com
 `OCI_AUTH_MODE=resource_principal`, adequado ao OCI DevOps.
 
 Os arquivos `build_spec_prod.yaml` e `build_spec_homol.yaml` executam o script
-`scripts/apply-environment.sh`, que instala o controlador e aplica os overlays
+`scripts/apply-ingress-manifests.sh`, que aplica os overlays
 de GRU e VCP do ambiente correspondente. Cada Managed Build publica os
 manifestos renderizados como artefato binário.
 
