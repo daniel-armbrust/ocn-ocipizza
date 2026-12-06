@@ -84,6 +84,58 @@ has_remaining_ingress_resources() {
     --namespace "${application_namespace}" >/dev/null 2>&1
 }
 
+# Confirma que o controlador está ativo antes de remover um Ingress.
+ensure_controller_running() {
+  local kubeconfig="$1"
+  local target="$2"
+  local running_pods
+
+  running_pods="$(KUBECONFIG="${kubeconfig}" kubectl get pods \
+    --namespace "${NATIVE_INGRESS_NAMESPACE}" \
+    --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
+    --field-selector=status.phase=Running \
+    --output=name 2>/dev/null || true)"
+
+  if [[ -z "${running_pods}" ]]; then
+    echo "Erro: o controlador OCI Native Ingress não está em execução no cluster ${target}." >&2
+    echo "A remoção do Ingress foi interrompida para evitar um Load Balancer órfão." >&2
+    return 1
+  fi
+}
+
+# Remove o Ingress e apresenta diagnóstico quando o finalizer não termina.
+delete_ingress() {
+  local kubeconfig="$1"
+  local target="$2"
+  local application_namespace="$3"
+  local ingress_name="$4"
+
+  if ! KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
+      --namespace "${application_namespace}" >/dev/null 2>&1; then
+    echo "Ingress ${ingress_name} não existe no cluster ${target}."
+    return 0
+  fi
+
+  ensure_controller_running "${kubeconfig}" "${target}"
+
+  if KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
+      --namespace "${application_namespace}" \
+      --wait=true \
+      --timeout="${DELETE_TIMEOUT}"; then
+    return 0
+  fi
+
+  echo "Erro: o Ingress ${ingress_name} não foi removido em ${DELETE_TIMEOUT}." >&2
+  echo "Finalizers atuais:" >&2
+  KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
+    --namespace "${application_namespace}" \
+    --output=jsonpath='{.metadata.finalizers}{"\n"}' >&2 || true
+  echo "Descrição do Ingress:" >&2
+  KUBECONFIG="${kubeconfig}" kubectl describe ingress "${ingress_name}" \
+    --namespace "${application_namespace}" >&2 || true
+  return 1
+}
+
 remove_controller() {
   local target="$1"
   local cluster_id REGION_NAME auth_mode kubeconfig application_namespace
@@ -130,15 +182,8 @@ remove_controller() {
   # essa reconciliação solicita a exclusão do Load Balancer no OCI.
   if KUBECONFIG="${kubeconfig}" kubectl get namespace "${application_namespace}" \
       >/dev/null 2>&1; then
-    if KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
-        --namespace "${application_namespace}" >/dev/null 2>&1; then
-      KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
-        --namespace "${application_namespace}" \
-        --wait=true \
-        --timeout="${DELETE_TIMEOUT}"
-    else
-      echo "Ingress ${ingress_name} não existe no cluster ${target}."
-    fi
+    delete_ingress "${kubeconfig}" "${target}" \
+      "${application_namespace}" "${ingress_name}"
   else
     echo "Namespace ${application_namespace} não existe no cluster ${target}; Ingress já removido."
   fi
