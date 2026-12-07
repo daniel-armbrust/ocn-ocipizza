@@ -126,7 +126,7 @@ delete_ingress() {
   fi
 
   local load_balancer_status
-  
+
   load_balancer_status="$(KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
     --namespace "${application_namespace}" \
     --output=jsonpath='{range .status.loadBalancer.ingress[*]}{.ip}{.hostname}{end}' \
@@ -142,10 +142,19 @@ delete_ingress() {
       --type=merge \
       --patch='{"metadata":{"finalizers":[]}}'
 
-    KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
-      --namespace "${application_namespace}" \
-      --wait=true \
-      --timeout="${DELETE_TIMEOUT}"
+    if ! KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
+        --namespace "${application_namespace}" \
+        --wait=true \
+        --timeout="${DELETE_TIMEOUT}"; then
+      # A exclusão pode terminar entre o patch e a segunda chamada.
+      # Nesse caso, o estado desejado já foi alcançado.
+      if ! KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
+          --namespace "${application_namespace}" >/dev/null 2>&1; then
+        echo "Ingress ${ingress_name} já foi removido."
+        return 0
+      fi
+      return 1
+    fi
     return 0
   fi
 
