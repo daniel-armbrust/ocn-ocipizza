@@ -341,6 +341,8 @@ Cada execução usa o `OCI_BUILD_RUN_ID` para gerar um identificador imutável d
 tag da imagem e na versão dos artefatos de manifesto. Assim, uma nova execução
 do mesmo commit pode publicar novamente sem colidir com um artefato já
 existente; o hash do commit continua sendo exibido nos logs para rastreabilidade.
+O stage que dispara o deployment encaminha esse parâmetro ao pipeline de
+deployment para que os artefatos sejam resolvidos com a mesma versão.
 
 Os runners usam, por padrão, Oracle Linux 8, 2 OCPUs, 4 GB de memória e
 Private Access pela sub-rede privada configurada no Terraform. O timeout padrão

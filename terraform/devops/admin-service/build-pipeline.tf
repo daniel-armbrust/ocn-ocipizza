@@ -120,7 +120,8 @@ resource "oci_devops_build_pipeline_stage" "trigger_admin_service_homol_deployme
   }
 
   deploy_pipeline_id             = oci_devops_deploy_pipeline.admin_service_homol.id
-  is_pass_all_parameters_enabled = false
+  # Encaminha o BUILDRUN_HASH exportado pelo Managed Build ao deployment.
+  is_pass_all_parameters_enabled = true
 }
 
 # Inicia o deployment de produção, que aguardará a aprovação manual.
@@ -137,5 +138,6 @@ resource "oci_devops_build_pipeline_stage" "trigger_admin_service_prod_deploymen
   }
 
   deploy_pipeline_id             = oci_devops_deploy_pipeline.admin_service_prod.id
-  is_pass_all_parameters_enabled = false
+  # Encaminha o BUILDRUN_HASH exportado pelo Managed Build ao deployment.
+  is_pass_all_parameters_enabled = true
 }
