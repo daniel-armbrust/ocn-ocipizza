@@ -332,7 +332,7 @@ necessário configurar variáveis adicionais para isso.
 
 Cada stage de Ingress depende do stage de namespace do mesmo ambiente. Os
 manifests são renderizados com Kustomize e aplicados nos clusters pelo script
-`kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-environment.sh`.
+`kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-ingress-manifests.sh`.
 Os manifests renderizados também são publicados como artefatos do Managed
 Build.
 
@@ -349,6 +349,23 @@ Private Access pela sub-rede privada configurada no Terraform. O timeout padrão
 de um stage é 1.200 segundos (20 minutos). Os stages de instalação do Ingress
 utilizam o dobro desse valor, pois instalam o cert-manager, o controlador e
 aguardam os deployments ficarem disponíveis.
+
+### Ordem recomendada para preparar e publicar a aplicação
+
+Para uma execução completa em OCI, utilize esta sequência:
+
+1. Execute o `terraform apply` para criar ou atualizar a infraestrutura.
+2. Execute os stages de namespace da pipeline `Kubernetes` para criar
+   `ocipizza-prod` ou `ocipizza-homol` nos clusters de destino.
+3. Execute a pipeline `bootstrap-ocipizza`, que inicializa o MySQL e os
+   serviços que possuem bootstrap (`user-service`, `pizza-service` e
+   `delivery-service`).
+4. Execute os Build Pipelines dos microsserviços para publicar as imagens e os
+   manifestos Kustomize.
+5. Execute os Deployment Pipelines para aplicar os manifestos nos namespaces.
+
+Os Deployment Pipelines pressupõem que o namespace de destino já exista. O
+bootstrap inicializa dados e bancos, mas não cria namespaces Kubernetes.
 
 #### Parâmetros da pipeline
 
