@@ -7,6 +7,16 @@ variable "project_id" {
   type        = string
 }
 
+variable "oke_gru_deploy_environment_id" {
+  description = "OCID do ambiente OCI DevOps que referencia o cluster OKE de GRU."
+  type        = string
+}
+
+# variable "oke_vcp_deploy_environment_id" {
+#   description = "OCID do ambiente OCI DevOps que referencia o cluster OKE de VCP."
+#   type        = string
+# }
+
 variable "manifest_repository_id" {
   description = "OCID do repositório Generic do Artifact Registry que armazenará os manifestos Kubernetes."
   type        = string

@@ -171,6 +171,10 @@ module "admin_service_build_pipeline" {
   container_repository_url = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/admin-service"
   manifest_repository_id   = var.manifest_repository_id
 
+  oke_gru_deploy_environment_id = module.deploy_environments.oke_gru_id
+
+  # oke_vcp_deploy_environment_id = module.deploy_environments.oke_vcp_id
+
   build_runner_image         = "OL8_X86_64_STANDARD_10"
   build_runner_ocpus         = 2
   build_runner_memory_in_gbs = 4

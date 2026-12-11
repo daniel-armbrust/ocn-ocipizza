@@ -36,3 +36,23 @@ output "deliver_manifests_stage_id" {
   description = "OCID do stage que publica os manifestos Kustomize no Artifact Registry."
   value       = oci_devops_build_pipeline_stage.deliver_admin_service_manifests.id
 }
+
+output "homol_deploy_pipeline_id" {
+  description = "OCID do Deployment Pipeline de homologação do admin-service."
+  value       = oci_devops_deploy_pipeline.admin_service_homol.id
+}
+
+output "prod_deploy_pipeline_id" {
+  description = "OCID do Deployment Pipeline de produção do admin-service."
+  value       = oci_devops_deploy_pipeline.admin_service_prod.id
+}
+
+output "trigger_homol_deployment_stage_id" {
+  description = "OCID do stage que dispara o Deployment Pipeline de homologação."
+  value       = oci_devops_build_pipeline_stage.trigger_admin_service_homol_deployment.id
+}
+
+output "trigger_prod_deployment_stage_id" {
+  description = "OCID do stage que dispara o Deployment Pipeline de produção."
+  value       = oci_devops_build_pipeline_stage.trigger_admin_service_prod_deployment.id
+}

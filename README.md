@@ -336,6 +336,12 @@ manifests são renderizados com Kustomize e aplicados nos clusters pelo script
 Os manifests renderizados também são publicados como artefatos do Managed
 Build.
 
+Cada execução usa o `OCI_BUILD_RUN_ID` para gerar um identificador imutável de
+40 caracteres (`BUILDRUN_HASH`). Esse identificador é usado simultaneamente na
+tag da imagem e na versão dos artefatos de manifesto. Assim, uma nova execução
+do mesmo commit pode publicar novamente sem colidir com um artefato já
+existente; o hash do commit continua sendo exibido nos logs para rastreabilidade.
+
 Os runners usam, por padrão, Oracle Linux 8, 2 OCPUs, 4 GB de memória e
 Private Access pela sub-rede privada configurada no Terraform. O timeout padrão
 de um stage é 1.200 segundos (20 minutos). Os stages de instalação do Ingress

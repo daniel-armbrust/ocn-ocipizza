@@ -42,6 +42,16 @@ output "oke_gru_deploy_environment_id" {
   value       = module.deploy_environments.oke_gru_id
 }
 
+output "admin_service_homol_deploy_pipeline_id" {
+  description = "OCID do Deployment Pipeline de homologação do admin-service."
+  value       = module.admin_service_build_pipeline.homol_deploy_pipeline_id
+}
+
+output "admin_service_prod_deploy_pipeline_id" {
+  description = "OCID do Deployment Pipeline de produção do admin-service."
+  value       = module.admin_service_build_pipeline.prod_deploy_pipeline_id
+}
+
 # O ambiente de VCP permanece desabilitado temporariamente.
 # output "oke_vcp_deploy_environment_id" {
 #   description = "OCID do ambiente OCI DevOps do cluster OKE de VCP."

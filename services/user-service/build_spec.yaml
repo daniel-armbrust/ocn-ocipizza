@@ -106,10 +106,11 @@ steps:
       cd "${OCI_PRIMARY_SOURCE_DIR}/services/user-service"
 
       IMAGE_NAME="ocipizza/user-service"
-      export BUILDRUN_HASH="${OCI_PRIMARY_SOURCE_COMMIT_HASH}"
+      export BUILDRUN_HASH="$(printf '%s' "${OCI_BUILD_RUN_ID:?OCID da execução do build não informado}" | sha256sum | cut -c1-40)"
+      COMMIT_HASH="${OCI_PRIMARY_SOURCE_COMMIT_HASH:?Hash do commit não informado}"
       IMAGE_VERSION="${BUILDRUN_HASH}"
 
-      echo "Construindo imagem ${IMAGE_NAME}:${IMAGE_VERSION} com Podman..."
+      echo "Construindo imagem ${IMAGE_NAME}:${IMAGE_VERSION} com Podman (commit ${COMMIT_HASH})..."
 
       podman build \
         --network host \
@@ -153,7 +154,7 @@ steps:
 
       REGISTRY="gru.ocir.io"
       OCI_NAMESPACE="$(OCI_CLI_AUTH=resource_principal oci os ns get --query data --raw-output)"
-      RELEASE_VERSION="${OCI_PRIMARY_SOURCE_COMMIT_HASH:?Hash do commit não informado}"
+      RELEASE_VERSION="${BUILDRUN_HASH:?Versão da execução do build não informada}"
 
       for target in homol/gru homol/vcp prod/gru prod/vcp; do
         overlay="${KUSTOMIZE_SOURCE}/overlays/${target}/user-service"
@@ -175,7 +176,7 @@ steps:
 outputArtifacts:
   - name: user-service-image
     type: DOCKER_IMAGE
-    location: "ocipizza/user-service:${OCI_PRIMARY_SOURCE_COMMIT_HASH}"
+    location: "ocipizza/user-service:${BUILDRUN_HASH}"
   
   - name: user-service-manifest-homol-gru
     type: BINARY
