@@ -336,6 +336,10 @@ manifests são renderizados com Kustomize e aplicados nos clusters pelo script
 Os manifests renderizados também são publicados como artefatos do Managed
 Build.
 
+O script `deploy-standalone.sh` é idempotente. Se uma execução concorrente ou
+uma tentativa anterior deixar o Helm registrando o mesmo release, o script
+aguarda e repete a operação sem remover um release saudável.
+
 Cada execução usa o `OCI_BUILD_RUN_ID` para gerar um identificador imutável de
 40 caracteres (`BUILDRUN_HASH`). Esse identificador é usado simultaneamente na
 tag da imagem e na versão dos artefatos de manifesto. Assim, uma nova execução

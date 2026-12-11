@@ -296,15 +296,50 @@ install_controller() {
   fi
 
   echo "Instalando o OCI Native Ingress Controller via Helm..."
-  helm upgrade --install "${RELEASE_NAME}" "${chart_path}" \
-    --namespace "${HELM_RELEASE_NAMESPACE}" \
-    --set-string "deploymentNamespace=${NATIVE_INGRESS_NAMESPACE}" \
-    --set-string "compartment_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
-    --set-string "subnet_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}" \
-    --set-string "cluster_id=${OKE_CLUSTER_ID}" \
-    --set-string "region=${OCI_REGION}" \
-    --set-string "authType=${OCI_NATIVE_INGRESS_AUTH_TYPE}" \
+  local helm_output
+  local helm_status
+  local attempt
+
+  local helm_arguments=(
+    upgrade --install "${RELEASE_NAME}" "${chart_path}"
+    --namespace "${HELM_RELEASE_NAMESPACE}"
+    --set-string "deploymentNamespace=${NATIVE_INGRESS_NAMESPACE}"
+    --set-string "compartment_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}"
+    --set-string "subnet_id=${OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}"
+    --set-string "cluster_id=${OKE_CLUSTER_ID}"
+    --set-string "region=${OCI_REGION}"
+    --set-string "authType=${OCI_NATIVE_INGRESS_AUTH_TYPE}"
     --set "replicaCount=${REPLICA_COUNT}"
+  )
+
+  # Uma execução anterior ou uma nova tentativa do Managed Build pode chegar
+  # ao mesmo cluster enquanto o Helm ainda registra a instalação. Nessa
+  # situação, repetir upgrade --install transforma a corrida em uma atualização
+  # idempotente, sem remover um release saudável.
+  for attempt in {1..12}; do
+    if helm_output="$(helm "${helm_arguments[@]}" 2>&1)"; then
+      printf '%s\n' "${helm_output}"
+      return 0
+    fi
+
+    helm_status=$?
+    printf '%s\n' "${helm_output}" >&2
+
+    if grep --quiet --ignore-case --extended-regexp \
+      'release: already exists|another operation \(install/upgrade/rollback\) is in progress' \
+      <<< "${helm_output}"; then
+      if (( attempt < 12 )); then
+        echo "Operação Helm concorrente detectada; aguardando para tentar novamente (${attempt}/12)..." >&2
+        sleep 10
+        continue
+      fi
+    fi
+
+    return "${helm_status}"
+  done
+
+  echo "Erro: não foi possível concluir a instalação do release Helm após as tentativas." >&2
+  return 1
 }
 
 # Confirma que os pods do controlador foram criados e estão prontos.
@@ -359,6 +394,7 @@ verify_installation() {
   # pode estar sendo recriada sem impedir a operação do controlador líder.
   local running_pod=""
   local running_pods=()
+  
   for attempt in {1..180}; do
     mapfile -t running_pods < <(kubectl get pods \
       --namespace "${NATIVE_INGRESS_NAMESPACE}" \
