@@ -38,10 +38,9 @@ spec:
     spec:
       restartPolicy: Always
 
-      # Identidade Kubernetes utilizada pelo Pod. A autenticação nos serviços
-      # OCI é realizada pelo Instance Principal do worker node.
-      serviceAccountName: user-service
-      automountServiceAccountToken: false
+      # A ServiceAccount está mantida no repositório para futura adoção de
+      # Workload Identity, mas permanece desabilitada até essa integração ser
+      # estudada e configurada.
 
       # Secret criado previamente no namespace para autenticação no OCIR.
       imagePullSecrets:

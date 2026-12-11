@@ -47,10 +47,9 @@ spec:
       # sejam encerrados inesperadamente.
       restartPolicy: Always
 
-      # Identidade Kubernetes utilizada pelo Pod. O token não é montado porque
-      # o serviço ainda não consome diretamente a API do Kubernetes.
-      serviceAccountName: chatbot-service
-      automountServiceAccountToken: false
+      # A ServiceAccount está mantida no repositório para futura adoção de
+      # Workload Identity, mas permanece desabilitada até essa integração ser
+      # estudada e configurada.
 
       # Secret criado previamente no namespace para autenticação no OCIR.
       imagePullSecrets:
