@@ -75,3 +75,12 @@ variable "queue_messages_endpoints" {
     error_message = "queue_messages_endpoints.gru e queue_messages_endpoints.vcp devem conter URLs HTTPS válidas."
   }
 }
+
+variable "cross_region_dns" {
+  description = "Configuração opcional dos endpoints DNS para resolução da outra região."
+  type = object({
+    resolver_endpoint_subnet_id = string
+    firewall_endpoint_subnet_id = string
+  })
+  default = null
+}

@@ -20,6 +20,22 @@ resource "oci_dns_rrset" "mysql" {
   }
 }
 
+# Aliases regionais que preservam nomes simples para uso operacional.
+resource "oci_dns_rrset" "mysql_aliases" {
+  for_each = local.mysql_aliases
+
+  zone_name_or_id = oci_dns_zone.this.id
+  domain          = each.value.domain
+  rtype           = "CNAME"
+
+  items {
+    domain = each.value.domain
+    rdata  = each.value.target
+    rtype  = "CNAME"
+    ttl    = 60
+  }
+}
+
 # Nome estável do Redis usado nas duas regiões. Enquanto GRU for a região
 # active, o CNAME aponta para o FQDN primário fornecido pelo OCI Cache de GRU.
 resource "oci_dns_rrset" "redis" {

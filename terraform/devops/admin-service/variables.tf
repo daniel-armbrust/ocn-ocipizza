@@ -22,6 +22,16 @@ variable "manifest_repository_id" {
   type        = string
 }
 
+variable "admin_service_log_id_gru" {
+  description = "OCID do log customizado do admin-service em GRU."
+  type        = string
+}
+
+variable "admin_service_log_id_vcp" {
+  description = "OCID do log customizado do admin-service em VCP."
+  type        = string
+}
+
 variable "repository_id" {
   description = "OCID do Code Repository espelhado que contém o código do admin-service."
   type        = string

@@ -140,8 +140,9 @@ validam sua existência e não administram esse recurso.
 O script do `user-service` lê o documento JSON
 `ocipizza-user-service-database-credentials` do OCI Vault e monta as URLs sem
 registrá-las nos logs. A URL de escrita utiliza
-`mysql-write.ocipizza.internal`; a URL de leitura utiliza
-`mysql-read.ocipizza.internal`.
+`mysql-write.gru.ocipizza.internal`; a URL de leitura utiliza o endpoint
+regional, como `mysql-read.gru.ocipizza.internal` ou
+`mysql-read.vcp.ocipizza.internal`.
 
 Por exemplo, o manifesto completo de produção em GRU pode ser renderizado com:
 

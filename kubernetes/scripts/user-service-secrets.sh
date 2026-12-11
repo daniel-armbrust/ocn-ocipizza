@@ -28,8 +28,9 @@ fi
 
 database_username="$(jq -er '.username | @uri' <<<"$database_credentials")"
 database_password="$(jq -er '.password | @uri' <<<"$database_credentials")"
-database_write_url="mysql+pymysql://${database_username}:${database_password}@mysql-write.ocipizza.internal:3306/users?ssl_verify_cert=false"
-database_read_url="mysql+pymysql://${database_username}:${database_password}@mysql-read.ocipizza.internal:3306/users?ssl_verify_cert=false"
+database_read_region="${REGION_KEY,,}"
+database_write_url="mysql+pymysql://${database_username}:${database_password}@mysql-write.gru.ocipizza.internal:3306/users?ssl_verify_cert=false"
+database_read_url="mysql+pymysql://${database_username}:${database_password}@mysql-read.${database_read_region}.ocipizza.internal:3306/users?ssl_verify_cert=false"
 
 jwt_public_key="$(read_vault_secret \
   "ocipizza-$ENVIRONMENT-$SERVICE_NAME-jwt-public-key")"

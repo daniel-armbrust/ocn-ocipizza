@@ -121,7 +121,7 @@ bootstrap_production() {
     : "${MYSQL_ADMIN_CREDENTIALS_SECRET_ID:?Defina MYSQL_ADMIN_CREDENTIALS_SECRET_ID.}"
     : "${DATABASE_CREDENTIALS_SECRET_ID:?Defina DATABASE_CREDENTIALS_SECRET_ID.}"
 
-    export DATABASE_HOST="${DATABASE_HOST:-mysql-write.ocipizza.internal}"
+    export DATABASE_HOST="${DATABASE_HOST:-mysql-write.gru.ocipizza.internal}"
     export DATABASE_PORT="${DATABASE_PORT:-3306}"
     export DATABASE_NAME="${DATABASE_NAME:-users}"
 

@@ -170,6 +170,11 @@ steps:
           -e "s|\${OCI_NAMESPACE}|${OCI_NAMESPACE}|g" \
           -e "s|\${RELEASE_VERSION}|${RELEASE_VERSION}|g" \
           "${overlay}/kustomization.yaml"
+
+        # O ConfigMap também precisa receber o namespace real do OCIR.
+        if [[ -f "${overlay}/config.env" ]]; then
+          sed -i -e "s|\${OCI_NAMESPACE}|${OCI_NAMESPACE}|g" "${overlay}/config.env"
+        fi
         "${KUSTOMIZE_COMMAND[@]}" "${overlay}" > "${output}"
       done
 

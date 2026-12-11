@@ -7,6 +7,20 @@ resource "oci_devops_deploy_pipeline" "admin_service_prod" {
   project_id   = var.project_id
   display_name = local.deploy_pipeline_prod_name
   description  = "Implanta o admin-service no ambiente de produção do OKE de GRU."
+
+  deploy_pipeline_parameters {
+    items {
+      name          = "ADMIN_SERVICE_LOG_ID_GRU"
+      default_value = var.admin_service_log_id_gru
+      description   = "OCID do log customizado usado pelo admin-service em GRU."
+    }
+
+    items {
+      name          = "ADMIN_SERVICE_LOG_ID_VCP"
+      default_value = var.admin_service_log_id_vcp
+      description   = "OCID do log customizado usado pelo admin-service em VCP."
+    }
+  }
 }
 
 # Exige aprovação manual antes de alterar o ambiente de produção.

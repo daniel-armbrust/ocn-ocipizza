@@ -147,6 +147,11 @@ module "dns_private_gru" {
     gru = module.queue_gru.messages_endpoint
     vcp = module.queue_vcp.messages_endpoint
   }
+
+  cross_region_dns = {
+    resolver_endpoint_subnet_id = module.vcn_services_gru.subnet_ids.services
+    firewall_endpoint_subnet_id = module.vcn_firewall_gru.subnet_ids.firewall
+  }
 }
 
 # Cluster OCI Cache primary em São Paulo. Este é o único cluster que aceita
@@ -315,87 +320,23 @@ module "devops_gru" {
     oci = oci.gru
   }
 
-  compartment_id          = var.compartment_id
-  notification_topic_id   = module.notifications_gru.topic_id
-  github_pat_secret_id    = module.vault_gru.github_pat_secret_id
-  private_subnet_id       = module.vcn_services_gru.subnet_ids.services
-  objectstorage_namespace = data.oci_objectstorage_namespace.ocipizza.namespace
-  manifest_repository_id  = module.artifact_registry_gru.repository_id
+  compartment_id           = var.compartment_id
+  notification_topic_id    = module.notifications_gru.topic_id
+  github_pat_secret_id     = module.vault_gru.github_pat_secret_id
+  private_subnet_id        = module.vcn_services_gru.subnet_ids.services
+  objectstorage_namespace  = data.oci_objectstorage_namespace.ocipizza.namespace
+  manifest_repository_id   = module.artifact_registry_gru.repository_id
+  admin_service_log_id_gru = module.logging_gru.log_ids["log-admin-service"]
+  admin_service_log_id_vcp = module.logging_vcp.log_ids["log-admin-service"]
 
-  ingress_targets = {
-    GRU_PROD = {
-      cluster_id                                           = module.oke_gru.cluster_id
-      oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
-      oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
-      oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_gru.public_ip_id
-      oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
-      oci_native_ingress_http_listener_port                = "80"
-      oci_native_ingress_listener_connection_idle_timeout  = "60"
-      oci_native_ingress_healthcheck_interval_milliseconds = "10000"
-      oci_native_ingress_healthcheck_timeout_milliseconds  = "3000"
-      oci_native_ingress_healthcheck_retries               = "3"
-      oci_native_ingress_min_bandwidth_mbps                = "10"
-      oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = "resource_principal"
-      oci_native_ingress_auth_type                         = "instance"
-    }
+  ingress_targets    = local.kubernetes_ingress_targets
+  oke_gru_cluster_id = module.oke_gru.cluster_id
+  oke_vcp_cluster_id = module.oke_vcp.cluster_id
 
-    VCP_PROD = {
-      cluster_id                                           = module.oke_vcp.cluster_id
-      oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
-      oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
-      oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_vcp.public_ip_id
-      oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
-      oci_native_ingress_http_listener_port                = "80"
-      oci_native_ingress_listener_connection_idle_timeout  = "60"
-      oci_native_ingress_healthcheck_interval_milliseconds = "10000"
-      oci_native_ingress_healthcheck_timeout_milliseconds  = "3000"
-      oci_native_ingress_healthcheck_retries               = "3"
-      oci_native_ingress_min_bandwidth_mbps                = "10"
-      oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = "resource_principal"
-      oci_native_ingress_auth_type                         = "instance"
-    }
-
-    GRU_HOMOL = {
-      cluster_id                                           = module.oke_gru.cluster_id
-      oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
-      oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
-      oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_homol_gru.public_ip_id
-      oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
-      oci_native_ingress_http_listener_port                = "80"
-      oci_native_ingress_listener_connection_idle_timeout  = "60"
-      oci_native_ingress_healthcheck_interval_milliseconds = "10000"
-      oci_native_ingress_healthcheck_timeout_milliseconds  = "3000"
-      oci_native_ingress_healthcheck_retries               = "3"
-      oci_native_ingress_min_bandwidth_mbps                = "10"
-      oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = "resource_principal"
-      oci_native_ingress_auth_type                         = "instance"
-    }
-
-    VCP_HOMOL = {
-      cluster_id                                           = module.oke_vcp.cluster_id
-      oci_native_ingress_load_balancer_compartment_id      = var.compartment_id
-      oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
-      oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_homol_vcp.public_ip_id
-      oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
-      oci_native_ingress_http_listener_port                = "80"
-      oci_native_ingress_listener_connection_idle_timeout  = "60"
-      oci_native_ingress_healthcheck_interval_milliseconds = "10000"
-      oci_native_ingress_healthcheck_timeout_milliseconds  = "3000"
-      oci_native_ingress_healthcheck_retries               = "3"
-      oci_native_ingress_min_bandwidth_mbps                = "10"
-      oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = "resource_principal"
-      oci_native_ingress_auth_type                         = "instance"
-    }
-  }
-
-  oke_gru_cluster_id                   = module.oke_gru.cluster_id
-  oke_vcp_cluster_id                   = module.oke_vcp.cluster_id
+  # A VCN-SERVICES possui resolução DNS das VCNs privadas e conectividade
+  # roteada com os endpoints privados dos clusters OKE.
   oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
-  oke_vcp_deploy_environment_subnet_id = module.vcn_oke_vcp.subnet_ids.kube_api
+  oke_vcp_deploy_environment_subnet_id = module.vcn_services_vcp.subnet_ids.services
 
   mysql_primary_region                        = local.regions.gru
   mysql_secondary_region                      = local.regions.vcp

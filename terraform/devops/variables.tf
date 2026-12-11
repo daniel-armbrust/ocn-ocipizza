@@ -66,6 +66,16 @@ variable "objectstorage_namespace" {
   }
 }
 
+variable "admin_service_log_id_gru" {
+  description = "OCID do log customizado do admin-service na região GRU."
+  type        = string
+}
+
+variable "admin_service_log_id_vcp" {
+  description = "OCID do log customizado do admin-service na região VCP."
+  type        = string
+}
+
 variable "manifest_repository_id" {
   description = "OCID do repositório Generic do Artifact Registry de GRU para os manifestos Kubernetes."
   type        = string
@@ -86,7 +96,7 @@ variable "mysql_secondary_region" {
 variable "mysql_primary_host" {
   description = "Nome DNS privado usado para acessar o MySQL primary."
   type        = string
-  default     = "mysql-write.ocipizza.internal"
+  default     = "mysql-write.gru.ocipizza.internal"
 
   validation {
     condition     = length(trimspace(var.mysql_primary_host)) > 0

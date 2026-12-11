@@ -136,6 +136,11 @@ module "dns_private_vcp" {
     gru = module.queue_gru.messages_endpoint
     vcp = module.queue_vcp.messages_endpoint
   }
+
+  cross_region_dns = {
+    resolver_endpoint_subnet_id = module.vcn_services_vcp.subnet_ids.services
+    firewall_endpoint_subnet_id = module.vcn_firewall_vcp.subnet_ids.firewall
+  }
 }
 
 # IP público reservado para o Load Balancer de produção em VCP.

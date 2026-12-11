@@ -58,7 +58,7 @@ variable "mysql_secondary_region" {
 variable "mysql_primary_host" {
   description = "Nome DNS privado usado para acessar o MySQL primary."
   type        = string
-  default     = "mysql-write.ocipizza.internal"
+  default     = "mysql-write.gru.ocipizza.internal"
 
   validation {
     condition     = length(trimspace(var.mysql_primary_host)) > 0
