@@ -5,29 +5,19 @@ para implantar os serviços da aplicação nos clusters OKE de GRU e VCP.
 
 ## Organização do Kustomize
 
-As definições comuns de cada microsserviço ficam em `base/`. As diferenças de
-ambiente e região ficam em `overlays/`:
+As definições comuns dos microsserviços ficam em
+`ocipizza-services/base/`. As diferenças de ambiente e região ficam em
+`ocipizza-services/overlays/`:
 
 ```text
 kubernetes/
+├── ocipizza-services/
+│   ├── base/
+│   └── overlays/
 ├── ingress-controllers/
 │   └── oci-native-ingress/
-├── base/
-│   ├── admin-service/
-│   ├── chatbot-service/
-│   ├── delivery-service/
-│   ├── frontend-service/
-│   ├── notification-service/
-│   ├── order-service/
-│   ├── pizza-service/
-│   └── user-service/
-└── overlays/
-    ├── homol/
-    │   ├── gru/
-    │   └── vcp/
-    └── prod/
-        ├── gru/
-        └── vcp/
+├── namespaces/
+└── cleanup/
 ```
 
 Cada diretório regional possui um único `namespace.yaml` compartilhado pelos
@@ -156,18 +146,18 @@ registrá-las nos logs. A URL de escrita utiliza
 Por exemplo, o manifesto completo de produção em GRU pode ser renderizado com:
 
 ```bash
-kubectl kustomize kubernetes/overlays/prod/gru
+kubectl kustomize kubernetes/ocipizza-services/overlays/prod/gru
 ```
 
 Para inspecionar somente o `pizza-service`, utilize:
 
 ```bash
-kubectl kustomize kubernetes/overlays/prod/gru/pizza-service
+kubectl kustomize kubernetes/ocipizza-services/overlays/prod/gru/pizza-service
 ```
 
 O comando apenas renderiza os manifests. Para aplicar o overlay regional no
 cluster selecionado pelo contexto atual do `kubectl`, utilize:
 
 ```bash
-kubectl apply -k kubernetes/overlays/prod/gru
+kubectl apply -k kubernetes/ocipizza-services/overlays/prod/gru
 ```

@@ -12,7 +12,7 @@ case "${NAMESPACE_ENVIRONMENT}" in
     ;;
 esac
 
-SOURCE_DIR="${OCI_PRIMARY_SOURCE_DIR}/kubernetes"
+SOURCE_DIR="${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ocipizza-services"
 WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-/tmp}"
 KUBECONFIG_DIR="${WORKSPACE_DIR}/ocipizza-namespace-kubeconfigs"
 TOOLS_DIR="${WORKSPACE_DIR}/ocipizza-namespace-tools"

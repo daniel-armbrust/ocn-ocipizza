@@ -149,7 +149,7 @@ steps:
 
       KUSTOMIZE_SOURCE="${OCI_WORKSPACE_DIR}/notification-service-kubernetes"
 
-      cp -R "${OCI_PRIMARY_SOURCE_DIR}/kubernetes" "${KUSTOMIZE_SOURCE}"
+      cp -R "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ocipizza-services/." "${KUSTOMIZE_SOURCE}"
 
       REGISTRY="gru.ocir.io"
       OCI_NAMESPACE="$(OCI_CLI_AUTH=resource_principal oci os ns get --query data --raw-output)"
