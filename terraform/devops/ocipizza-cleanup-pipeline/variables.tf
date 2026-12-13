@@ -35,10 +35,13 @@ variable "cleanup_targets" {
   }))
 
   validation {
-    condition = setequal(
+    condition = length(setsubtract(
       toset(keys(var.cleanup_targets)),
       toset(["GRU_PROD", "VCP_PROD", "GRU_HOMOL", "VCP_HOMOL"]),
-    )
+      )) == 0 && length(setsubtract(
+      toset(["GRU_PROD", "VCP_PROD", "GRU_HOMOL", "VCP_HOMOL"]),
+      toset(keys(var.cleanup_targets)),
+    )) == 0
     error_message = "cleanup_targets deve conter GRU_PROD, VCP_PROD, GRU_HOMOL e VCP_HOMOL."
   }
 }
