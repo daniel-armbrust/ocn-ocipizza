@@ -326,13 +326,14 @@ module "devops_gru" {
   private_subnet_id                         = module.vcn_services_gru.subnet_ids.services
   objectstorage_namespace                   = data.oci_objectstorage_namespace.ocipizza.namespace
   manifest_repository_id                    = module.artifact_registry_gru.repository_id
-  admin_service_log_id_gru                  = module.logging_gru.log_ids["log-admin-service"]
-  frontend_service_log_id_gru               = module.logging_gru.log_ids["log-frontend-service"]
   frontend_service_container_repository_url = module.ocir_gru.frontend_service_repository_url
   vault_id                                  = module.vault_gru.vault_id
   redis_host                                = "redis.ocipizza.internal"
   kubernetes_ingress_targets                = local.kubernetes_ingress_targets
   oke_gru_cluster_id                        = module.oke_gru.cluster_id
+
+  admin_service_log_id_gru    = module.logging_gru.log_ids["log-admin-service"]
+  frontend_service_log_id_gru = module.logging_gru.log_ids["log-frontend-service"]
 
   # A VCN-SERVICES possui resolução DNS das VCNs privadas e conectividade
   # roteada com os endpoints privados dos clusters OKE.
