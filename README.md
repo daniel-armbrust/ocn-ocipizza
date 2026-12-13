@@ -384,7 +384,7 @@ automaticamente.
 | `CLUSTER_ID` | OCID do cluster OKE que receberá a instalação. |
 | `REGION_KEY` | Chave lógica da região usada pelos overlays: `gru` ou `vcp`. |
 | `REGION_NAME` | Nome oficial da região OCI, como `sa-saopaulo-1` ou `sa-vinhedo-1`. |
-| `OCI_AUTH_MODE` | Método usado pelo OCI CLI para acessar o cluster; no OCI DevOps, normalmente `resource_principal`. |
+| `OCI_AUTH_MODE` | Método usado pelo OCI CLI e pelos workloads para acessar a OCI; é recebido externamente e, por padrão, usa `instance_principal`. |
 | `OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID` | OCID do compartment onde o Load Balancer do Ingress será criado. |
 | `OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID` | OCID da sub-rede usada pelo Load Balancer. |
 | `OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID` | OCID do endereço IPv4 público reservado associado ao Load Balancer. |

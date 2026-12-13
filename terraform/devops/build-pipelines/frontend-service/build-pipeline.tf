@@ -6,6 +6,14 @@ resource "oci_devops_build_pipeline" "this" {
   project_id   = var.project_id
   display_name = "frontend-service"
   description  = "Build, testes e publicação do frontend-service."
+
+  build_pipeline_parameters {
+    items {
+      name          = "OCI_AUTH_MODE"
+      default_value = var.oci_auth_mode
+      description   = "Modo de autenticação OCI fornecido externamente ao build."
+    }
+  }
 }
 
 resource "oci_devops_build_pipeline_stage" "build" {

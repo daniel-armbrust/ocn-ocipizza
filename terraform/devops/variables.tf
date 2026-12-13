@@ -58,6 +58,12 @@ variable "redis_host" {
   default     = "redis.ocipizza.internal"
 }
 
+variable "oci_auth_mode" {
+  description = "Modo de autenticação OCI fornecido externamente aos pipelines."
+  type        = string
+  default     = "instance_principal"
+}
+
 variable "kubernetes_ingress_targets" {
   description = "Parâmetros regionais usados pelos stages de namespaces e OCI Native Ingress."
   type = map(object({

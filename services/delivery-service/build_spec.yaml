@@ -154,6 +154,7 @@ steps:
 
       REGISTRY="gru.ocir.io"
       OCI_NAMESPACE="$(OCI_CLI_AUTH=resource_principal oci os ns get --query data --raw-output)"
+      OCI_AUTH_MODE="${OCI_AUTH_MODE:?OCI_AUTH_MODE não foi fornecido pelo pipeline}"
       RELEASE_VERSION="${BUILDRUN_HASH:?Versão da execução do build não informada}"
 
       for target in homol/gru homol/vcp prod/gru prod/vcp; do
@@ -168,8 +169,10 @@ steps:
         sed -i \
           -e "s|\${REGISTRY}|${REGISTRY}|g" \
           -e "s|\${OCI_NAMESPACE}|${OCI_NAMESPACE}|g" \
+          -e "s|\${OCI_AUTH_MODE}|${OCI_AUTH_MODE}|g" \
           -e "s|\${RELEASE_VERSION}|${RELEASE_VERSION}|g" \
           "${overlay}/kustomization.yaml"
+        sed -i -e "s|\${OCI_AUTH_MODE}|${OCI_AUTH_MODE}|g" "${overlay}/config.env"
         "${KUSTOMIZE_COMMAND[@]}" "${overlay}" > "${output}"
       done
 

@@ -96,6 +96,12 @@ variable "redis_host" {
   type        = string
 }
 
+variable "oci_auth_mode" {
+  description = "Modo de autenticação OCI fornecido externamente ao Build Pipeline."
+  type        = string
+  default     = "instance_principal"
+}
+
 variable "manifest_repository_id" {
   description = "OCID do Artifact Registry que armazena os manifests Kubernetes renderizados."
   type        = string

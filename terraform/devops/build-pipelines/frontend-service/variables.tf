@@ -37,6 +37,12 @@ variable "manifest_repository_id" {
   type        = string
 }
 
+variable "oci_auth_mode" {
+  description = "Modo de autenticação OCI fornecido externamente ao Managed Build."
+  type        = string
+  default     = "instance_principal"
+}
+
 variable "stage_execution_timeout_in_seconds" {
   description = "Tempo máximo de execução do Managed Build stage, em segundos."
   type        = number

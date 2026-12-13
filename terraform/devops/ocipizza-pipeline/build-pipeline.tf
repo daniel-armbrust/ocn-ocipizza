@@ -21,6 +21,12 @@ resource "oci_devops_build_pipeline" "this" {
       description   = "Nome DNS privado usado para acessar o OCI Cache."
     }
 
+    items {
+      name          = "OCI_AUTH_MODE"
+      default_value = var.oci_auth_mode
+      description   = "Modo de autenticação OCI usado na renderização dos manifestos."
+    }
+
     dynamic "items" {
       for_each = local.kubernetes_pipeline_parameters
 

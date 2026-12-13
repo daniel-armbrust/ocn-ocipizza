@@ -19,6 +19,7 @@ module "ocipizza_pipeline" {
   frontend_service_manifest_artifact_ids = module.frontend_service_build_pipeline.manifest_artifact_ids
   vault_id                               = var.vault_id
   redis_host                             = var.redis_host
+  oci_auth_mode                          = var.oci_auth_mode
   manifest_repository_id                 = var.manifest_repository_id
   ingress_targets                        = var.kubernetes_ingress_targets
   stage_execution_timeout_in_seconds     = var.stage_execution_timeout_in_seconds

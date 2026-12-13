@@ -329,6 +329,7 @@ module "devops_gru" {
   frontend_service_container_repository_url = module.ocir_gru.frontend_service_repository_url
   vault_id                                  = module.vault_gru.vault_id
   redis_host                                = "redis.ocipizza.internal"
+  oci_auth_mode                             = var.oci_auth_mode
   kubernetes_ingress_targets                = local.kubernetes_ingress_targets
   oke_gru_cluster_id                        = module.oke_gru.cluster_id
 

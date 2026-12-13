@@ -93,3 +93,14 @@ variable "ocir_auth_token" {
     error_message = "ocir_auth_token não pode ser vazio."
   }
 }
+
+variable "oci_auth_mode" {
+  description = "Modo de autenticação OCI fornecido externamente aos pipelines e workloads."
+  type        = string
+  default     = "instance_principal"
+
+  validation {
+    condition     = contains(["instance_principal", "resource_principal"], var.oci_auth_mode)
+    error_message = "oci_auth_mode deve ser instance_principal ou resource_principal."
+  }
+}

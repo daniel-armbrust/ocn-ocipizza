@@ -183,6 +183,7 @@ O Terraform recebe variáveis de ambiente com o prefixo `TF_VAR_`.
 | `TF_VAR_github_pat` | Sim | — | PAT armazenado como Secret no OCI Vault para acesso do OCI DevOps ao GitHub. |
 | `TF_VAR_ocir_username` | Sim | — | Username completo usado pelas pipelines para autenticação no OCIR. |
 | `TF_VAR_ocir_auth_token` | Sim | — | Auth Token armazenado no Vault para criar o `ocir-secret` no OKE. |
+| `TF_VAR_oci_auth_mode` | Não | `instance_principal` | Modo de autenticação OCI propagado aos pipelines e workloads. |
 | `TF_VAR_iam_dynamic_group_name` | Não | `ocipizza-instances` | Nome do dynamic group dos workloads. |
 | `TF_VAR_iam_policy_name` | Não | `ocipizza-instance-principals` | Nome da policy dos workloads. |
 | `TF_VAR_devops_dynamic_group_name` | Não | `ocipizza-devops` | Nome do dynamic group do OCI DevOps. |
@@ -200,6 +201,8 @@ export TF_VAR_notification_email="seu-email@exemplo.com"
 export TF_VAR_github_pat="github_pat_substitua"
 export TF_VAR_ocir_username="namespace/usuario"
 export TF_VAR_ocir_auth_token="auth_token_substitua"
+# Opcional; o padrão é instance_principal.
+export TF_VAR_oci_auth_mode="instance_principal"
 ```
 
 As variáveis de chaves recebem somente o conteúdo das chaves públicas. Nunca
