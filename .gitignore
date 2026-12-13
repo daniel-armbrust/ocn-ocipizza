@@ -229,6 +229,13 @@ kubernetes/**/secrets/*.yaml
 !kubernetes/secrets/build_spec_homol.yaml
 !kubernetes/secrets/build_spec_prod.yaml
 
+# Scripts versionados que materializam Secrets a partir do OCI Vault. A regra
+# global `secrets/` continua protegendo diretórios de credenciais em outros
+# componentes; aqui somente arquivos Bash são liberados.
+!kubernetes/scripts/
+!kubernetes/scripts/secrets/
+!kubernetes/scripts/secrets/**/*.sh
+
 # --------------------------------------------------
 # Documentação gerada
 # --------------------------------------------------
