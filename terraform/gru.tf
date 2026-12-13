@@ -335,8 +335,6 @@ module "devops_gru" {
   admin_service_log_id_gru    = module.logging_gru.log_ids["log-admin-service"]
   frontend_service_log_id_gru = module.logging_gru.log_ids["log-frontend-service"]
 
-  # A VCN-SERVICES possui resolução DNS das VCNs privadas e conectividade
-  # roteada com os endpoints privados dos clusters OKE.
   oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
 
   depends_on = [

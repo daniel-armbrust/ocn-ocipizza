@@ -2,29 +2,6 @@
 # devops/ocipizza-pipeline/kubernetes/deploy-artifacts.tf
 #
 
-# Os manifests são renderizados no Build Pipeline e aplicados pelo Deployment
-# Pipeline somente depois que os serviços da aplicação estiverem disponíveis.
-locals {
-  ingress_manifest_artifacts = {
-    homol_gru = {
-      name = "ocipizza-ingress-manifest-homol-gru"
-      path = "ocipizza-pipeline/kubernetes/homol/gru/manifest.yaml"
-    }
-    homol_vcp = {
-      name = "ocipizza-ingress-manifest-homol-vcp"
-      path = "ocipizza-pipeline/kubernetes/homol/vcp/manifest.yaml"
-    }
-    prod_gru = {
-      name = "ocipizza-ingress-manifest-prod-gru"
-      path = "ocipizza-pipeline/kubernetes/prod/gru/manifest.yaml"
-    }
-    prod_vcp = {
-      name = "ocipizza-ingress-manifest-prod-vcp"
-      path = "ocipizza-pipeline/kubernetes/prod/vcp/manifest.yaml"
-    }
-  }
-}
-
 resource "oci_devops_deploy_artifact" "ingress_manifest" {
   for_each = local.ingress_manifest_artifacts
 

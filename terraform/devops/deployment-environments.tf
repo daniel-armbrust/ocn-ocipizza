@@ -5,7 +5,7 @@
 resource "oci_devops_deploy_environment" "oke_gru" {
   project_id              = oci_devops_project.ocipizza.id
   display_name            = "oke-gru"
-  description             = "Cluster OKE de GRU usado pelos Deployment Pipelines."
+  description             = "Cluster OKE de GRU usado pelos Deployment Pipelines via VCN-SERVICES."
   deploy_environment_type = "OKE_CLUSTER"
   cluster_id              = var.oke_gru_cluster_id
 

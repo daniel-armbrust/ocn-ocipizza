@@ -574,6 +574,19 @@ commit exportado pelo Build Spec na variável `BUILDRUN_HASH`.
 
 ## Execução
 
+### Ambiente privado dos Deployment Pipelines OKE
+
+O ambiente privado do OCI DevOps usa a sub-rede `services` da VCN-SERVICES. O
+resolver dessa VCN recebe as Private Views regionais, incluindo a view padrão
+da VCN-OKE, para resolver o hostname privado do Kubernetes API Server. Quando
+essa associação é criada depois do Deployment Environment, a alteração da
+descrição força o OCI DevOps a recriar o endpoint privado e reavaliar o DNS.
+
+O pipeline completo utiliza o parâmetro automático `BUILDRUN_HASH`, transmitido
+ao Deployment Pipeline pelo stage `TRIGGER_DEPLOYMENT_PIPELINE`. Por isso, o
+deployment completo deve ser iniciado pelo Build Pipeline `ocipizza-pipeline`,
+e não manualmente pelo console.
+
 Execute sempre a partir deste diretório:
 
 ```bash

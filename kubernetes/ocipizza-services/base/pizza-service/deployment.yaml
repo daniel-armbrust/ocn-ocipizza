@@ -59,6 +59,10 @@ spec:
       # padrão de seccomp disponibilizado pelo runtime do cluster.
       securityContext:
         runAsNonRoot: true
+        # O usuário app das imagens é criado com UID/GID 1000 no Dockerfile.
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
 
