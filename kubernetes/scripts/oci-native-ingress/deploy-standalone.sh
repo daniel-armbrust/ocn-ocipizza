@@ -254,6 +254,7 @@ clone_repository() {
 # Instala ou atualiza o chart com os parâmetros da rede e do cluster OKE.
 install_controller() {
   local chart_path="${REPOSITORY_DIR}/helm/oci-native-ingress-controller"
+  local crd_manifest="${chart_path}/crds/ingress.oraclecloud.com_ingressclassparameters.yaml"
   local existing_release_namespace
 
   # O namespace pode ter sido criado pelo pipeline de namespaces. O chart
@@ -261,6 +262,23 @@ install_controller() {
   kubectl create namespace "${NATIVE_INGRESS_NAMESPACE}" \
     --dry-run=client \
     --output yaml | kubectl apply --filename - >/dev/null
+
+  # Aplica explicitamente o CRD antes do Helm para que a API esteja registrada
+  # antes de qualquer Deployment Pipeline tentar aplicar seus objetos.
+  if [[ ! -f "${crd_manifest}" ]]; then
+    echo "Erro: manifesto do CRD não encontrado: ${crd_manifest}" >&2
+    return 1
+  fi
+
+  kubectl apply \
+    --server-side \
+    --force-conflicts \
+    --filename "${crd_manifest}"
+
+  kubectl wait \
+    --for=condition=Established \
+    "crd/${INGRESS_CLASS_PARAMETERS_CRD}" \
+    --timeout=180s
 
   # Reutiliza um release existente mesmo que ele tenha sido criado em outro
   # namespace durante uma execução anterior do bootstrap. A busca pelo nome
