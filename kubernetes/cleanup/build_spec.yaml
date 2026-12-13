@@ -23,14 +23,14 @@ steps:
   # Os Ingresses precisam ser removidos antes dos namespaces para que o
   # controlador consiga excluir os Load Balancers gerenciados no OCI.
   - type: Command
-    name: "Remover namespaces de homologação"
+    name: "Remover microsserviços e namespace de homologação"
     timeoutInSeconds: 1800
     command: |
       NAMESPACE_ENVIRONMENT="homol" \
         bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/scripts/cleanup/remove-namespaces.sh"
 
   - type: Command
-    name: "Remover namespaces de produção"
+    name: "Remover microsserviços e namespace de produção"
     timeoutInSeconds: 1800
     command: |
       NAMESPACE_ENVIRONMENT="prod" \

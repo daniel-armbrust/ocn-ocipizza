@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
-# Remove o namespace de um ambiente nos clusters OKE de GRU e VCP.
-# Esta operação é destrutiva e deve ser executada somente pela pipeline de cleanup.
+# Remove todos os microsserviços e recursos ao excluir o namespace do ambiente
+# nos clusters OKE de GRU e VCP. Esta operação é destrutiva e deve ser
+# executada somente pela pipeline de cleanup.
 set -euo pipefail
 
 cat <<'EOF'
@@ -12,7 +13,7 @@ cat <<'EOF'
  ╚██████╔╝╚██████╗██║    ██║     ██║███████╗███████╗██║  ██║
   ╚═════╝  ╚═════╝╚═╝    ╚═╝     ╚═╝╚══════╝╚══════╝╚═╝  ╚═╝
 
- OCI Pizza - Cleanup de namespaces Kubernetes
+ OCI Pizza - Cleanup de microsserviços e namespaces Kubernetes
 EOF
 
 : "${NAMESPACE_ENVIRONMENT:?Defina NAMESPACE_ENVIRONMENT como prod ou homol}"
@@ -88,7 +89,7 @@ remove_namespace() {
   namespace="ocipizza-${NAMESPACE_ENVIRONMENT}"
   kubeconfig="${KUBECONFIG_DIR}/${target}"
 
-  echo "Removendo o namespace ${namespace} do cluster ${target}..."
+  echo "Removendo microsserviços e namespace ${namespace} do cluster ${target}..."
   oci ce cluster create-kubeconfig \
     --cluster-id "${cluster_id}" \
     --region "${REGION_NAME}" \
@@ -100,7 +101,7 @@ remove_namespace() {
   chmod 600 -- "${kubeconfig}"
 
   if ! KUBECONFIG="${kubeconfig}" kubectl get namespace "${namespace}" >/dev/null 2>&1; then
-    echo "Namespace ${namespace} não existe no cluster ${target}; nada a remover."
+    echo "Namespace ${namespace} e seus microsserviços não existem no cluster ${target}; nada a remover."
     return
   fi
 
@@ -119,7 +120,7 @@ remove_namespace() {
     exit 1
   fi
 
-  echo "Solicitada a remoção do namespace ${namespace} no cluster ${target}."
+  echo "Solicitada a remoção dos microsserviços e do namespace ${namespace} no cluster ${target}."
 }
 
 install_kubectl
@@ -130,4 +131,4 @@ for target in "GRU_${environment_upper}" "VCP_${environment_upper}"; do
   remove_namespace "${target}"
 done
 
-echo "Cleanup de namespaces ${NAMESPACE_ENVIRONMENT} concluído em GRU e VCP."
+echo "Cleanup de microsserviços e namespaces ${NAMESPACE_ENVIRONMENT} concluído em GRU e VCP."
