@@ -39,7 +39,7 @@ resource "oci_dns_resolver" "this" {
         ] : [
         local.cross_region_dns_addresses[var.region_key].listening
       ]
-      qname_cover_conditions = ["${local.remote_region_key}.ocipizza.internal."]
+      qname_cover_conditions = ["${local.remote_region_key}.ocipizza.internal"]
       source_endpoint_name = (each.key == "services"
         ? oci_dns_resolver_endpoint.cross_region_forwarder[0].name
       : oci_dns_resolver_endpoint.firewall_forwarder[0].name)
