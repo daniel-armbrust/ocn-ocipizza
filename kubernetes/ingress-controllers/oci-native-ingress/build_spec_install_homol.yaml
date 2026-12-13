@@ -1,0 +1,48 @@
+# Build Spec que instala somente o controlador no ambiente de homologação.
+version: 0.1
+component: build
+timeoutInSeconds: 900
+shell: bash
+failImmediatelyOnError: true
+
+steps:
+  - type: Command
+    name: "Instalar OCI Native Ingress em GRU e VCP"
+    timeoutInSeconds: 900
+    command: |
+      set -euo pipefail
+      
+      script="${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/deploy-standalone.sh"
+
+      OKE_CLUSTER_ID="${OKE_INGRESS_GRU_HOMOL_CLUSTER_ID}" \
+      OCI_REGION="sa-saopaulo-1" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${OKE_INGRESS_GRU_HOMOL_OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${OKE_INGRESS_GRU_HOMOL_OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}" \
+      OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="${OKE_INGRESS_GRU_HOMOL_OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID}" \
+      OCI_AUTH_MODE="${OKE_INGRESS_GRU_HOMOL_OCI_AUTH_MODE}" \
+      OCI_NATIVE_INGRESS_AUTH_TYPE="${OKE_INGRESS_GRU_HOMOL_OCI_NATIVE_INGRESS_AUTH_TYPE}" \
+        bash "${script}"
+
+      OKE_CLUSTER_ID="${OKE_INGRESS_VCP_HOMOL_CLUSTER_ID}" \
+      OCI_REGION="sa-vinhedo-1" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${OKE_INGRESS_VCP_HOMOL_OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
+      OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID="${OKE_INGRESS_VCP_HOMOL_OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID}" \
+      OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID="${OKE_INGRESS_VCP_HOMOL_OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID}" \
+      OCI_AUTH_MODE="${OKE_INGRESS_VCP_HOMOL_OCI_AUTH_MODE}" \
+      OCI_NATIVE_INGRESS_AUTH_TYPE="${OKE_INGRESS_VCP_HOMOL_OCI_NATIVE_INGRESS_AUTH_TYPE}" \
+        bash "${script}"
+
+      # Renderiza os manifests sem aplicá-los; a aplicação ocorrerá depois dos serviços.
+      RENDER_ONLY=true OKE_INGRESS_ENVIRONMENT=homol OKE_INGRESS_TARGET=GRU_HOMOL \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-ingress-manifests.sh"
+
+      RENDER_ONLY=true OKE_INGRESS_ENVIRONMENT=homol OKE_INGRESS_TARGET=VCP_HOMOL \
+        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-ingress-manifests.sh"
+
+outputArtifacts:
+  - name: ocipizza-ingress-homol-gru
+    type: BINARY
+    location: "${OCI_WORKSPACE_DIR}/oci-native-ingress-GRU_HOMOL.yaml"
+  - name: ocipizza-ingress-homol-vcp
+    type: BINARY
+    location: "${OCI_WORKSPACE_DIR}/oci-native-ingress-VCP_HOMOL.yaml"

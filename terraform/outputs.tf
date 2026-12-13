@@ -212,12 +212,6 @@ output "devops_oke_gru_deploy_environment_id" {
   value       = module.devops_gru.oke_gru_deploy_environment_id
 }
 
-# O ambiente de VCP permanece desabilitado temporariamente.
-# output "devops_oke_vcp_deploy_environment_id" {
-#   description = "OCID do ambiente OCI DevOps que referencia o cluster OKE de VCP."
-#   value       = module.devops_gru.oke_vcp_deploy_environment_id
-# }
-
 output "vcn_firewall_gru_id" {
   description = "OCID da VCN-FIREWALL em São Paulo."
   value       = module.vcn_firewall_gru.vcn_id

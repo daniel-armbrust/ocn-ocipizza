@@ -320,32 +320,23 @@ module "devops_gru" {
     oci = oci.gru
   }
 
-  compartment_id           = var.compartment_id
-  notification_topic_id    = module.notifications_gru.topic_id
-  github_pat_secret_id     = module.vault_gru.github_pat_secret_id
-  private_subnet_id        = module.vcn_services_gru.subnet_ids.services
-  objectstorage_namespace  = data.oci_objectstorage_namespace.ocipizza.namespace
-  manifest_repository_id   = module.artifact_registry_gru.repository_id
-  admin_service_log_id_gru = module.logging_gru.log_ids["log-admin-service"]
-  admin_service_log_id_vcp = module.logging_vcp.log_ids["log-admin-service"]
-
-  ingress_targets    = local.kubernetes_ingress_targets
-  oke_gru_cluster_id = module.oke_gru.cluster_id
-  oke_vcp_cluster_id = module.oke_vcp.cluster_id
+  compartment_id                            = var.compartment_id
+  notification_topic_id                     = module.notifications_gru.topic_id
+  github_pat_secret_id                      = module.vault_gru.github_pat_secret_id
+  private_subnet_id                         = module.vcn_services_gru.subnet_ids.services
+  objectstorage_namespace                   = data.oci_objectstorage_namespace.ocipizza.namespace
+  manifest_repository_id                    = module.artifact_registry_gru.repository_id
+  admin_service_log_id_gru                  = module.logging_gru.log_ids["log-admin-service"]
+  frontend_service_log_id_gru               = module.logging_gru.log_ids["log-frontend-service"]
+  frontend_service_container_repository_url = module.ocir_gru.frontend_service_repository_url
+  vault_id                                  = module.vault_gru.vault_id
+  redis_host                                = "redis.ocipizza.internal"
+  kubernetes_ingress_targets                = local.kubernetes_ingress_targets
+  oke_gru_cluster_id                        = module.oke_gru.cluster_id
 
   # A VCN-SERVICES possui resolução DNS das VCNs privadas e conectividade
   # roteada com os endpoints privados dos clusters OKE.
   oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
-  oke_vcp_deploy_environment_subnet_id = module.vcn_services_vcp.subnet_ids.services
-
-  mysql_primary_region                        = local.regions.gru
-  mysql_secondary_region                      = local.regions.vcp
-  mysql_primary_host                          = module.dns_private_gru.mysql_write_hostname
-  mysql_primary_db_system_id                  = module.mysql_gru.db_system_id
-  mysql_secondary_db_system_id                = module.mysql_vcp.db_system_id
-  mysql_admin_credentials_secret_id           = module.vault_gru.mysql_admin_credentials_secret_id
-  mysql_replication_credentials_secret_id     = module.vault_gru.mysql_replication_credentials_secret_id
-  user_service_database_credentials_secret_id = module.vault_gru.user_service_database_credentials_secret_id
 
   depends_on = [
     oci_identity_policy.ocipizza_devops,

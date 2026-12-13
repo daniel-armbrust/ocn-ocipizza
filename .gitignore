@@ -224,6 +224,11 @@ kubeconfig.*
 kubernetes/**/secrets/*.env
 kubernetes/**/secrets/*.yaml
 
+# Build Specs versionados do pipeline de Secrets Kubernetes.
+!kubernetes/secrets/
+!kubernetes/secrets/build_spec_homol.yaml
+!kubernetes/secrets/build_spec_prod.yaml
+
 # --------------------------------------------------
 # Documentação gerada
 # --------------------------------------------------

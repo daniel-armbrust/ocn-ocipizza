@@ -306,74 +306,47 @@ Policies e serviços de secrets em vez de credenciais estáticas.
 
 ## Pipelines do OCI DevOps
 
-Os pipelines de CI/CD da aplicação são criados pelo Terraform e executados
-pelo OCI DevOps. O repositório utilizado pelos Managed Builds é o próprio
-Code Repository do OCI Pizza, normalmente na branch `main`.
+Os pipelines são criados pelo Terraform no projeto OCI DevOps e usam o Code
+Repository espelhado do OCI Pizza. Neste momento, o pipeline independente e o
+pipeline orquestrador do `admin-service` estão habilitados. Os demais
+microsserviços serão adicionados seguindo o mesmo padrão.
 
-### Pipeline Kubernetes
+### Pipeline independente do admin-service
 
-A pipeline `kubernetes` é responsável por preparar os recursos Kubernetes
-comuns e instalar o OCI Native Ingress Controller nos clusters OKE de GRU e
-VCP. Ela possui quatro Managed Build stages:
+O `admin-service` possui um Build Pipeline que publica sua imagem no OCIR e os
+manifestos Kustomize no Artifact Registry. Ele também possui Deployment
+Pipelines independentes de homologação e produção para GRU. O pipeline de
+produção possui um stage `MANUAL_APPROVAL` antes do stage OKE; homologação é
+aplicada sem aprovação. A implantação em VCP será adicionada quando o ambiente
+de deployment correspondente for habilitado.
 
-1. `create-kubernetes-namespaces-prod` cria os namespaces de produção nos
-   clusters de GRU e VCP.
-2. `create-kubernetes-namespaces-homol` cria os namespaces de homologação nos
-   clusters de GRU e VCP.
-3. `install-oci-native-ingress-prod` instala o controlador e aplica os
-   manifests de produção em GRU e VCP.
-4. `install-oci-native-ingress-homol` instala o controlador e aplica os
-   manifests de homologação em GRU e VCP.
+O pipeline completo da aplicação será adicionado quando os demais
+microsserviços forem incorporados à estrutura `terraform/devops/`.
 
-Os stages de namespace recebem somente `NAMESPACE_ENVIRONMENT` no Build Spec,
-com valor fixo `prod` ou `homol`. O script deriva o namespace da aplicação e a
-chave regional a partir desse ambiente e do destino do cluster; não é
-necessário configurar variáveis adicionais para isso.
+O hash da execução (`BUILDRUN_HASH`) identifica tanto a tag da imagem quanto a
+versão dos manifestos no Artifact Registry. Assim, o deployment usa exatamente
+os artefatos produzidos pelo build correspondente.
 
-Cada stage de Ingress depende do stage de namespace do mesmo ambiente. Os
-manifests são renderizados com Kustomize e aplicados nos clusters pelo script
-`kubernetes/ingress-controllers/oci-native-ingress/scripts/apply-ingress-manifests.sh`.
-Os manifests renderizados também são publicados como artefatos do Managed
-Build.
+Os Managed Builds usam Oracle Linux 8, 2 OCPUs, 4 GB de memória e acesso
+privado pela VCN de serviços. O timeout padrão de cada stage é 1.200 segundos.
 
-O script `deploy-standalone.sh` é idempotente. Se uma execução concorrente ou
-uma tentativa anterior deixar o Helm registrando o mesmo release, o script
-aguarda e repete a operação sem remover um release saudável.
+### Ordem recomendada
 
-Cada execução usa o `OCI_BUILD_RUN_ID` para gerar um identificador imutável de
-40 caracteres (`BUILDRUN_HASH`). Esse identificador é usado simultaneamente na
-tag da imagem e na versão dos artefatos de manifesto. Assim, uma nova execução
-do mesmo commit pode publicar novamente sem colidir com um artefato já
-existente; o hash do commit continua sendo exibido nos logs para rastreabilidade.
-O stage que dispara o deployment encaminha esse parâmetro ao pipeline de
-deployment para que os artefatos sejam resolvidos com a mesma versão.
+Para uma alteração do `admin-service`, execute seu Build Pipeline e, depois, o
+Deployment Pipeline de homologação ou produção correspondente. O namespace e o
+OCI Native Ingress precisam estar disponíveis antes de aplicar os manifestos.
 
-Os runners usam, por padrão, Oracle Linux 8, 2 OCPUs, 4 GB de memória e
-Private Access pela sub-rede privada configurada no Terraform. O timeout padrão
-de um stage é 1.200 segundos (20 minutos). Os stages de instalação do Ingress
-utilizam o dobro desse valor, pois instalam o cert-manager, o controlador e
-aguardam os deployments ficarem disponíveis.
+O `ocipizza-pipeline` executa o build do `admin-service`, publica a imagem e os
+manifestos e dispara os deployments de homologação e produção. A preparação do
+Kubernetes ainda será adicionada posteriormente.
 
-### Ordem recomendada para preparar e publicar a aplicação
+#### Parâmetros previstos para os futuros pipelines Kubernetes
 
-Para uma execução completa em OCI, utilize esta sequência:
+Os parâmetros abaixo ainda não são utilizados pelo pipeline independente do
+`admin-service`. Eles documentam o contrato que será reutilizado quando o
+pipeline completo e os pipelines de Kubernetes forem reintroduzidos.
 
-1. Execute o `terraform apply` para criar ou atualizar a infraestrutura.
-2. Execute os stages de namespace da pipeline `Kubernetes` para criar
-   `ocipizza-prod` ou `ocipizza-homol` nos clusters de destino.
-3. Execute a pipeline `bootstrap-ocipizza`, que inicializa o MySQL e os
-   serviços que possuem bootstrap (`user-service`, `pizza-service` e
-   `delivery-service`).
-4. Execute os Build Pipelines dos microsserviços para publicar as imagens e os
-   manifestos Kustomize.
-5. Execute os Deployment Pipelines para aplicar os manifestos nos namespaces.
-
-Os Deployment Pipelines pressupõem que o namespace de destino já exista. O
-bootstrap inicializa dados e bancos, mas não cria namespaces Kubernetes.
-
-#### Parâmetros da pipeline
-
-O Terraform cria os parâmetros para cada destino. O nome completo segue o
+O Terraform cria parâmetros para os pipelines Kubernetes futuros. O nome completo segue o
 padrão `OKE_INGRESS_<DESTINO>_<PARAMETRO>`, em que `<DESTINO>` pode ser:
 
 - `GRU_PROD`: produção em sa-saopaulo-1;
@@ -431,7 +404,7 @@ diferentes: o primeiro autentica o OCI CLI usado pelo Managed Build; o segundo
 `OCI_NATIVE_INGRESS_AUTH_TYPE` recebe `instance`, e não
 `instance_principal`.
 
-Os Build Specs específicos ficam em:
+Os Build Specs de Kubernetes ficam em:
 
 ```text
 kubernetes/namespaces/build_spec_prod.yaml
@@ -440,9 +413,10 @@ kubernetes/ingress-controllers/oci-native-ingress/build_spec_prod.yaml
 kubernetes/ingress-controllers/oci-native-ingress/build_spec_homol.yaml
 ```
 
-O Terraform correspondente está organizado em
-`terraform/devops/kubernetes/`, com módulos separados para namespaces e
-Ingress Controllers.
+O Terraform correspondente está centralizado em `terraform/devops/`. O build do
+`admin-service` fica em `build-pipelines/admin-service/` e seus deployments em
+`deployment-pipelines/admin-service/`. Os demais serviços serão adicionados
+seguindo o mesmo padrão.
 
 ## Qualidade e CI/CD
 

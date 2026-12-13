@@ -20,7 +20,7 @@ resource "oci_redis_redis_cluster" "this" {
 
   lifecycle {
     precondition {
-      condition = (var.region_key == "gru" && var.primary_cluster_id == null) || (var.region_key == "vcp" && var.primary_cluster_id != null)
+      condition     = (var.region_key == "gru" && var.primary_cluster_id == null) || (var.region_key == "vcp" && var.primary_cluster_id != null)
       error_message = "GRU deve ser o cluster primary e VCP deve referenciar o OCID do primary de GRU."
     }
   }

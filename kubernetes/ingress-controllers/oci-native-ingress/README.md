@@ -39,10 +39,11 @@ o add-on do OKE. O script obtém um kubeconfig temporário com
 `oci ce cluster create-kubeconfig` e, por padrão, utiliza
 `OCI_AUTH_MODE=resource_principal`, adequado ao OCI DevOps.
 
-Os arquivos `build_spec_prod.yaml` e `build_spec_homol.yaml` executam o script
-`scripts/apply-ingress-manifests.sh`, que aplica os overlays
-de GRU e VCP do ambiente correspondente. Cada Managed Build publica os
-manifestos renderizados como artefato binário.
+Os arquivos `build_spec_install_prod.yaml` e
+`build_spec_install_homol.yaml` executam o script
+`scripts/deploy-standalone.sh` para instalar somente o controlador. A aplicação
+dos manifests de Ingress ocorre em uma etapa posterior, por meio do script
+`scripts/apply-ingress-manifests.sh`.
 
 O script mantém um kubeconfig temporário separado para cada cluster e remove
 esses arquivos ao final da execução.
@@ -113,8 +114,8 @@ valor específico de ambiente no Git.
 
 As demais annotations do Load Balancer também são configuráveis pela pipeline:
 porta do listener, timeout de conexão e parâmetros do health check. O
-`build_spec_prod.yaml` e `build_spec_homol.yaml` recebem esses valores da
-pipeline, permitindo substituí-los sem alterar os manifests.
+Os Build Specs de instalação recebem esses valores da pipeline, permitindo
+substituí-los sem alterar os manifests.
 
 O renderizador deve executar `envsubst` somente para as variáveis definidas
 acima e, em seguida, executar:

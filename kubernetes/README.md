@@ -17,6 +17,7 @@ kubernetes/
 ├── ingress-controllers/
 │   └── oci-native-ingress/
 ├── namespaces/
+├── secrets/
 └── cleanup/
 ```
 
@@ -42,6 +43,30 @@ reservado é aplicado em `spec.reservedPublicAddressId` de
 `IngressClassParameters` por meio de
 `OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID`; nenhum desses valores deve
 ser gravado diretamente nos manifests versionados.
+
+## Preparação pelo pipeline completo
+
+O pipeline `ocipizza-pipeline` possui stages específicos em
+`terraform/devops/ocipizza-pipeline/kubernetes/`. Em cada ambiente, a execução
+segue esta ordem:
+
+1. cria ou confirma os namespaces `ocipizza-homol` ou `ocipizza-prod` em GRU e
+   VCP;
+2. lê os valores necessários do OCI Vault e aplica os Secrets do
+   `admin-service` e do `frontend-service`;
+3. instala o OCI Native Ingress Controller pelo chart oficial.
+4. implanta os serviços da aplicação nos namespaces de homologação e produção;
+5. aplica os manifests de `Ingress` depois dos serviços, solicitando os Load
+   Balancers somente quando os backends já estiverem disponíveis.
+
+A instalação do controlador não aplica os manifests de `Ingress` da aplicação.
+Esses manifests devem ser aplicados depois que os serviços estiverem
+implantados, pois é o recurso `Ingress` que solicita o Load Balancer ao
+controlador.
+
+O pipeline renderiza os manifests durante a preparação do Kubernetes e os
+publica no Artifact Registry. O Deployment Pipeline aplica o artefato regional
+correspondente como seu último stage, depois dos deployments dos serviços.
 
 ## Autenticação no OCI Container Registry
 
@@ -119,6 +144,7 @@ OCI Vault:
 scripts/
 ├── admin-service-secrets.sh
 ├── frontend-service-secrets.sh
+├── ocir-secret.sh
 ├── user-service-secrets.sh
 └── lib/
     └── secrets.sh
@@ -129,6 +155,9 @@ Os scripts exigem `ENVIRONMENT`, `REGION_KEY`, `KUBERNETES_NAMESPACE` e
 exigem `REDIS_HOST`; `REDIS_PORT` é opcional e usa `6379` por padrão. A
 autenticação padrão da OCI CLI é `resource_principal`, adequada ao OCI
 DevOps, e pode ser alterada por `OCI_AUTH_MODE`.
+
+O `ocir-secret.sh` lê `ocipizza-ocir-credentials` no Vault e materializa o
+`ocir-secret` em cada namespace antes dos deployments dos serviços.
 
 Os valores sensíveis são escritos somente em um diretório temporário com
 permissão restrita, aplicado com `kubectl` e removido ao final da execução.

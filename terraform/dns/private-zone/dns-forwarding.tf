@@ -6,13 +6,13 @@
 resource "oci_dns_resolver_endpoint" "cross_region_listener" {
   count = var.cross_region_dns == null ? 0 : 1
 
-  name             = "dns_listener_${var.region_key}_cross_region"
-  resolver_id      = data.oci_core_vcn_dns_resolver_association.this["services"].dns_resolver_id
-  subnet_id        = var.cross_region_dns.resolver_endpoint_subnet_id
-  scope            = "PRIVATE"
-  endpoint_type    = "VNIC"
-  is_listening     = true
-  is_forwarding    = false
+  name              = "dns_listener_${var.region_key}_cross_region"
+  resolver_id       = data.oci_core_vcn_dns_resolver_association.this["services"].dns_resolver_id
+  subnet_id         = var.cross_region_dns.resolver_endpoint_subnet_id
+  scope             = "PRIVATE"
+  endpoint_type     = "VNIC"
+  is_listening      = true
+  is_forwarding     = false
   listening_address = local.cross_region_dns_addresses[var.region_key].listening
 }
 

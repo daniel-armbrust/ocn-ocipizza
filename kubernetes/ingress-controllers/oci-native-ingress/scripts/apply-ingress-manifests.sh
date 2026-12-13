@@ -13,6 +13,11 @@ case "${OKE_INGRESS_ENVIRONMENT}" in
     ;;
 esac
 
+# Quando habilitado, somente renderiza o manifesto para um artefato posterior.
+# A aplicação no cluster ocorre no Deployment Pipeline, depois dos serviços.
+RENDER_ONLY="${RENDER_ONLY:-false}"
+OKE_INGRESS_TARGET="${OKE_INGRESS_TARGET:-}"
+
 # O Build Spec fornece os parâmetros dos quatro destinos da pipeline.
 SOURCE_DIR="${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress"
 KUSTOMIZE_SOURCE="${OCI_WORKSPACE_DIR}/oci-native-ingress-kustomize"
@@ -87,7 +92,9 @@ apply_target() {
   local overlay="${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"
   local manifest="${KUSTOMIZE_SOURCE}/${target}.yaml"
 
-  export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
+  if [[ "${RENDER_ONLY}" != "true" ]]; then
+    export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
+  fi
   export REGION_KEY="${region_key}"
   export KUBERNETES_NAMESPACE="${kubernetes_namespace}"
   export OCI_NATIVE_INGRESS_HOST="${ingress_host}"
@@ -113,20 +120,24 @@ apply_target() {
   done
 
   kubectl kustomize "${overlay}" > "${manifest}"
-  kubectl apply --filename "${manifest}"
+  if [[ "${RENDER_ONLY}" != "true" ]]; then
+    kubectl apply --filename "${manifest}"
 
   # Confirma que os objetos essenciais foram criados com os nomes esperados.
   # Sem esta validação, o pipeline poderia terminar com o controlador ativo,
   # mas sem um Ingress associado a uma IngressClass existente.
-  kubectl get ingressclass "${ingress_class_name}" >/dev/null
-  
-  kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
-    --namespace "${kubernetes_namespace}" >/dev/null
-  
-  kubectl get ingress "ocipizza-application-ingress-${environment}" \
-    --namespace "${kubernetes_namespace}" >/dev/null
-  
-  echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."
+    kubectl get ingressclass "${ingress_class_name}" >/dev/null
+
+    kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
+      --namespace "${kubernetes_namespace}" >/dev/null
+
+    kubectl get ingress "ocipizza-application-ingress-${environment}" \
+      --namespace "${kubernetes_namespace}" >/dev/null
+
+    echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."
+  else
+    echo "Manifesto renderizado para ${target}: ${manifest}"
+  fi
   
   if [[ -s "${OUTPUT_MANIFEST}" ]]; then
     printf '\n---\n' >> "${OUTPUT_MANIFEST}"
@@ -135,7 +146,6 @@ apply_target() {
   cat "${manifest}" >> "${OUTPUT_MANIFEST}"
 }
 
-rm -f -- "${OUTPUT_MANIFEST}"
 rm -rf -- "${KUSTOMIZE_SOURCE}"
 mkdir -p -- "${KUSTOMIZE_SOURCE}"
 cp -R "${SOURCE_DIR}/base" "${KUSTOMIZE_SOURCE}/base"
@@ -145,8 +155,22 @@ install_kubectl
 
 # Os steps anteriores do Build Spec já instalaram os controladores e geraram
 # os kubeconfigs de GRU e VCP.
-for target in "GRU_${OKE_INGRESS_ENVIRONMENT^^}" "VCP_${OKE_INGRESS_ENVIRONMENT^^}"; do
+if [[ -n "${OKE_INGRESS_TARGET}" ]]; then
+  targets=("${OKE_INGRESS_TARGET}")
+else
+  targets=("GRU_${OKE_INGRESS_ENVIRONMENT^^}" "VCP_${OKE_INGRESS_ENVIRONMENT^^}")
+fi
+
+for target in "${targets[@]}"; do
+  if [[ "${RENDER_ONLY}" == "true" ]]; then
+    OUTPUT_MANIFEST="${OCI_WORKSPACE_DIR}/oci-native-ingress-${target}.yaml"
+    rm -f -- "${OUTPUT_MANIFEST}"
+  fi
   apply_target "${target}"
 done
 
-echo "Manifests aplicados em GRU e VCP para ${OKE_INGRESS_ENVIRONMENT}: ${OUTPUT_MANIFEST}"
+if [[ "${RENDER_ONLY}" == "true" ]]; then
+  echo "Manifests renderizados para ${OKE_INGRESS_ENVIRONMENT}: ${OUTPUT_MANIFEST}"
+else
+  echo "Manifests aplicados em GRU e VCP para ${OKE_INGRESS_ENVIRONMENT}: ${OUTPUT_MANIFEST}"
+fi
