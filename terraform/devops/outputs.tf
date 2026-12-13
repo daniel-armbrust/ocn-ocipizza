@@ -62,3 +62,8 @@ output "ocipizza_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline completo da aplicação OCI Pizza."
   value       = module.ocipizza_pipeline.deploy_pipeline_id
 }
+
+output "ocipizza_cleanup_pipeline_id" {
+  description = "OCID do pipeline de cleanup do OCI Pizza."
+  value       = module.ocipizza_cleanup_pipeline.build_pipeline_id
+}

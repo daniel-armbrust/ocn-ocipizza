@@ -9,7 +9,7 @@ SERVICE_SECRET_NAME="ocir-secret"
 OCIR_VAULT_SECRET_NAME="ocipizza-ocir-credentials"
 
 # Carrega as funções comuns de leitura do OCI Vault e aplicação no Kubernetes.
-source "$SCRIPT_DIR/lib/secrets.sh"
+source "$SCRIPT_DIR/../secrets/secrets-functions.sh"
 
 : "${OCIR_REGISTRY:=gru.ocir.io}"
 

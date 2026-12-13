@@ -14,4 +14,4 @@ steps:
     name: "Criar namespaces de produção em GRU e VCP"
     timeoutInSeconds: 1800
     command: |
-      bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/namespaces/scripts/apply-namespaces.sh"
+      bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/scripts/namespaces/apply-namespaces.sh"
