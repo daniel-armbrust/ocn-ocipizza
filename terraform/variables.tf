@@ -104,3 +104,14 @@ variable "oci_auth_mode" {
     error_message = "oci_auth_mode deve ser instance_principal ou resource_principal."
   }
 }
+
+variable "devops_oci_auth_mode" {
+  description = "Modo de autenticação usado pelo OCI DevOps para acessar os clusters e serviços OCI."
+  type        = string
+  default     = "resource_principal"
+
+  validation {
+    condition     = contains(["instance_principal", "resource_principal"], var.devops_oci_auth_mode)
+    error_message = "devops_oci_auth_mode deve ser instance_principal ou resource_principal."
+  }
+}

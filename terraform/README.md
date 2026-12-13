@@ -184,6 +184,7 @@ O Terraform recebe variáveis de ambiente com o prefixo `TF_VAR_`.
 | `TF_VAR_ocir_username` | Sim | — | Username completo usado pelas pipelines para autenticação no OCIR. |
 | `TF_VAR_ocir_auth_token` | Sim | — | Auth Token armazenado no Vault para criar o `ocir-secret` no OKE. |
 | `TF_VAR_oci_auth_mode` | Não | `instance_principal` | Modo de autenticação OCI propagado aos pipelines e workloads. |
+| `TF_VAR_devops_oci_auth_mode` | Não | `resource_principal` | Modo de autenticação usado pelos scripts do OCI DevOps para acessar OKE e serviços OCI. |
 | `TF_VAR_iam_dynamic_group_name` | Não | `ocipizza-instances` | Nome do dynamic group dos workloads. |
 | `TF_VAR_iam_policy_name` | Não | `ocipizza-instance-principals` | Nome da policy dos workloads. |
 | `TF_VAR_devops_dynamic_group_name` | Não | `ocipizza-devops` | Nome do dynamic group do OCI DevOps. |

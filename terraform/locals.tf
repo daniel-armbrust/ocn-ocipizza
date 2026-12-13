@@ -26,7 +26,7 @@ locals {
       oci_native_ingress_healthcheck_retries               = "3"
       oci_native_ingress_min_bandwidth_mbps                = "10"
       oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = var.oci_auth_mode
+      oci_auth_mode                                        = var.devops_oci_auth_mode
       oci_native_ingress_auth_type                         = "instance"
     }
 
@@ -43,7 +43,7 @@ locals {
       oci_native_ingress_healthcheck_retries               = "3"
       oci_native_ingress_min_bandwidth_mbps                = "10"
       oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = var.oci_auth_mode
+      oci_auth_mode                                        = var.devops_oci_auth_mode
       oci_native_ingress_auth_type                         = "instance"
     }
 
@@ -60,7 +60,7 @@ locals {
       oci_native_ingress_healthcheck_retries               = "3"
       oci_native_ingress_min_bandwidth_mbps                = "10"
       oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = var.oci_auth_mode
+      oci_auth_mode                                        = var.devops_oci_auth_mode
       oci_native_ingress_auth_type                         = "instance"
     }
 
@@ -77,7 +77,7 @@ locals {
       oci_native_ingress_healthcheck_retries               = "3"
       oci_native_ingress_min_bandwidth_mbps                = "10"
       oci_native_ingress_max_bandwidth_mbps                = "100"
-      oci_auth_mode                                        = var.oci_auth_mode
+      oci_auth_mode                                        = var.devops_oci_auth_mode
       oci_native_ingress_auth_type                         = "instance"
     }
   }

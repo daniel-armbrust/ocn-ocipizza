@@ -32,6 +32,7 @@ OCI_REGION="${OCI_REGION:-}"
 WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-${TMPDIR:-/tmp}}"
 TOOLS_DIR="${WORKSPACE_DIR}/oci-native-ingress-tools"
 KUBECTL_VERSION="${KUBECTL_VERSION:-v1.31.4}"
+INGRESS_CLASS_PARAMETERS_CRD="ingressclassparameters.ingress.oraclecloud.com"
 KUBECONFIG_WAS_PROVIDED="false"
 
 if [[ -n "${KUBECONFIG:-}" ]]; then
@@ -342,6 +343,36 @@ install_controller() {
   return 1
 }
 
+# Aguarda o registro do CRD usado pelos manifests de Ingress da aplicação.
+wait_for_ingress_api() {
+  local attempt
+
+  echo "Aguardando o CRD ${INGRESS_CLASS_PARAMETERS_CRD} ser registrado..."
+  if ! kubectl wait \
+    --for=condition=Established \
+    "crd/${INGRESS_CLASS_PARAMETERS_CRD}" \
+    --timeout=180s; then
+    echo "Erro: o CRD ${INGRESS_CLASS_PARAMETERS_CRD} não foi estabelecido." >&2
+    kubectl get crd "${INGRESS_CLASS_PARAMETERS_CRD}" >&2 || true
+    return 1
+  fi
+
+  for attempt in {1..30}; do
+    if kubectl api-resources \
+      --api-group=ingress.oraclecloud.com 2>/dev/null \
+      | awk '$1 == "ingressclassparameters" { found = 1 } END { exit !found }'; then
+      echo "A API IngressClassParameters está disponível."
+      return 0
+    fi
+
+    echo "Aguardando a API IngressClassParameters ficar disponível (${attempt}/30)..."
+    sleep 2
+  done
+
+  echo "Erro: a API IngressClassParameters não ficou disponível." >&2
+  return 1
+}
+
 # Confirma que os pods do controlador foram criados e estão prontos.
 verify_installation() {
   local controller_pods=""
@@ -441,6 +472,8 @@ verify_installation() {
     --namespace "${NATIVE_INGRESS_NAMESPACE}" \
     --selector='app.kubernetes.io/name=oci-native-ingress-controller' \
     --output wide
+
+  wait_for_ingress_api
 }
 
 # Execução principal
