@@ -352,6 +352,7 @@ wait_for_ingress_api() {
     --for=condition=Established \
     "crd/${INGRESS_CLASS_PARAMETERS_CRD}" \
     --timeout=180s; then
+    
     echo "Erro: o CRD ${INGRESS_CLASS_PARAMETERS_CRD} não foi estabelecido." >&2
     kubectl get crd "${INGRESS_CLASS_PARAMETERS_CRD}" >&2 || true
     return 1
@@ -361,6 +362,7 @@ wait_for_ingress_api() {
     if kubectl api-resources \
       --api-group=ingress.oraclecloud.com 2>/dev/null \
       | awk '$1 == "ingressclassparameters" { found = 1 } END { exit !found }'; then
+      
       echo "A API IngressClassParameters está disponível."
       return 0
     fi
