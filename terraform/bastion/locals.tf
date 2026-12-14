@@ -3,7 +3,7 @@
 #
 
 locals {
-  bastion_type = "standard"
+  bastion_type = "STANDARD"
 
   client_cidr_block_allow_list = coalesce(
     var.client_cidr_block_allow_list,
