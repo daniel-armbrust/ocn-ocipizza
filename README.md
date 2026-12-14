@@ -320,8 +320,10 @@ produção possui um stage `MANUAL_APPROVAL` antes do stage OKE; homologação �
 aplicada sem aprovação. A implantação em VCP será adicionada quando o ambiente
 de deployment correspondente for habilitado.
 
-O pipeline completo da aplicação será adicionado quando os demais
-microsserviços forem incorporados à estrutura `terraform/devops/`.
+O `ocipizza-pipeline` também prepara o Kubernetes, publica o CRD do OCI Native
+Ingress como artefato separado e dispara o Deployment Pipeline completo sem
+aprovação manual. A ordem do deployment é: CRD, serviços e, somente depois,
+os manifestos `IngressClassParameters`, `IngressClass` e `Ingress`.
 
 O hash da execução (`BUILDRUN_HASH`) identifica tanto a tag da imagem quanto a
 versão dos manifestos no Artifact Registry. Assim, o deployment usa exatamente
@@ -336,9 +338,11 @@ Para uma alteração do `admin-service`, execute seu Build Pipeline e, depois, o
 Deployment Pipeline de homologação ou produção correspondente. O namespace e o
 OCI Native Ingress precisam estar disponíveis antes de aplicar os manifestos.
 
-O `ocipizza-pipeline` executa o build do `admin-service`, publica a imagem e os
-manifestos e dispara os deployments de homologação e produção. A preparação do
-Kubernetes ainda será adicionada posteriormente.
+O `ocipizza-pipeline` executa os builds dos serviços, prepara namespaces e
+Secrets, instala o controlador OCI Native Ingress e publica seus artefatos.
+No Deployment Pipeline, um stage separado registra o CRD antes dos serviços;
+os manifestos de Ingress só são aplicados depois que os backends estiverem
+implantados.
 
 #### Parâmetros previstos para os futuros pipelines Kubernetes
 

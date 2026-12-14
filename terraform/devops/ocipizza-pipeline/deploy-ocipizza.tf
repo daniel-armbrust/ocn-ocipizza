@@ -22,6 +22,25 @@ resource "oci_devops_deploy_pipeline" "ocipizza" {
   }
 }
 
+# Registra o CRD antes que o OCI DevOps tente validar IngressClassParameters.
+# Esse stage é separado porque o Deployment Pipeline valida os tipos do
+# manifesto antes de aplicá-lo no cluster.
+resource "oci_devops_deploy_stage" "ingress_crd" {
+  deploy_pipeline_id = oci_devops_deploy_pipeline.ocipizza.id
+  deploy_stage_type  = "OKE_DEPLOYMENT"
+  display_name       = "apply-oci-native-ingress-crd-gru"
+  description        = "Registra o CRD IngressClassParameters no OKE de GRU."
+
+  deploy_stage_predecessor_collection {
+    items {
+      id = oci_devops_deploy_pipeline.ocipizza.id
+    }
+  }
+
+  oke_cluster_deploy_environment_id       = var.oke_gru_deploy_environment_id
+  kubernetes_manifest_deploy_artifact_ids = [module.kubernetes.ingress_crd_artifact_ids["homol"]]
+}
+
 # Os serviços de homologação podem ser implantados em paralelo.
 resource "oci_devops_deploy_stage" "admin_service_homol" {
   deploy_pipeline_id = oci_devops_deploy_pipeline.ocipizza.id
@@ -30,6 +49,10 @@ resource "oci_devops_deploy_stage" "admin_service_homol" {
   description        = "Implanta o admin-service em homologação no OKE de GRU."
 
   deploy_stage_predecessor_collection {
+    items {
+      id = oci_devops_deploy_stage.ingress_crd.id
+    }
+
     items {
       id = oci_devops_deploy_pipeline.ocipizza.id
     }
@@ -48,6 +71,10 @@ resource "oci_devops_deploy_stage" "frontend_service_homol" {
 
   deploy_stage_predecessor_collection {
     items {
+      id = oci_devops_deploy_stage.ingress_crd.id
+    }
+
+    items {
       id = oci_devops_deploy_pipeline.ocipizza.id
     }
   }
@@ -65,6 +92,10 @@ resource "oci_devops_deploy_stage" "admin_service_prod" {
   description        = "Implanta o admin-service em produção no OKE de GRU."
 
   deploy_stage_predecessor_collection {
+    items {
+      id = oci_devops_deploy_stage.ingress_crd.id
+    }
+
     items {
       id = oci_devops_deploy_stage.admin_service_homol.id
     }
@@ -87,6 +118,10 @@ resource "oci_devops_deploy_stage" "frontend_service_prod" {
 
   deploy_stage_predecessor_collection {
     items {
+      id = oci_devops_deploy_stage.ingress_crd.id
+    }
+
+    items {
       id = oci_devops_deploy_stage.admin_service_homol.id
     }
 
@@ -100,7 +135,7 @@ resource "oci_devops_deploy_stage" "frontend_service_prod" {
   namespace                               = "ocipizza-prod"
 }
 
-# O Ingress só é aplicado depois que os serviços de produção estiverem
+# O Ingress só é aplicado depois que os serviços do ambiente estiverem
 # implantados, permitindo que o controlador encontre os backends existentes.
 resource "oci_devops_deploy_stage" "ingress_homol_gru" {
   deploy_pipeline_id = oci_devops_deploy_pipeline.ocipizza.id

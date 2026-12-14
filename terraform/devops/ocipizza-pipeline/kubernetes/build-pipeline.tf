@@ -145,6 +145,11 @@ resource "oci_devops_build_pipeline_stage" "deliver_ingress_manifests" {
 
   deliver_artifact_collection {
     items {
+      artifact_id   = oci_devops_deploy_artifact.ingress_crd[each.key].id
+      artifact_name = "ocipizza-ingress-${each.key}-crd"
+    }
+
+    items {
       artifact_id   = oci_devops_deploy_artifact.ingress_manifest["${each.key}_gru"].id
       artifact_name = "ocipizza-ingress-${each.key}-gru"
     }

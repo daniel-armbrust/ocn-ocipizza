@@ -40,4 +40,16 @@ locals {
       path = "ocipizza-pipeline/kubernetes/prod/vcp/manifest.yaml"
     }
   }
+
+  ingress_crd_artifacts = {
+    homol = {
+      name = "ocipizza-ingress-crd-homol"
+      path = "ocipizza-pipeline/kubernetes/homol/crd.yaml"
+    }
+
+    prod = {
+      name = "ocipizza-ingress-crd-prod"
+      path = "ocipizza-pipeline/kubernetes/prod/crd.yaml"
+    }
+  }
 }

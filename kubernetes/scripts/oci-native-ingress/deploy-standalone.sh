@@ -33,6 +33,7 @@ WORKSPACE_DIR="${OCI_WORKSPACE_DIR:-${TMPDIR:-/tmp}}"
 TOOLS_DIR="${WORKSPACE_DIR}/oci-native-ingress-tools"
 KUBECTL_VERSION="${KUBECTL_VERSION:-v1.31.4}"
 INGRESS_CLASS_PARAMETERS_CRD="ingressclassparameters.ingress.oraclecloud.com"
+CRD_OUTPUT_PATH="${CRD_OUTPUT_PATH:-}"
 KUBECONFIG_WAS_PROVIDED="false"
 
 if [[ -n "${KUBECONFIG:-}" ]]; then
@@ -279,6 +280,13 @@ install_controller() {
     --for=condition=Established \
     "crd/${INGRESS_CLASS_PARAMETERS_CRD}" \
     --timeout=180s
+
+  # Publica o CRD como artefato separado quando o pipeline precisar aplicá-lo
+  # novamente antes de validar os manifests Ingress.
+  if [[ -n "${CRD_OUTPUT_PATH}" ]]; then
+    mkdir -p -- "$(dirname -- "${CRD_OUTPUT_PATH}")"
+    cp -- "${crd_manifest}" "${CRD_OUTPUT_PATH}"
+  fi
 
   # Reutiliza um release existente mesmo que ele tenha sido criado em outro
   # namespace durante uma execução anterior do bootstrap. A busca pelo nome

@@ -22,6 +22,11 @@ output "ingress_manifest_artifact_ids" {
   value       = { for key, artifact in oci_devops_deploy_artifact.ingress_manifest : key => artifact.id }
 }
 
+output "ingress_crd_artifact_ids" {
+  description = "IDs dos artefatos do CRD do OCI Native Ingress por ambiente."
+  value       = { for environment, artifact in oci_devops_deploy_artifact.ingress_crd : environment => artifact.id }
+}
+
 output "ingress_manifest_delivery_stage_ids" {
   description = "IDs dos stages que publicam os manifests do Ingress."
   value       = { for environment, stage in oci_devops_build_pipeline_stage.deliver_ingress_manifests : environment => stage.id }
