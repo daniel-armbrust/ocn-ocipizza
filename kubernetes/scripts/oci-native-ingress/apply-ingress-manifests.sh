@@ -17,7 +17,9 @@ esac
 # A aplicação no cluster ocorre no Deployment Pipeline, depois dos serviços.
 RENDER_ONLY="${RENDER_ONLY:-false}"
 APPLY_PARAMETERS_ONLY="${APPLY_PARAMETERS_ONLY:-false}"
-EXCLUDE_PARAMETERS_FROM_OUTPUT="${EXCLUDE_PARAMETERS_FROM_OUTPUT:-false}"
+# O recurso customizado é aplicado via kubectl durante o Build Pipeline. Ele
+# nunca deve ser publicado no artefato validado pelo Deployment Pipeline.
+EXCLUDE_PARAMETERS_FROM_OUTPUT="${EXCLUDE_PARAMETERS_FROM_OUTPUT:-true}"
 OKE_INGRESS_TARGET="${OKE_INGRESS_TARGET:-}"
 
 # O Build Spec fornece os parâmetros dos quatro destinos da pipeline.
@@ -169,6 +171,13 @@ apply_target() {
       BEGIN { RS = "---"; ORS = "---\n" }
       $0 !~ /kind:[[:space:]]*IngressClassParameters/ { print }
     ' "${manifest}" >> "${OUTPUT_MANIFEST}"
+
+    if grep --quiet --extended-regexp \
+      '^[[:space:]]*kind:[[:space:]]*IngressClassParameters[[:space:]]*$' \
+      "${OUTPUT_MANIFEST}"; then
+      echo "Erro: IngressClassParameters não pode ser publicado no artefato de deployment." >&2
+      exit 1
+    fi
   else
     cat "${manifest}" >> "${OUTPUT_MANIFEST}"
   fi
