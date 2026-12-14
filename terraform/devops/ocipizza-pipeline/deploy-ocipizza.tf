@@ -52,10 +52,6 @@ resource "oci_devops_deploy_stage" "admin_service_homol" {
     items {
       id = oci_devops_deploy_stage.ingress_crd.id
     }
-
-    items {
-      id = oci_devops_deploy_pipeline.ocipizza.id
-    }
   }
 
   oke_cluster_deploy_environment_id       = var.oke_gru_deploy_environment_id
@@ -72,10 +68,6 @@ resource "oci_devops_deploy_stage" "frontend_service_homol" {
   deploy_stage_predecessor_collection {
     items {
       id = oci_devops_deploy_stage.ingress_crd.id
-    }
-
-    items {
-      id = oci_devops_deploy_pipeline.ocipizza.id
     }
   }
 

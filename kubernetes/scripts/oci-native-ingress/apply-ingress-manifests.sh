@@ -16,6 +16,8 @@ esac
 # Quando habilitado, somente renderiza o manifesto para um artefato posterior.
 # A aplicação no cluster ocorre no Deployment Pipeline, depois dos serviços.
 RENDER_ONLY="${RENDER_ONLY:-false}"
+APPLY_PARAMETERS_ONLY="${APPLY_PARAMETERS_ONLY:-false}"
+EXCLUDE_PARAMETERS_FROM_OUTPUT="${EXCLUDE_PARAMETERS_FROM_OUTPUT:-false}"
 OKE_INGRESS_TARGET="${OKE_INGRESS_TARGET:-}"
 
 # O Build Spec fornece os parâmetros dos quatro destinos da pipeline.
@@ -121,20 +123,39 @@ apply_target() {
 
   kubectl kustomize "${overlay}" > "${manifest}"
   if [[ "${RENDER_ONLY}" != "true" ]]; then
-    kubectl apply --filename "${manifest}"
+    if [[ "${APPLY_PARAMETERS_ONLY}" == "true" ]]; then
+      # O OCI DevOps valida os tipos do manifesto antes de aplicá-lo. Como o
+      # CRD acabou de ser registrado, aplique o recurso customizado diretamente
+      # pelo kubectl e deixe os demais recursos para o Deployment Pipeline.
+      local parameters_manifest="${manifest}.parameters"
 
-  # Confirma que os objetos essenciais foram criados com os nomes esperados.
-  # Sem esta validação, o pipeline poderia terminar com o controlador ativo,
-  # mas sem um Ingress associado a uma IngressClass existente.
-    kubectl get ingressclass "${ingress_class_name}" >/dev/null
+      awk '
+        BEGIN { RS = "---"; ORS = "---\n" }
+        $0 ~ /kind:[[:space:]]*IngressClassParameters/ { print }
+      ' "${manifest}" > "${parameters_manifest}"
 
-    kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
-      --namespace "${kubernetes_namespace}" >/dev/null
+      kubectl apply --filename "${parameters_manifest}"
 
-    kubectl get ingress "ocipizza-application-ingress-${environment}" \
-      --namespace "${kubernetes_namespace}" >/dev/null
+      kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
+        --namespace "${kubernetes_namespace}" >/dev/null
 
-    echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."
+      echo "IngressClassParameters aplicado no namespace ${kubernetes_namespace} (${target})."
+    else
+      kubectl apply --filename "${manifest}"
+
+      # Confirma que os objetos essenciais foram criados com os nomes esperados.
+      # Sem esta validação, o pipeline poderia terminar com o controlador ativo,
+      # mas sem um Ingress associado a uma IngressClass existente.
+      kubectl get ingressclass "${ingress_class_name}" >/dev/null
+
+      kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
+        --namespace "${kubernetes_namespace}" >/dev/null
+
+      kubectl get ingress "ocipizza-application-ingress-${environment}" \
+        --namespace "${kubernetes_namespace}" >/dev/null
+
+      echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."
+    fi
   else
     echo "Manifesto renderizado para ${target}: ${manifest}"
   fi
@@ -143,7 +164,14 @@ apply_target() {
     printf '\n---\n' >> "${OUTPUT_MANIFEST}"
   fi
   
-  cat "${manifest}" >> "${OUTPUT_MANIFEST}"
+  if [[ "${EXCLUDE_PARAMETERS_FROM_OUTPUT}" == "true" ]]; then
+    awk '
+      BEGIN { RS = "---"; ORS = "---\n" }
+      $0 !~ /kind:[[:space:]]*IngressClassParameters/ { print }
+    ' "${manifest}" >> "${OUTPUT_MANIFEST}"
+  else
+    cat "${manifest}" >> "${OUTPUT_MANIFEST}"
+  fi
 }
 
 rm -rf -- "${KUSTOMIZE_SOURCE}"

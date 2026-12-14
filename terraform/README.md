@@ -458,8 +458,9 @@ O módulo `devops/kubernetes/` cria a Build Pipeline
 dos respectivos Managed Builds do Ingress: um para produção e outro para
 homologação. Cada Managed Build instala o
 OCI Native Ingress Controller pelo chart oficial, sem usar o add-on do OKE, e
-publica o CRD `IngressClassParameters` separadamente dos demais manifestos.
-O Deployment Pipeline aplica primeiro o CRD, depois os serviços e, por fim, os
+registra o CRD e aplica o recurso `IngressClassParameters` diretamente pelo
+`kubectl`, separando-o dos demais manifestos para evitar falhas de descoberta
+da API no OCI DevOps. O Deployment Pipeline aplica os serviços e, por fim, os
 overlays Kustomize de GRU e VCP do ambiente correspondente. Os
 parâmetros possuem prefixos específicos, como
 `OKE_INGRESS_GRU_PROD_CLUSTER_ID` e

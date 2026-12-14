@@ -320,10 +320,10 @@ produção possui um stage `MANUAL_APPROVAL` antes do stage OKE; homologação �
 aplicada sem aprovação. A implantação em VCP será adicionada quando o ambiente
 de deployment correspondente for habilitado.
 
-O `ocipizza-pipeline` também prepara o Kubernetes, publica o CRD do OCI Native
-Ingress como artefato separado e dispara o Deployment Pipeline completo sem
-aprovação manual. A ordem do deployment é: CRD, serviços e, somente depois,
-os manifestos `IngressClassParameters`, `IngressClass` e `Ingress`.
+O `ocipizza-pipeline` também prepara o Kubernetes, instala o controlador e
+registra o CRD do OCI Native Ingress. O `IngressClassParameters` é aplicado
+diretamente pelo Managed Build depois que o CRD está disponível; o Deployment
+Pipeline aplica os serviços e, somente depois, `IngressClass` e `Ingress`.
 
 O hash da execução (`BUILDRUN_HASH`) identifica tanto a tag da imagem quanto a
 versão dos manifestos no Artifact Registry. Assim, o deployment usa exatamente
