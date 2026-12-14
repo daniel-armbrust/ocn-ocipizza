@@ -46,6 +46,23 @@ module "oke_gru" {
   ssh_public_key          = var.oke_worker_ssh_public_key
 }
 
+# OCI Bastion na subnet do endpoint privado do Kubernetes API em GRU.
+module "bastion_kube_api_gru" {
+  source = "./bastion"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id            = var.compartment_id
+  target_subnet_id          = module.vcn_oke_gru.subnet_ids.kube_api
+  kubernetes_api_private_ip = module.oke_gru.private_endpoint_ip
+  ssh_public_key            = file("${path.root}/keys/bastion.pub")
+  target_port               = 6443
+
+  depends_on = [module.oke_gru]
+}
+
 # Cluster OKE Enhanced em São Paulo com OCI VCN-Native Pod Networking e
 # Virtual Nodes. O módulo será implementado posteriormente. Para usá-lo,
 # comente o módulo Basic acima e descomente este bloco.

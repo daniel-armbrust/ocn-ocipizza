@@ -214,6 +214,30 @@ nos outputs. O Terraform armazena somente seus hashes no state para detectar
 mudanças; os conteúdos são enviados aos scripts do Vault por variáveis de
 ambiente e armazenados diretamente nos Secrets.
 
+## Acesso ao Kubernetes API por Bastion
+
+O módulo `bastion/` cria o OCI Bastion na subnet privada
+`subnet-oke-kube-api-gru`, com uma sessão de port-forward para o endereço
+privado do Kubernetes API Server de GRU na porta `6443`. O allowlist inicial
+da sessão é obtido automaticamente por `scripts/my-public-ip.sh` e aplicado
+como `IP/32`, restringindo o acesso ao endereço público atual do operador.
+Para testes temporários, a variável `client_cidr_block_allow_list` ainda pode
+ser informada explicitamente.
+
+A chave pública `terraform/keys/bastion.pub` é usada para criar a sessão. A
+chave privada correspondente permanece local, ignorada pelo Git, e é usada
+somente pelo script de conexão:
+
+```bash
+cd terraform
+BASTION_SESSION_ID="$(terraform output -raw bastion_kube_api_gru_port_forward_session_id)" \
+  ./bastion/scripts/port-forward-kube-api.sh
+```
+
+O script consulta no OCI o comando SSH oficial da sessão e abre o túnel em
+`localhost:6443`. Uma sessão do Bastion possui TTL máximo de três horas e
+precisa ser recriada quando expirar.
+
 ## IAM
 
 O arquivo `iam.tf` cria somente as identidades e policies consumidas pelos

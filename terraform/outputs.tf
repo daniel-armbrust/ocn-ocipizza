@@ -406,3 +406,19 @@ output "public_ip_load_balancer_homol_vcp_id" {
   description = "OCID do endereço público reservado para homologação em VCP."
   value       = module.public_ip_load_balancer_homol_vcp.public_ip_id
 }
+
+output "bastion_kube_api_gru_id" {
+  description = "OCID do Bastion usado para acessar o OKE de GRU."
+  value       = module.bastion_kube_api_gru.bastion_id
+}
+
+output "bastion_kube_api_gru_port_forward_session_id" {
+  description = "OCID da sessão de port-forward para o Kubernetes API de GRU."
+  value       = module.bastion_kube_api_gru.kubernetes_api_port_forward_session_id
+}
+
+output "bastion_kube_api_gru_port_forward_ssh_metadata" {
+  description = "Metadados SSH da sessão de port-forward do Kubernetes API de GRU."
+  value       = module.bastion_kube_api_gru.kubernetes_api_port_forward_ssh_metadata
+  sensitive   = true
+}

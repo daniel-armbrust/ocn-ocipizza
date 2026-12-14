@@ -26,3 +26,12 @@ output "private_endpoint" {
   description = "Endpoint privado do Kubernetes API."
   value       = oci_containerengine_cluster.this.endpoints[0].private_endpoint
 }
+
+output "private_endpoint_ip" {
+  description = "Endereço IPv4 privado do endpoint do Kubernetes API."
+  value = replace(
+    try(regex("host-([0-9-]+)\\.", oci_containerengine_cluster.this.endpoints[0].private_endpoint)[0], oci_containerengine_cluster.this.endpoints[0].private_endpoint),
+    "-",
+    ".",
+  )
+}

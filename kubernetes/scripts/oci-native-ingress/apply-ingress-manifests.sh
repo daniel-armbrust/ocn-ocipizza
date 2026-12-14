@@ -17,6 +17,7 @@ esac
 # A aplicação no cluster ocorre no Deployment Pipeline, depois dos serviços.
 RENDER_ONLY="${RENDER_ONLY:-false}"
 APPLY_PARAMETERS_ONLY="${APPLY_PARAMETERS_ONLY:-false}"
+
 # O recurso customizado é aplicado via kubectl durante o Build Pipeline. Ele
 # nunca deve ser publicado no artefato validado pelo Deployment Pipeline.
 EXCLUDE_PARAMETERS_FROM_OUTPUT="${EXCLUDE_PARAMETERS_FROM_OUTPUT:-true}"
@@ -124,6 +125,7 @@ apply_target() {
   done
 
   kubectl kustomize "${overlay}" > "${manifest}"
+  
   if [[ "${RENDER_ONLY}" != "true" ]]; then
     if [[ "${APPLY_PARAMETERS_ONLY}" == "true" ]]; then
       # O OCI DevOps valida os tipos do manifesto antes de aplicá-lo. Como o
