@@ -3,6 +3,13 @@
 #
 
 locals {
+  # Usa as chaves públicas locais quando não houver sobrescrita por TF_VAR.
+  ssh_public_keys = {
+    firewall = coalesce(var.firewall_ssh_public_key, file("${path.root}/keys/firewall.pub"))
+    oke      = coalesce(var.oke_worker_ssh_public_key, file("${path.root}/keys/worker-nodes.pub"))
+    bastion  = coalesce(var.bastion_ssh_public_key, file("${path.root}/keys/bastion.pub"))
+  }
+
   # Regiões utilizadas pela composição multi-região da infraestrutura.
   regions = {
     gru = "sa-saopaulo-1"

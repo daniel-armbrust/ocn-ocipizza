@@ -43,13 +43,24 @@ variable "service_principals_policy_name" {
 }
 
 variable "firewall_ssh_public_key" {
-  description = "Conteúdo da chave pública SSH instalada nos Compute Firewalls."
+  description = "Conteúdo opcional da chave pública SSH dos Compute Firewalls."
   type        = string
+  default     = null
+  nullable    = true
 }
 
 variable "oke_worker_ssh_public_key" {
-  description = "Conteúdo da chave pública SSH instalada nos worker nodes do OKE."
+  description = "Conteúdo opcional da chave pública SSH dos worker nodes do OKE."
   type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "bastion_ssh_public_key" {
+  description = "Conteúdo opcional da chave pública SSH usada pelo OCI Bastion."
+  type        = string
+  default     = null
+  nullable    = true
 }
 
 variable "notification_email" {

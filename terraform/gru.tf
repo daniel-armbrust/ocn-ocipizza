@@ -43,7 +43,7 @@ module "oke_gru" {
   load_balancer_subnet_id = module.vcn_oke_gru.subnet_ids.loadbalancer
   kube_api_subnet_id      = module.vcn_oke_gru.subnet_ids.kube_api
   worker_subnet_id        = module.vcn_oke_gru.subnet_ids.worker_nodes
-  ssh_public_key          = var.oke_worker_ssh_public_key
+  ssh_public_key          = local.ssh_public_keys.oke
 }
 
 # OCI Bastion na subnet do endpoint privado do Kubernetes API em GRU.
@@ -57,7 +57,7 @@ module "bastion_kube_api_gru" {
   compartment_id            = var.compartment_id
   target_subnet_id          = module.vcn_oke_gru.subnet_ids.kube_api
   kubernetes_api_private_ip = module.oke_gru.private_endpoint_ip
-  ssh_public_key            = file("${path.root}/keys/bastion.pub")
+  ssh_public_key            = local.ssh_public_keys.bastion
   target_port               = 6443
 
   depends_on = [module.oke_gru]
@@ -392,7 +392,7 @@ module "compute_firewall_1_gru" {
   compartment_id = var.compartment_id
   region_key     = "gru"
   subnet_ids     = module.vcn_firewall_gru.subnet_ids
-  ssh_public_key = var.firewall_ssh_public_key
+  ssh_public_key = local.ssh_public_keys.firewall
 }
 
 # Segundo Compute Firewall em São Paulo, usado como backend do NLB.
@@ -407,7 +407,7 @@ module "compute_firewall_2_gru" {
   region_key     = "gru"
   firewall_index = 2
   subnet_ids     = module.vcn_firewall_gru.subnet_ids
-  ssh_public_key = var.firewall_ssh_public_key
+  ssh_public_key = local.ssh_public_keys.firewall
 }
 
 # NLB privado que distribui o tráfego TCP para os dois firewalls de GRU.

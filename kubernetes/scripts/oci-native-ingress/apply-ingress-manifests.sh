@@ -97,7 +97,7 @@ apply_target() {
   local overlay="${KUSTOMIZE_SOURCE}/overlays/${environment}/${region_key}"
   local manifest="${KUSTOMIZE_SOURCE}/${target}.yaml"
 
-  if [[ "${RENDER_ONLY}" != "true" ]]; then
+  if [[ "${RENDER_ONLY}" != "true" && -z "${KUBECONFIG:-}" ]]; then
     export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
   fi
   export REGION_KEY="${region_key}"

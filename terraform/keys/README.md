@@ -40,13 +40,20 @@ ssh-keygen -y -f worker-nodes
 
 O conteúdo exibido deve corresponder ao conteúdo do arquivo público gerado.
 
-O Terraform lê somente a chave pública do Bastion para criar a sessão de
-port-forward. Antes do `terraform plan` ou `terraform apply`, carregue as
-chaves públicas dos firewalls e dos worker nodes nas variáveis:
+Por padrão, o Terraform lê automaticamente as chaves públicas destes arquivos:
+
+- `terraform/keys/firewall.pub` para `TF_VAR_firewall_ssh_public_key`;
+- `terraform/keys/worker-nodes.pub` para `TF_VAR_oke_worker_ssh_public_key`;
+- `terraform/keys/bastion.pub` para `TF_VAR_bastion_ssh_public_key`.
+
+Não é necessário exportar essas variáveis. Caso queira usar outros arquivos ou
+conteúdos, elas podem ser sobrescritas antes do `terraform plan` ou
+`terraform apply`:
 
 ~~~bash
 export TF_VAR_firewall_ssh_public_key="$(cat $HOME/ocn-ocipizza/terraform/keys/firewall.pub)"
 export TF_VAR_oke_worker_ssh_public_key="$(cat $HOME/ocn-ocipizza/terraform/keys/worker-nodes.pub)"
+export TF_VAR_bastion_ssh_public_key="$(cat $HOME/ocn-ocipizza/terraform/keys/bastion.pub)"
 ~~~
 
 A chave `bastion` é referenciada automaticamente por `terraform/gru.tf` em

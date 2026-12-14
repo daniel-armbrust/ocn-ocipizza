@@ -177,8 +177,9 @@ O Terraform recebe variáveis de ambiente com o prefixo `TF_VAR_`.
 | --- | --- | --- | --- |
 | `TF_VAR_compartment_id` | Sim | — | Compartment que receberá os recursos do OCI Pizza. |
 | `TF_VAR_tenancy_id` | Sim | — | Tenancy usada como root compartment das policies e dos dynamic groups. |
-| `TF_VAR_firewall_ssh_public_key` | Sim | — | Conteúdo da chave pública dos Compute Firewalls. |
-| `TF_VAR_oke_worker_ssh_public_key` | Sim | — | Conteúdo da chave pública dos worker nodes do OKE. |
+| `TF_VAR_firewall_ssh_public_key` | Não | `terraform/keys/firewall.pub` | Conteúdo da chave pública dos Compute Firewalls. |
+| `TF_VAR_oke_worker_ssh_public_key` | Não | `terraform/keys/worker-nodes.pub` | Conteúdo da chave pública dos worker nodes do OKE. |
+| `TF_VAR_bastion_ssh_public_key` | Não | `terraform/keys/bastion.pub` | Conteúdo da chave pública usada pelo OCI Bastion. |
 | `TF_VAR_notification_email` | Sim | — | E-mail inscrito no Topic usado pelo OCI DevOps. |
 | `TF_VAR_github_pat` | Sim | — | PAT armazenado como Secret no OCI Vault para acesso do OCI DevOps ao GitHub. |
 | `TF_VAR_ocir_username` | Sim | — | Username completo usado pelas pipelines para autenticação no OCIR. |
@@ -196,8 +197,6 @@ Exemplo:
 ```bash
 export TF_VAR_compartment_id="ocid1.compartment.oc1..substitua"
 export TF_VAR_tenancy_id="ocid1.tenancy.oc1..substitua"
-export TF_VAR_firewall_ssh_public_key="$(cat $HOME/ocn-ocipizza/terraform/ssh-keys/firewall.pub)"
-export TF_VAR_oke_worker_ssh_public_key="$(cat $HOME/ocn-ocipizza/terraform/ssh-keys/worker-nodes.pub)"
 export TF_VAR_notification_email="seu-email@exemplo.com"
 export TF_VAR_github_pat="github_pat_substitua"
 export TF_VAR_ocir_username="namespace/usuario"
@@ -206,8 +205,9 @@ export TF_VAR_ocir_auth_token="auth_token_substitua"
 export TF_VAR_oci_auth_mode="instance_principal"
 ```
 
-As variáveis de chaves recebem somente o conteúdo das chaves públicas. Nunca
-adicione chaves privadas, tokens ou outros segredos ao repositório.
+As variáveis de chaves, quando sobrescritas, recebem somente o conteúdo das
+chaves públicas. Nunca adicione chaves privadas, tokens ou outros segredos ao
+repositório.
 
 `TF_VAR_github_pat` e `TF_VAR_ocir_auth_token` são sensíveis e não aparecem
 nos outputs. O Terraform armazena somente seus hashes no state para detectar

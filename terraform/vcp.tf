@@ -43,7 +43,7 @@ module "oke_vcp" {
   load_balancer_subnet_id = module.vcn_oke_vcp.subnet_ids.loadbalancer
   kube_api_subnet_id      = module.vcn_oke_vcp.subnet_ids.kube_api
   worker_subnet_id        = module.vcn_oke_vcp.subnet_ids.worker_nodes
-  ssh_public_key          = var.oke_worker_ssh_public_key
+  ssh_public_key          = local.ssh_public_keys.oke
 }
 
 # Cluster OKE Enhanced em Vinhedo com OCI VCN-Native Pod Networking e Virtual
@@ -256,7 +256,7 @@ module "compute_firewall_1_vcp" {
   compartment_id = var.compartment_id
   region_key     = "vcp"
   subnet_ids     = module.vcn_firewall_vcp.subnet_ids
-  ssh_public_key = var.firewall_ssh_public_key
+  ssh_public_key = local.ssh_public_keys.firewall
 }
 
 # Segundo Compute Firewall em Vinhedo, usado como backend do NLB.
@@ -271,7 +271,7 @@ module "compute_firewall_2_vcp" {
   region_key     = "vcp"
   firewall_index = 2
   subnet_ids     = module.vcn_firewall_vcp.subnet_ids
-  ssh_public_key = var.firewall_ssh_public_key
+  ssh_public_key = local.ssh_public_keys.firewall
 }
 
 # NLB privado que distribui o tráfego TCP para os dois firewalls de VCP.
