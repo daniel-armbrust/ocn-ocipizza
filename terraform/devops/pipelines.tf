@@ -145,8 +145,10 @@ module "ocipizza_pipeline" {
   source = "./ocipizza-pipeline"
 
   # Projeto DevOps e compartment onde o pipeline será criado.
-  project_id     = oci_devops_project.ocipizza.id
-  compartment_id = var.compartment_id
+  project_id                = oci_devops_project.ocipizza.id
+  compartment_id            = var.compartment_id
+  notification_queue_id_gru = var.notification_queue_id_gru
+  objectstorage_namespace   = var.objectstorage_namespace
 
   # Sistemas MySQL e secrets usados pelos stages de bootstrap.
   mysql_primary_db_system_id              = var.mysql_primary_db_system_id

@@ -12,6 +12,16 @@ variable "compartment_id" {
   type        = string
 }
 
+variable "notification_queue_id_gru" {
+  description = "OCID da fila OCI Queue usada pelo notification-service em GRU."
+  type        = string
+}
+
+variable "objectstorage_namespace" {
+  description = "Namespace Object Storage usado para formar as imagens e configurações OCI."
+  type        = string
+}
+
 variable "mysql_primary_db_system_id" {
   description = "OCID do DB System MySQL primário usado pelo bootstrap."
   type        = string

@@ -345,6 +345,7 @@ module "devops_gru" {
   mysql_replication_credentials_secret_id     = module.vault_gru.mysql_replication_credentials_secret_id
   user_service_database_credentials_secret_id = module.vault_gru.user_service_database_credentials_secret_id
   notification_topic_id                       = module.notifications_gru.topic_id
+  notification_queue_id_gru                   = module.queue_gru.queue_id
   github_pat_secret_id                        = module.vault_gru.github_pat_secret_id
   private_subnet_id                           = module.vcn_services_gru.subnet_ids.services
   objectstorage_namespace                     = data.oci_objectstorage_namespace.ocipizza.namespace

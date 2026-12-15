@@ -41,6 +41,11 @@ variable "notification_topic_id" {
   type = string
 }
 
+variable "notification_queue_id_gru" {
+  description = "OCID da fila OCI Queue usada pelo notification-service em GRU."
+  type        = string
+}
+
 variable "github_pat_secret_id" {
   type = string
 }

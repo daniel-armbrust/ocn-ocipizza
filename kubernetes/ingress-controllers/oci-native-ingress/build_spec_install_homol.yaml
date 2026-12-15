@@ -25,13 +25,6 @@ steps:
       KEEP_KUBECONFIG=true \
         bash "${script}"
 
-      APPLY_PARAMETERS_ONLY=true \
-      KUBECONFIG="${OCI_WORKSPACE_DIR}/oci-native-ingress-kubeconfig" \
-      OKE_INGRESS_ENVIRONMENT=homol \
-      OKE_INGRESS_TARGET=GRU_HOMOL \
-      EXCLUDE_PARAMETERS_FROM_OUTPUT=true \
-        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/scripts/oci-native-ingress/apply-ingress-manifests.sh"
-
       OKE_CLUSTER_ID="${OKE_INGRESS_VCP_HOMOL_CLUSTER_ID}" \
       OCI_REGION="sa-vinhedo-1" \
       OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID="${OKE_INGRESS_VCP_HOMOL_OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID}" \
@@ -42,14 +35,8 @@ steps:
       KEEP_KUBECONFIG=true \
         bash "${script}"
 
-      APPLY_PARAMETERS_ONLY=true \
-      KUBECONFIG="${OCI_WORKSPACE_DIR}/oci-native-ingress-kubeconfig" \
-      OKE_INGRESS_ENVIRONMENT=homol \
-      OKE_INGRESS_TARGET=VCP_HOMOL \
-      EXCLUDE_PARAMETERS_FROM_OUTPUT=true \
-        bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/scripts/oci-native-ingress/apply-ingress-manifests.sh"
-
-      # Renderiza os manifests sem aplicá-los; a aplicação ocorrerá depois dos serviços.
+      # Renderiza os manifests sem aplicá-los. A aplicação em homologação está
+      # desabilitada enquanto os recursos regionais permanecerem limitados.
       RENDER_ONLY=true OKE_INGRESS_ENVIRONMENT=homol OKE_INGRESS_TARGET=GRU_HOMOL \
         EXCLUDE_PARAMETERS_FROM_OUTPUT=true \
         bash "${OCI_PRIMARY_SOURCE_DIR}/kubernetes/scripts/oci-native-ingress/apply-ingress-manifests.sh"

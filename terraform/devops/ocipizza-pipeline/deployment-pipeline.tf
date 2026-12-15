@@ -10,6 +10,24 @@ resource "oci_devops_deploy_pipeline" "ocipizza" {
 
   deploy_pipeline_parameters {
     items {
+      name          = "OCI_PIZZA_COMPARTMENT_ID"
+      default_value = var.compartment_id
+      description   = "OCID do compartment que contém os recursos da aplicação OCI Pizza."
+    }
+
+    items {
+      name          = "NOTIFICATION_QUEUE_ID_GRU"
+      default_value = var.notification_queue_id_gru
+      description   = "OCID da fila OCI Queue usada pelo notification-service em GRU."
+    }
+
+    items {
+      name          = "OCI_NAMESPACE"
+      default_value = var.objectstorage_namespace
+      description   = "Namespace Object Storage usado pelos repositórios OCI da aplicação."
+    }
+
+    items {
       name          = "ADMIN_SERVICE_LOG_ID_GRU"
       default_value = var.admin_service_log_id_gru
       description   = "OCID do log customizado usado pelo admin-service em GRU."
