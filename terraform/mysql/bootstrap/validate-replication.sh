@@ -5,8 +5,10 @@
 
 set -euo pipefail
 
-MAX_ATTEMPTS=60
-RETRY_INTERVAL_SECONDS=10
+# A conexão inicial do canal pode levar vários minutos, principalmente entre
+# regiões. O limite padrão de uma hora evita falha prematura durante o handoff.
+MAX_ATTEMPTS="${MYSQL_REPLICATION_MAX_ATTEMPTS:-360}"
+RETRY_INTERVAL_SECONDS="${MYSQL_REPLICATION_RETRY_INTERVAL_SECONDS:-10}"
 MYSQL_SECONDARY_REGION="${MYSQL_SECONDARY_REGION:-sa-vinhedo-1}"
 
 # Consulta o canal até que ele fique ativo ou alcance um estado de falha.

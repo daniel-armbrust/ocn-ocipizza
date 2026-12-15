@@ -151,6 +151,7 @@ module "ocipizza_pipeline" {
   # Sistemas MySQL e secrets usados pelos stages de bootstrap.
   mysql_primary_db_system_id              = var.mysql_primary_db_system_id
   mysql_secondary_db_system_id            = var.mysql_secondary_db_system_id
+  mysql_primary_host                      = var.mysql_primary_host
   mysql_admin_credentials_secret_id       = var.mysql_admin_credentials_secret_id
   mysql_replication_credentials_secret_id = var.mysql_replication_credentials_secret_id
 

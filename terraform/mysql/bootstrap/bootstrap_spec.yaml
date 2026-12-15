@@ -3,7 +3,7 @@
 
 version: 0.1
 component: build
-timeoutInSeconds: 1800
+timeoutInSeconds: 3600
 shell: bash
 failImmediatelyOnError: true
 
@@ -112,7 +112,7 @@ steps:
 
   - type: Command
     name: "Configurar replicação MySQL"
-    timeoutInSeconds: 1500
+    timeoutInSeconds: 3500
     command: |
       set -euo pipefail
 

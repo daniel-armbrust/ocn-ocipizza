@@ -53,8 +53,8 @@ resource "oci_devops_build_pipeline" "this" {
 
     items {
       name          = "MYSQL_PRIMARY_HOST"
-      default_value = "mysql-write.gru.ocipizza.internal"
-      description   = "Nome DNS privado do MySQL primário."
+      default_value = var.mysql_primary_host
+      description   = "Endereço privado do endpoint MySQL primário usado pelo canal de replicação."
     }
 
     items {

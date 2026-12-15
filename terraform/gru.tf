@@ -340,6 +340,7 @@ module "devops_gru" {
   compartment_id                              = var.compartment_id
   mysql_primary_db_system_id                  = module.mysql_gru.db_system_id
   mysql_secondary_db_system_id                = module.mysql_vcp.db_system_id
+  mysql_primary_host                          = module.mysql_gru.endpoint.ip
   mysql_admin_credentials_secret_id           = module.vault_gru.mysql_admin_credentials_secret_id
   mysql_replication_credentials_secret_id     = module.vault_gru.mysql_replication_credentials_secret_id
   user_service_database_credentials_secret_id = module.vault_gru.user_service_database_credentials_secret_id

@@ -355,11 +355,12 @@ As regiões não ficam fixadas no Build Spec. Os scripts usam
 `sa-vinhedo-1` como valor padrão de `MYSQL_SECONDARY_REGION`. A Build Pipeline
 pode substituir qualquer um desses valores sem modificar os scripts.
 
-O bootstrap acessa o primary por meio de
-`mysql-write.gru.ocipizza.internal`, configurado em `MYSQL_PRIMARY_HOST`. Esse nome
-é publicado nas zonas privadas das duas regiões e evita depender do hostname
-nativo de uma VCN específica. O parâmetro pode ser substituído em um Manual
-Run sem alterar os scripts.
+O bootstrap do canal usa o endereço IP privado do endpoint MySQL primary,
+injetado pelo Terraform em `MYSQL_PRIMARY_HOST`. O canal é iniciado pelo
+serviço gerenciado do MySQL, e não pelo Managed Build runner; usar diretamente
+o IP evita depender da resolução da Private Zone pelo serviço OCI. A aplicação
+continua usando `mysql-write.gru.ocipizza.internal` por meio dos Secrets
+Kubernetes.
 
 Antes de criar o canal, o bootstrap confirma que o primary utiliza
 `GTID_MODE=ON`. O canal adota `ERROR_ON_ANONYMOUS`, apropriado para essa origem

@@ -40,7 +40,8 @@ resource "oci_devops_build_pipeline_stage" "mysql" {
     subnet_id            = var.private_subnet_id
   }
 
-  stage_execution_timeout_in_seconds = 1800
+  # A conexão inicial do canal pode levar até uma hora entre as regiões.
+  stage_execution_timeout_in_seconds = 3600
 }
 
 # Prepara o schema, o usuário e as migrations do user-service após o MySQL.

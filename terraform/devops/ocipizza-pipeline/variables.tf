@@ -22,6 +22,11 @@ variable "mysql_secondary_db_system_id" {
   type        = string
 }
 
+variable "mysql_primary_host" {
+  description = "Endereço privado do endpoint MySQL primário usado pelo canal de replicação."
+  type        = string
+}
+
 variable "mysql_admin_credentials_secret_id" {
   description = "OCID do Secret com as credenciais administrativas do MySQL."
   type        = string
