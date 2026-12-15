@@ -1,0 +1,33 @@
+#
+# devops/order-service/trigger-deployment.tf
+#
+
+# Homologação é disparada automaticamente depois da publicação dos artefatos.
+resource "oci_devops_build_pipeline_stage" "trigger_homol" {
+  build_pipeline_id         = oci_devops_build_pipeline.this.id
+  build_pipeline_stage_type = "TRIGGER_DEPLOYMENT_PIPELINE"
+  display_name              = "trigger-order-service-homol-deployment"
+  description               = "Dispara o Deployment Pipeline de homologação do order-service."
+
+  build_pipeline_stage_predecessor_collection {
+    items { id = oci_devops_build_pipeline_stage.deliver_manifests.id }
+  }
+
+  deploy_pipeline_id             = oci_devops_deploy_pipeline.homol.id
+  is_pass_all_parameters_enabled = true
+}
+
+# Produção é disparada e aguarda aprovação no Deployment Pipeline de destino.
+resource "oci_devops_build_pipeline_stage" "trigger_prod" {
+  build_pipeline_id         = oci_devops_build_pipeline.this.id
+  build_pipeline_stage_type = "TRIGGER_DEPLOYMENT_PIPELINE"
+  display_name              = "trigger-order-service-prod-deployment"
+  description               = "Dispara o Deployment Pipeline de produção do order-service."
+
+  build_pipeline_stage_predecessor_collection {
+    items { id = oci_devops_build_pipeline_stage.deliver_manifests.id }
+  }
+
+  deploy_pipeline_id             = oci_devops_deploy_pipeline.prod.id
+  is_pass_all_parameters_enabled = true
+}

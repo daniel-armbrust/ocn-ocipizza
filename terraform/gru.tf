@@ -337,21 +337,32 @@ module "devops_gru" {
     oci = oci.gru
   }
 
-  compartment_id                            = var.compartment_id
-  notification_topic_id                     = module.notifications_gru.topic_id
-  github_pat_secret_id                      = module.vault_gru.github_pat_secret_id
-  private_subnet_id                         = module.vcn_services_gru.subnet_ids.services
-  objectstorage_namespace                   = data.oci_objectstorage_namespace.ocipizza.namespace
-  manifest_repository_id                    = module.artifact_registry_gru.repository_id
-  frontend_service_container_repository_url = module.ocir_gru.frontend_service_repository_url
-  vault_id                                  = module.vault_gru.vault_id
-  redis_host                                = "redis.ocipizza.internal"
-  oci_auth_mode                             = var.oci_auth_mode
-  kubernetes_ingress_targets                = local.kubernetes_ingress_targets
-  oke_gru_cluster_id                        = module.oke_gru.cluster_id
+  compartment_id                              = var.compartment_id
+  mysql_primary_db_system_id                  = module.mysql_gru.db_system_id
+  mysql_secondary_db_system_id                = module.mysql_vcp.db_system_id
+  mysql_admin_credentials_secret_id           = module.vault_gru.mysql_admin_credentials_secret_id
+  mysql_replication_credentials_secret_id     = module.vault_gru.mysql_replication_credentials_secret_id
+  user_service_database_credentials_secret_id = module.vault_gru.user_service_database_credentials_secret_id
+  notification_topic_id                       = module.notifications_gru.topic_id
+  github_pat_secret_id                        = module.vault_gru.github_pat_secret_id
+  private_subnet_id                           = module.vcn_services_gru.subnet_ids.services
+  objectstorage_namespace                     = data.oci_objectstorage_namespace.ocipizza.namespace
+  manifest_repository_id                      = module.artifact_registry_gru.repository_id
+  frontend_service_container_repository_url   = module.ocir_gru.frontend_service_repository_url
+  vault_id                                    = module.vault_gru.vault_id
+  redis_host                                  = "redis.ocipizza.internal"
+  oci_auth_mode                               = var.oci_auth_mode
+  kubernetes_ingress_targets                  = local.kubernetes_ingress_targets
+  oke_gru_cluster_id                          = module.oke_gru.cluster_id
 
-  admin_service_log_id_gru    = module.logging_gru.log_ids["log-admin-service"]
-  frontend_service_log_id_gru = module.logging_gru.log_ids["log-frontend-service"]
+  admin_service_log_id_gru        = module.logging_gru.log_ids["log-admin-service"]
+  frontend_service_log_id_gru     = module.logging_gru.log_ids["log-frontend-service"]
+  chatbot_service_log_id_gru      = module.logging_gru.log_ids["log-chatbot-service"]
+  delivery_service_log_id_gru     = module.logging_gru.log_ids["log-delivery-service"]
+  notification_service_log_id_gru = module.logging_gru.log_ids["log-notification-service"]
+  order_service_log_id_gru        = module.logging_gru.log_ids["log-order-service"]
+  pizza_service_log_id_gru        = module.logging_gru.log_ids["log-pizza-service"]
+  user_service_log_id_gru         = module.logging_gru.log_ids["log-user-service"]
 
   oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
 

@@ -3,7 +3,33 @@
 #
 
 variable "compartment_id" {
-  type = string
+  description = "OCID do compartment que contém os recursos da aplicação."
+  type        = string
+}
+
+variable "mysql_primary_db_system_id" {
+  description = "OCID do DB System MySQL primário usado pelo bootstrap."
+  type        = string
+}
+
+variable "mysql_secondary_db_system_id" {
+  description = "OCID do DB System MySQL secundário usado pelo bootstrap."
+  type        = string
+}
+
+variable "mysql_admin_credentials_secret_id" {
+  description = "OCID do Secret com as credenciais administrativas do MySQL."
+  type        = string
+}
+
+variable "mysql_replication_credentials_secret_id" {
+  description = "OCID do Secret com as credenciais de replicação do MySQL."
+  type        = string
+}
+
+variable "user_service_database_credentials_secret_id" {
+  description = "OCID do Secret com as credenciais de banco do user-service."
+  type        = string
 }
 
 variable "notification_topic_id" {
@@ -40,6 +66,36 @@ variable "admin_service_log_id_gru" {
 
 variable "frontend_service_log_id_gru" {
   type = string
+}
+
+variable "chatbot_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo chatbot-service em GRU."
+  type        = string
+}
+
+variable "delivery_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo delivery-service em GRU."
+  type        = string
+}
+
+variable "notification_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo notification-service em GRU."
+  type        = string
+}
+
+variable "order_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo order-service em GRU."
+  type        = string
+}
+
+variable "pizza_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo pizza-service em GRU."
+  type        = string
+}
+
+variable "user_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo user-service em GRU."
+  type        = string
 }
 
 variable "frontend_service_container_repository_url" {

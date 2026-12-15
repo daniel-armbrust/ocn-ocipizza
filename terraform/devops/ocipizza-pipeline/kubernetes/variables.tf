@@ -56,3 +56,23 @@ variable "manifest_repository_id" {
   description = "OCID do Artifact Registry que armazena os manifests Kubernetes renderizados."
   type        = string
 }
+
+variable "deploy_pipeline_id" {
+  description = "OCID do Deployment Pipeline completo da aplicação."
+  type        = string
+}
+
+variable "oke_gru_deploy_environment_id" {
+  description = "OCID do ambiente de deployment do OKE de GRU."
+  type        = string
+}
+
+variable "service_homol_stage_ids" {
+  description = "IDs dos stages de homologação dos serviços da aplicação."
+  type        = map(string)
+}
+
+variable "service_prod_stage_ids" {
+  description = "IDs dos stages de produção dos serviços da aplicação."
+  type        = map(string)
+}

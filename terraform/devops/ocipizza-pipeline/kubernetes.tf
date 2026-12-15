@@ -17,4 +17,26 @@ module "kubernetes" {
   build_runner_memory_in_gbs         = var.build_runner_memory_in_gbs
   stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
   manifest_repository_id             = var.manifest_repository_id
+  deploy_pipeline_id                 = oci_devops_deploy_pipeline.ocipizza.id
+  oke_gru_deploy_environment_id      = var.oke_gru_deploy_environment_id
+
+  service_homol_stage_ids = {
+    admin        = module.admin_service_deployment.homol_stage_id
+    frontend     = module.frontend_service_deployment.homol_stage_id
+    delivery     = module.delivery_service_deployment.homol_stage_id
+    notification = module.notification_service_deployment.homol_stage_id
+    order        = module.order_service_deployment.homol_stage_id
+    pizza        = module.pizza_service_deployment.homol_stage_id
+    user         = module.user_service_deployment.homol_stage_id
+  }
+
+  service_prod_stage_ids = {
+    admin        = module.admin_service_deployment.prod_stage_id
+    frontend     = module.frontend_service_deployment.prod_stage_id
+    delivery     = module.delivery_service_deployment.prod_stage_id
+    notification = module.notification_service_deployment.prod_stage_id
+    order        = module.order_service_deployment.prod_stage_id
+    pizza        = module.pizza_service_deployment.prod_stage_id
+    user         = module.user_service_deployment.prod_stage_id
+  }
 }

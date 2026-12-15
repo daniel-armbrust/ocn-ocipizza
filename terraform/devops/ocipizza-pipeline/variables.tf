@@ -7,6 +7,36 @@ variable "project_id" {
   type        = string
 }
 
+variable "compartment_id" {
+  description = "OCID do compartment que contém os recursos usados pelos bootstraps."
+  type        = string
+}
+
+variable "mysql_primary_db_system_id" {
+  description = "OCID do DB System MySQL primário usado pelo bootstrap."
+  type        = string
+}
+
+variable "mysql_secondary_db_system_id" {
+  description = "OCID do DB System MySQL secundário usado pelo bootstrap."
+  type        = string
+}
+
+variable "mysql_admin_credentials_secret_id" {
+  description = "OCID do Secret com as credenciais administrativas do MySQL."
+  type        = string
+}
+
+variable "mysql_replication_credentials_secret_id" {
+  description = "OCID do Secret com as credenciais de replicação do MySQL."
+  type        = string
+}
+
+variable "user_service_database_credentials_secret_id" {
+  description = "OCID do Secret com as credenciais de banco do user-service."
+  type        = string
+}
+
 variable "oke_gru_deploy_environment_id" {
   description = "OCID do ambiente de deployment que referencia o cluster OKE de GRU."
   type        = string
@@ -83,6 +113,81 @@ variable "frontend_service_image_artifact_id" {
 
 variable "frontend_service_manifest_artifact_ids" {
   description = "OCIDs dos artefatos de manifesto do frontend-service."
+  type        = map(string)
+}
+
+variable "delivery_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo delivery-service em GRU."
+  type        = string
+}
+
+variable "delivery_service_image_artifact_id" {
+  description = "OCID do artefato de imagem do delivery-service."
+  type        = string
+}
+
+variable "delivery_service_manifest_artifact_ids" {
+  description = "OCIDs dos artefatos de manifesto do delivery-service."
+  type        = map(string)
+}
+
+variable "notification_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo notification-service em GRU."
+  type        = string
+}
+
+variable "notification_service_image_artifact_id" {
+  description = "OCID do artefato de imagem do notification-service."
+  type        = string
+}
+
+variable "notification_service_manifest_artifact_ids" {
+  description = "OCIDs dos artefatos de manifesto do notification-service."
+  type        = map(string)
+}
+
+variable "order_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo order-service em GRU."
+  type        = string
+}
+
+variable "order_service_image_artifact_id" {
+  description = "OCID do artefato de imagem do order-service."
+  type        = string
+}
+
+variable "order_service_manifest_artifact_ids" {
+  description = "OCIDs dos artefatos de manifesto do order-service."
+  type        = map(string)
+}
+
+variable "pizza_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo pizza-service em GRU."
+  type        = string
+}
+
+variable "pizza_service_image_artifact_id" {
+  description = "OCID do artefato de imagem do pizza-service."
+  type        = string
+}
+
+variable "pizza_service_manifest_artifact_ids" {
+  description = "OCIDs dos artefatos de manifesto do pizza-service."
+  type        = map(string)
+}
+
+variable "user_service_log_id_gru" {
+  description = "OCID do log customizado usado pelo user-service em GRU."
+  type        = string
+}
+
+variable "user_service_image_artifact_id" {
+  description = "OCID do artefato de imagem do user-service."
+  type        = string
+}
+
+variable "user_service_manifest_artifact_ids" {
+  description = "OCIDs dos artefatos de manifesto do user-service."
   type        = map(string)
 }
 

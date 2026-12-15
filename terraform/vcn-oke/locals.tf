@@ -145,6 +145,15 @@ locals {
             protocol    = "6"
             stateless   = true
             tcp_options = { min = 443, max = 443 }
+          },
+          {
+            # Permite as respostas dos NodePorts para as portas efêmeras do
+            # Load Balancer quando as regras permanecem stateless.
+            source      = "10.71.20.0/23"
+            source_type = "CIDR_BLOCK"
+            protocol    = "6"
+            stateless   = true
+            tcp_options = { min = 1024, max = 65535 }
           }
         ]
         egress = [
@@ -349,6 +358,15 @@ locals {
             protocol    = "6"
             stateless   = true
             tcp_options = { min = 443, max = 443 }
+          },
+          {
+            # Permite as respostas dos NodePorts para as portas efêmeras do
+            # Load Balancer quando as regras permanecem stateless.
+            source      = "10.81.20.0/23"
+            source_type = "CIDR_BLOCK"
+            protocol    = "6"
+            stateless   = true
+            tcp_options = { min = 1024, max = 65535 }
           }
         ]
         egress = [

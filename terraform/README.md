@@ -444,18 +444,22 @@ futura configuração do deployment artifact e do stage `DELIVER_ARTIFACT`.
 
 ### Pipeline de bootstrap
 
-O submódulo `devops/bootstrap/` cria a Build Pipeline
-`bootstrap-ocipizza`. Cada Managed Build executa o `bootstrap_spec.yaml` do
-respectivo serviço diretamente a partir do Code Repository.
+O pipeline completo `devops/ocipizza-pipeline/` contém stages Managed Build
+dedicados ao bootstrap do MySQL, pizza-service, user-service e
+delivery-service. Cada stage executa o `bootstrap_spec.yaml` correspondente
+diretamente a partir do Code Repository.
 
-Cada serviço deve possuir um submódulo próprio em `devops/bootstrap/` e um
-Managed Build próprio nessa pipeline. Os submódulos do MySQL, pizza-service,
-user-service e delivery-service estão configurados. O parâmetro
+O bootstrap do MySQL é executado primeiro. O user-service depende da conclusão
+desse stage; pizza-service e delivery-service podem ser inicializados em
+paralelo. O deployment completo aguarda todos os quatro bootstraps antes de
+iniciar.
+
+O parâmetro
 `NOSQL_COMPARTMENT_ID` recebe como padrão o compartment administrado pelo
 Terraform e é disponibilizado aos bootstraps NoSQL. Os demais providers e
 nomes de recursos são definidos no Build Spec de cada serviço.
 
-O `order-service` não possui stage na pipeline `bootstrap-ocipizza`. A tabela
+O `order-service` não possui stage no bootstrap do `ocipizza-pipeline`. A tabela
 NoSQL utilizada pelo serviço é provisionada pelo Terraform, enquanto seu
 `bootstrap.sh` permanece destinado à preparação do ambiente de desenvolvimento
 local e à carga idempotente de dados demonstrativos.

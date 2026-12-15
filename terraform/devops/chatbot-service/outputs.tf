@@ -1,0 +1,31 @@
+#
+# devops/chatbot-service/outputs.tf
+#
+
+output "build_pipeline_id" {
+  description = "OCID do Build Pipeline independente do chatbot-service."
+  value       = oci_devops_build_pipeline.this.id
+}
+output "image_artifact_id" {
+  description = "OCID do artefato de imagem do chatbot-service."
+  value       = oci_devops_deploy_artifact.image.id
+}
+output "manifest_artifact_ids" {
+  description = "OCIDs dos artefatos de manifesto do chatbot-service."
+  value = {
+    homol_gru = oci_devops_deploy_artifact.manifest_homol_gru.id
+    prod_gru  = oci_devops_deploy_artifact.manifest_prod_gru.id
+  }
+}
+output "manifest_delivery_stage_id" {
+  description = "OCID do stage que publica os manifestos do chatbot-service."
+  value       = oci_devops_build_pipeline_stage.deliver_manifests.id
+}
+output "homol_deploy_pipeline_id" {
+  description = "OCID do Deployment Pipeline de homologação do chatbot-service."
+  value       = oci_devops_deploy_pipeline.homol.id
+}
+output "prod_deploy_pipeline_id" {
+  description = "OCID do Deployment Pipeline de produção do chatbot-service."
+  value       = oci_devops_deploy_pipeline.prod.id
+}
