@@ -28,7 +28,7 @@ images:
 # Produção mantém três réplicas para disponibilidade e distribuição de carga.
 replicas:
   - name: chatbot-service
-    count: 3
+    count: 2
 
 # Gera um ConfigMap versionado a partir das configurações do serviço.
 # O hash adicionado ao nome provoca rollout quando a configuração é alterada.

@@ -2,6 +2,7 @@
 # devops/ocipizza-pipeline/order-service/deployment.tf
 #
 
+/* Stage de homologação temporariamente desabilitado por limite de recursos.
 resource "oci_devops_deploy_stage" "homol" {
   deploy_pipeline_id = var.deploy_pipeline_id
   deploy_stage_type  = "OKE_DEPLOYMENT"
@@ -18,6 +19,7 @@ resource "oci_devops_deploy_stage" "homol" {
   kubernetes_manifest_deploy_artifact_ids = [var.manifest_artifact_ids["homol_gru"]]
   namespace                               = "ocipizza-homol"
 }
+*/
 
 resource "oci_devops_deploy_stage" "prod" {
   deploy_pipeline_id = var.deploy_pipeline_id
@@ -27,7 +29,7 @@ resource "oci_devops_deploy_stage" "prod" {
 
   deploy_stage_predecessor_collection {
     items {
-      id = oci_devops_deploy_stage.homol.id
+      id = var.deploy_pipeline_id
     }
   }
 
@@ -35,4 +37,3 @@ resource "oci_devops_deploy_stage" "prod" {
   kubernetes_manifest_deploy_artifact_ids = [var.manifest_artifact_ids["prod_gru"]]
   namespace                               = "ocipizza-prod"
 }
-

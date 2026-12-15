@@ -24,7 +24,7 @@ images:
 # Homologação utiliza uma réplica para reduzir o consumo de recursos.
 replicas:
   - name: order-service
-    count: 1
+    count: 2
 
 configMapGenerator:
   - name: order-service-config

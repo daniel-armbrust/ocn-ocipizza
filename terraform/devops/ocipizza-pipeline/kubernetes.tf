@@ -20,6 +20,7 @@ module "kubernetes" {
   deploy_pipeline_id                 = oci_devops_deploy_pipeline.ocipizza.id
   oke_gru_deploy_environment_id      = var.oke_gru_deploy_environment_id
 
+  /* Stages de homologação desabilitados temporariamente por limite de recursos.
   service_homol_stage_ids = {
     admin        = module.admin_service_deployment.homol_stage_id
     frontend     = module.frontend_service_deployment.homol_stage_id
@@ -29,6 +30,7 @@ module "kubernetes" {
     pizza        = module.pizza_service_deployment.homol_stage_id
     user         = module.user_service_deployment.homol_stage_id
   }
+  */
 
   service_prod_stage_ids = {
     admin        = module.admin_service_deployment.prod_stage_id

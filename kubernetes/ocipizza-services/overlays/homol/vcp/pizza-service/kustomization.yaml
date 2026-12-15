@@ -28,7 +28,7 @@ images:
 # Homologação utiliza uma réplica para reduzir o consumo de recursos.
 replicas:
   - name: pizza-service
-    count: 1
+    count: 2
 
 # Gera um ConfigMap versionado a partir das variáveis não sensíveis da região.
 configMapGenerator:

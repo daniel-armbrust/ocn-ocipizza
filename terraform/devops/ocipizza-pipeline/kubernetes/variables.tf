@@ -70,6 +70,7 @@ variable "oke_gru_deploy_environment_id" {
 variable "service_homol_stage_ids" {
   description = "IDs dos stages de homologação dos serviços da aplicação."
   type        = map(string)
+  default     = {}
 }
 
 variable "service_prod_stage_ids" {

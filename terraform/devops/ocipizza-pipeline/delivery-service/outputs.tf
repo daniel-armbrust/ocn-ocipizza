@@ -2,10 +2,11 @@
 # devops/ocipizza-pipeline/delivery-service/outputs.tf
 #
 
-output "homol_stage_id" {
+/* output "homol_stage_id" {
   description = "OCID do stage de homologação do serviço."
   value       = oci_devops_deploy_stage.homol.id
 }
+*/
 
 output "prod_stage_id" {
   description = "OCID do stage de produção do serviço."

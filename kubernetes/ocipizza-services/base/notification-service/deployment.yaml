@@ -15,7 +15,7 @@ metadata:
     app.kubernetes.io/part-of: ocipizza
 spec:
   # O worker utiliza uma única instância em todos os ambientes nesta etapa.
-  replicas: 1
+  replicas: 2
 
   # Encerra a instância atual antes de iniciar a substituta, preservando o
   # comportamento do manifesto didático de referência.

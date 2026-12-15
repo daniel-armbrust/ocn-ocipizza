@@ -24,7 +24,7 @@ images:
 # Produção mantém três réplicas para disponibilidade e distribuição de carga.
 replicas:
   - name: user-service
-    count: 3
+    count: 2
 
 configMapGenerator:
   - name: user-service-config

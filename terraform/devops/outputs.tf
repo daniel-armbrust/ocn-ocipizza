@@ -30,9 +30,10 @@ output "admin_service_build_pipeline_id" {
   value = module.admin_service_pipeline.build_pipeline_id
 }
 
-output "admin_service_homol_deploy_pipeline_id" {
+/* output "admin_service_homol_deploy_pipeline_id" {
   value = module.admin_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "admin_service_prod_deploy_pipeline_id" {
   value = module.admin_service_pipeline.prod_deploy_pipeline_id
@@ -43,40 +44,44 @@ output "frontend_service_build_pipeline_id" {
   value       = module.frontend_service_pipeline.build_pipeline_id
 }
 
-output "frontend_service_homol_deploy_pipeline_id" {
+/* output "frontend_service_homol_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de homologação do frontend-service."
   value       = module.frontend_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "frontend_service_prod_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de produção do frontend-service."
   value       = module.frontend_service_pipeline.prod_deploy_pipeline_id
 }
 
-output "chatbot_service_homol_deploy_pipeline_id" {
+/* output "chatbot_service_homol_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de homologação do chatbot-service."
   value       = module.chatbot_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "chatbot_service_prod_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de produção do chatbot-service."
   value       = module.chatbot_service_pipeline.prod_deploy_pipeline_id
 }
 
-output "delivery_service_homol_deploy_pipeline_id" {
+/* output "delivery_service_homol_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de homologação do delivery-service."
   value       = module.delivery_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "delivery_service_prod_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de produção do delivery-service."
   value       = module.delivery_service_pipeline.prod_deploy_pipeline_id
 }
 
-output "notification_service_homol_deploy_pipeline_id" {
+/* output "notification_service_homol_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de homologação do notification-service."
   value       = module.notification_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "notification_service_prod_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de produção do notification-service."
@@ -113,30 +118,33 @@ output "user_service_build_pipeline_id" {
   value       = module.user_service_pipeline.build_pipeline_id
 }
 
-output "order_service_homol_deploy_pipeline_id" {
+/* output "order_service_homol_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de homologação do order-service."
   value       = module.order_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "order_service_prod_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de produção do order-service."
   value       = module.order_service_pipeline.prod_deploy_pipeline_id
 }
 
-output "pizza_service_homol_deploy_pipeline_id" {
+/* output "pizza_service_homol_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de homologação do pizza-service."
   value       = module.pizza_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "pizza_service_prod_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de produção do pizza-service."
   value       = module.pizza_service_pipeline.prod_deploy_pipeline_id
 }
 
-output "user_service_homol_deploy_pipeline_id" {
+/* output "user_service_homol_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de homologação do user-service."
   value       = module.user_service_pipeline.homol_deploy_pipeline_id
 }
+*/
 
 output "user_service_prod_deploy_pipeline_id" {
   description = "OCID do Deployment Pipeline de produção do user-service."

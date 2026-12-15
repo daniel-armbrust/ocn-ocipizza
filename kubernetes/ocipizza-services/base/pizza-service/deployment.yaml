@@ -18,7 +18,7 @@ metadata:
 spec:
   # Valor padrão da base. Cada overlay define a quantidade adequada ao
   # respectivo ambiente.
-  replicas: 1
+  replicas: 2
 
   # Atualiza os Pods gradualmente sem interromper o serviço.
   strategy:

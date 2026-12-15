@@ -35,8 +35,7 @@ output "ingress_manifest_delivery_stage_ids" {
 output "ingress_deploy_stage_ids" {
   description = "IDs dos stages que aplicam o Ingress no OKE de GRU."
   value = {
-    crd   = oci_devops_deploy_stage.ingress_crd.id
-    homol = oci_devops_deploy_stage.ingress_homol_gru.id
-    prod  = oci_devops_deploy_stage.ingress_prod_gru.id
+    crd  = oci_devops_deploy_stage.ingress_crd.id
+    prod = oci_devops_deploy_stage.ingress_prod_gru.id
   }
 }

@@ -2,7 +2,7 @@
 # devops/admin-service/deployment-pipeline-homol.tf
 #
 
-# Pipeline de homologação: aplica o manifesto sem aprovação manual.
+/* Pipeline de homologação temporariamente desabilitado por limite de recursos.
 resource "oci_devops_deploy_pipeline" "admin_service_homol" {
   project_id   = var.project_id
   display_name = local.deploy_pipeline_homol_name
@@ -16,7 +16,9 @@ resource "oci_devops_deploy_pipeline" "admin_service_homol" {
     }
   }
 }
+*/
 
+/*
 resource "oci_devops_deploy_stage" "admin_service_homol_gru" {
   deploy_pipeline_id = oci_devops_deploy_pipeline.admin_service_homol.id
   deploy_stage_type  = "OKE_DEPLOYMENT"
@@ -58,3 +60,4 @@ resource "oci_devops_deploy_stage" "admin_service_homol_gru" {
 #     policy_type = "AUTOMATED_STAGE_ROLLBACK_POLICY"
 #   }
 # }
+*/

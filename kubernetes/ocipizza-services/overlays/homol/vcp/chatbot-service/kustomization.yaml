@@ -28,7 +28,7 @@ images:
 # Homologação utiliza uma réplica para reduzir o consumo de recursos.
 replicas:
   - name: chatbot-service
-    count: 1
+    count: 2
 
 # Gera um ConfigMap versionado a partir das configurações do serviço.
 # O hash adicionado ao nome provoca rollout quando a configuração é alterada.

@@ -14,7 +14,7 @@ metadata:
     app.kubernetes.io/component: api
     app.kubernetes.io/part-of: ocipizza
 spec:
-  replicas: 1
+  replicas: 2
 
   strategy:
     type: RollingUpdate

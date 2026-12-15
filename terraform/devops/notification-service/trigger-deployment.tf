@@ -2,7 +2,7 @@
 # devops/notification-service/trigger-deployment.tf
 #
 
-# Homologação é disparada automaticamente depois da publicação dos artefatos.
+/* Homologação temporariamente desabilitada por limite de recursos.
 resource "oci_devops_build_pipeline_stage" "trigger_homol" {
   build_pipeline_id         = oci_devops_build_pipeline.this.id
   build_pipeline_stage_type = "TRIGGER_DEPLOYMENT_PIPELINE"
@@ -16,6 +16,7 @@ resource "oci_devops_build_pipeline_stage" "trigger_homol" {
   deploy_pipeline_id             = oci_devops_deploy_pipeline.homol.id
   is_pass_all_parameters_enabled = true
 }
+*/
 
 # Produção é disparada e aguarda aprovação no Deployment Pipeline de destino.
 resource "oci_devops_build_pipeline_stage" "trigger_prod" {

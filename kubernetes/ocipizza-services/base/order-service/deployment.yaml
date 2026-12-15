@@ -14,7 +14,7 @@ metadata:
     app.kubernetes.io/component: api
     app.kubernetes.io/part-of: ocipizza
 spec:
-  replicas: 1
+  replicas: 2
 
   # Atualiza os Pods gradualmente sem interromper o processamento dos pedidos.
   strategy:

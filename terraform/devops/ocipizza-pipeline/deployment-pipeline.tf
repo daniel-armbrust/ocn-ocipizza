@@ -91,10 +91,6 @@ resource "oci_devops_build_pipeline_stage" "deploy_ocipizza" {
     }
 
     items {
-      id = module.kubernetes.ingress_manifest_delivery_stage_ids["homol"]
-    }
-
-    items {
       id = module.kubernetes.ingress_manifest_delivery_stage_ids["prod"]
     }
 

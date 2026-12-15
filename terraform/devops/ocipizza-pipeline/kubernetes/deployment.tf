@@ -19,7 +19,7 @@ resource "oci_devops_deploy_stage" "ingress_crd" {
   kubernetes_manifest_deploy_artifact_ids = [oci_devops_deploy_artifact.ingress_crd["homol"].id]
 }
 
-# Aplica o Ingress de homologação depois dos serviços e do CRD.
+/* Aplica o Ingress de homologação depois dos serviços e do CRD.
 resource "oci_devops_deploy_stage" "ingress_homol_gru" {
   deploy_pipeline_id = var.deploy_pipeline_id
   deploy_stage_type  = "OKE_DEPLOYMENT"
@@ -43,6 +43,7 @@ resource "oci_devops_deploy_stage" "ingress_homol_gru" {
   kubernetes_manifest_deploy_artifact_ids = [oci_devops_deploy_artifact.ingress_manifest["homol_gru"].id]
   namespace                               = "ocipizza-homol"
 }
+*/
 
 # Aplica o Ingress de produção depois dos serviços e do CRD.
 resource "oci_devops_deploy_stage" "ingress_prod_gru" {

@@ -2,6 +2,7 @@
 # devops/frontend-service/trigger-deployment.tf
 #
 
+/* Homologação temporariamente desabilitada por limite de recursos.
 resource "oci_devops_build_pipeline_stage" "trigger_homol_deployment" {
   build_pipeline_id         = oci_devops_build_pipeline.this.id
   build_pipeline_stage_type = "TRIGGER_DEPLOYMENT_PIPELINE"
@@ -15,6 +16,7 @@ resource "oci_devops_build_pipeline_stage" "trigger_homol_deployment" {
   deploy_pipeline_id             = oci_devops_deploy_pipeline.frontend_service_homol.id
   is_pass_all_parameters_enabled = true
 }
+*/
 
 resource "oci_devops_build_pipeline_stage" "trigger_prod_deployment" {
   build_pipeline_id         = oci_devops_build_pipeline.this.id

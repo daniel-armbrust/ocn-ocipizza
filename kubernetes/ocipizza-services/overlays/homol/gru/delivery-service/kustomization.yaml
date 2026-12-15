@@ -24,7 +24,7 @@ images:
 # Homologação utiliza uma réplica para reduzir o consumo de recursos.
 replicas:
   - name: delivery-service
-    count: 1
+    count: 2
 
 # O hash do ConfigMap provoca rollout quando a configuração é alterada.
 configMapGenerator:
