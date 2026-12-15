@@ -87,10 +87,9 @@ def create_pizza(
         )
     except PizzaCreationError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code='PIZZA_CREATION_ERROR',
+            message=str(ex)
         )
 
 #
@@ -154,17 +153,15 @@ def update_pizza(
         )
     except PizzaNotFoundError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_404_NOT_FOUND
+            status_code=status.HTTP_404_NOT_FOUND,
+            code='PIZZA_NOT_FOUND',
+            message=str(ex)
         )
     except PizzaUpdateError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code='PIZZA_UPDATE_ERROR',
+            message=str(ex)
         )
 
 #
@@ -209,15 +206,13 @@ def delete_pizza(
         )
     except PizzaNotFoundError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_404_NOT_FOUND
+            status_code=status.HTTP_404_NOT_FOUND,
+            code='PIZZA_NOT_FOUND',
+            message=str(ex)
         )
     except PizzaDeletionError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code='PIZZA_DELETION_ERROR',
+            message=str(ex)
         )

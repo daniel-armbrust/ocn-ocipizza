@@ -73,10 +73,9 @@ def list_pizzas(
 
     except PizzaQueryError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code='PIZZA_QUERY_ERROR',
+            message=str(ex)
         )
 
 #
@@ -119,17 +118,15 @@ def get_pizza(
         )
     except PizzaNotFoundError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_404_NOT_FOUND
+            status_code=status.HTTP_404_NOT_FOUND,
+            code='PIZZA_NOT_FOUND',
+            message=str(ex)
         )
     except PizzaQueryError as ex:
         return fail_response(
-            data={
-                'message': str(ex)
-            },
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code='PIZZA_QUERY_ERROR',
+            message=str(ex)
         )
 
 #
