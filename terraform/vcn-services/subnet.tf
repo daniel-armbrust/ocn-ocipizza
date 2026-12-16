@@ -12,7 +12,6 @@ resource "oci_core_subnet" "this" {
   security_list_ids          = [local.security_list_ids[each.key]]
   display_name               = each.value.name
   cidr_block                 = each.value.cidr_block
-  ipv6cidr_block             = each.value.ipv6_cidr_block
   dns_label                  = each.value.dns_label
   prohibit_public_ip_on_vnic = each.value.prohibit_public_ip
 }

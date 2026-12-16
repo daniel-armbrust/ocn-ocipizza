@@ -75,6 +75,14 @@ variable "oke_gru_deploy_environment_subnet_id" {
   type = string
 }
 
+variable "oke_vcp_cluster_id" {
+  type = string
+}
+
+variable "oke_vcp_deploy_environment_subnet_id" {
+  type = string
+}
+
 variable "admin_service_log_id_gru" {
   type = string
 }

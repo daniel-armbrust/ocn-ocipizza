@@ -437,6 +437,11 @@ O processo é idempotente: antes de inserir cada registro, o script procura um
 usuário com o mesmo e-mail. Assim, novas execuções não duplicam os usuários de
 demonstração.
 
+Em `production`, o bootstrap não cria usuários de demonstração ou da cozinha.
+Ele cria somente o usuário administrador inicial quando ainda não existir,
+permitindo o primeiro acesso administrativo sem duplicar o registro em
+execuções posteriores.
+
 ## Como utilizar a API de usuários
 
 Antes de utilizar a API, confirme que o `user-service` está em execução:

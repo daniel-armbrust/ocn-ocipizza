@@ -26,6 +26,10 @@ output "oke_gru_deploy_environment_id" {
   value = oci_devops_deploy_environment.oke_gru.id
 }
 
+output "oke_vcp_deploy_environment_id" {
+  value = oci_devops_deploy_environment.oke_vcp.id
+}
+
 output "admin_service_build_pipeline_id" {
   value = module.admin_service_pipeline.build_pipeline_id
 }

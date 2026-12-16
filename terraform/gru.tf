@@ -337,8 +337,8 @@ module "devops_gru" {
     oci = oci.gru
   }
 
-  compartment_id                              = var.compartment_id
-  
+  compartment_id = var.compartment_id
+
   mysql_primary_db_system_id                  = module.mysql_gru.db_system_id
   mysql_secondary_db_system_id                = module.mysql_vcp.db_system_id
   mysql_primary_host                          = module.mysql_gru.endpoint.ip
@@ -358,6 +358,7 @@ module "devops_gru" {
   oci_auth_mode                               = var.oci_auth_mode
   kubernetes_ingress_targets                  = local.kubernetes_ingress_targets
   oke_gru_cluster_id                          = module.oke_gru.cluster_id
+  oke_vcp_cluster_id                          = module.oke_vcp.cluster_id
 
   admin_service_log_id_gru        = module.logging_gru.log_ids["log-admin-service"]
   frontend_service_log_id_gru     = module.logging_gru.log_ids["log-frontend-service"]
@@ -369,6 +370,7 @@ module "devops_gru" {
   user_service_log_id_gru         = module.logging_gru.log_ids["log-user-service"]
 
   oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
+  oke_vcp_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
 
   depends_on = [
     oci_identity_policy.ocipizza_devops,

@@ -10,7 +10,6 @@ locals {
     name              = "vcn-services-gru"
     dns_label         = "vcnservicesgru"
     cidr_block        = "10.74.0.0/16"
-    ipv6_cidr_block   = "fd82:44ee:f400::/48"
     dhcp_options_name = "dhcp-options-vcn-services-gru"
 
     # A sub-rede pública recebe o Load Balancer; serviços e Container Instances
@@ -19,7 +18,6 @@ locals {
       loadbalancer = {
         name               = "subnet-services-loadbalancer-gru"
         cidr_block         = "10.74.20.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f400:20::/64"
         dns_label          = "loadbalancer"
         prohibit_public_ip = false
       }
@@ -27,7 +25,6 @@ locals {
       services = {
         name               = "subnet-services-gru"
         cidr_block         = "10.74.10.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f400:10::/64"
         dns_label          = "services"
         prohibit_public_ip = true
       }
@@ -114,7 +111,6 @@ locals {
     name              = "vcn-services-vcp"
     dns_label         = "vcnservicesvcp"
     cidr_block        = "10.84.0.0/16"
-    ipv6_cidr_block   = "fd82:44ee:f401::/48"
     dhcp_options_name = "dhcp-options-vcn-services-vcp"
 
     # A sub-rede pública recebe o Load Balancer; serviços e Container Instances
@@ -123,7 +119,6 @@ locals {
       loadbalancer = {
         name               = "subnet-services-loadbalancer-vcp"
         cidr_block         = "10.84.20.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f401:20::/64"
         dns_label          = "loadbalancer"
         prohibit_public_ip = false
       }
@@ -131,7 +126,6 @@ locals {
       services = {
         name               = "subnet-services-vcp"
         cidr_block         = "10.84.10.0/24"
-        ipv6_cidr_block    = "fd82:44ee:f401:10::/64"
         dns_label          = "services"
         prohibit_public_ip = true
       }

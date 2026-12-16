@@ -15,15 +15,15 @@ resource "oci_devops_deploy_environment" "oke_gru" {
   }
 }
 
-# resource "oci_devops_deploy_environment" "oke_vcp" {
-#   project_id              = oci_devops_project.ocipizza.id
-#   display_name            = "oke-vcp"
-#   description             = "Cluster OKE de VCP usado pelos Deployment Pipelines."
-#   deploy_environment_type = "OKE_CLUSTER"
-#   cluster_id              = var.oke_vcp_cluster_id
+resource "oci_devops_deploy_environment" "oke_vcp" {
+  project_id              = oci_devops_project.ocipizza.id
+  display_name            = "oke-vcp"
+  description             = "Cluster OKE de VCP usado pelos Deployment Pipelines via VCN-SERVICES de GRU."
+  deploy_environment_type = "OKE_CLUSTER"
+  cluster_id              = var.oke_vcp_cluster_id
 
-#   network_channel {
-#     network_channel_type = "PRIVATE_ENDPOINT_CHANNEL"
-#     subnet_id            = var.oke_vcp_deploy_environment_subnet_id
-#   }
-# }
+  network_channel {
+    network_channel_type = "PRIVATE_ENDPOINT_CHANNEL"
+    subnet_id            = var.oke_vcp_deploy_environment_subnet_id
+  }
+}

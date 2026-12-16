@@ -52,8 +52,8 @@
 #
 # Em development, o script utiliza as configurações locais e prepara os dados
 # de demonstração. Em production, ele usa Resource Principal para recuperar as
-# credenciais do OCI Vault, prepara somente o schema do serviço e aplica as
-# migrations existentes.
+# credenciais do OCI Vault, prepara o schema do serviço, aplica as migrations
+# existentes e cria o usuário administrador inicial quando necessário.
 #
 # Uso:
 #
@@ -138,12 +138,19 @@ import json
 import os
 import re
 import ssl
+import uuid
 from urllib.parse import quote_plus
 
 import oci
 import pymysql
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+
+from app.repositories.orm.user_orm import UserORM
+from app.services.user_password_service import UserPasswordService
+from app.utils.utils import now_utc, uuid_to_bin
 
 
 def read_json_secret(
@@ -268,7 +275,50 @@ os.environ['PERSISTENCE_PROVIDER'] = 'sqlalchemy'
 alembic_config = Config('alembic.ini')
 command.upgrade(alembic_config, 'head')
 
-print('Schema e migrations do user-service configurados com sucesso.')
+engine = create_engine(database_url)
+password_service = UserPasswordService(
+    user_repository=None,
+    user_password_reset_token_repository=None,
+    token_service=None,
+    user_email_service=None,
+    unit_of_work=None,
+)
+
+with Session(engine) as session:
+    admin_email = 'admin@ocipizza.com.br'
+    admin_user = session.scalar(
+        select(UserORM).where(UserORM.email == admin_email)
+    )
+
+    if admin_user is None:
+        now = now_utc()
+        session.add(
+            UserORM(
+                id=uuid_to_bin(
+                    uuid.UUID('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+                ),
+                full_name='Administrador',
+                email=admin_email,
+                whatsapp='11900030000',
+                confirmed=True,
+                is_admin=True,
+                is_kitchen=False,
+                password_hash=password_service.hash_password(
+                    'AdminPassword123!'
+                ),
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        session.commit()
+        print('Usuário administrador inicial criado com sucesso.')
+    else:
+        print('Usuário administrador inicial já existe.')
+
+print(
+    'Schema, migrations e dados iniciais do user-service '
+    'configurados com sucesso.'
+)
 PYTHON
 }
 

@@ -97,7 +97,8 @@ A VCN-SERVICES de cada região possui duas subnets: uma pública para Load
 Balancers e outra privada para serviços. Cada subnet utiliza sua própria
 Security List e sua própria Route Table. A Security List da subnet privada
 permite ingresso e egresso IPv4 para todos os protocolos; nenhum NSG é usado
-para o OCI Cache.
+para o OCI Cache. As VCNs e subnets de serviços utilizam somente IPv4 para
+manter compatibilidade com os private endpoints do OCI DevOps.
 
 O OCI Cache cria automaticamente a Security List `redis-security-list` fora
 do controle do Terraform. Para evitar inconsistências no state, o módulo
