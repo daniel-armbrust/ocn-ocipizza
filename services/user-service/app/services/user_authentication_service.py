@@ -24,7 +24,8 @@ from app.dependencies.security import get_token_service
 
 from app.services.user_password_service import UserPasswordService, get_user_password_service
 
-from app.services.jwt_service import JwtService, get_jwt_service
+from app.services.jwt_service import JwtService
+from app.dependencies.security import get_jwt_service
 
 from app.repositories.unit_of_work import UnitOfWork
 from app.dependencies.database import get_unit_of_work
