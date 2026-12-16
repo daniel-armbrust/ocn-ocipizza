@@ -110,7 +110,7 @@ list_manifest_artifacts() {
     | (."artifact-path" // .artifactPath // "") as $path
     | (.version // "") as $artifact_version
     | (."lifecycle-state" // .lifecycleState // "UNKNOWN") as $lifecycle_state
-    | select($path | test("^[a-z0-9-]+-service/(homol|prod)/(gru|vcp)/manifest\\.yaml$"))
+    | select($path | test("^([a-z0-9-]+-service/(homol|prod)/(gru|vcp)/manifest\\.yaml|ocipizza-pipeline/kubernetes/(homol|prod)/(gru|vcp)/manifest\\.yaml|ocipizza-pipeline/kubernetes/(homol|prod)/crd\\.yaml)$"))
     | select($version == "" or $artifact_version == $version)
     | {id, path: $path, version: $artifact_version, state: $lifecycle_state}
   ' <<<"${artifacts_json}"
