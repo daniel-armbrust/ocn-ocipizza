@@ -19,6 +19,7 @@ module "admin_service_pipeline" {
   stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
   oke_gru_deploy_environment_id      = oci_devops_deploy_environment.oke_gru.id
   admin_service_log_id_gru           = var.admin_service_log_id_gru
+  objectstorage_namespace            = var.objectstorage_namespace
 }
 
 # Cria o Build e os Deployment Pipelines independentes do frontend-service.
@@ -43,6 +44,7 @@ module "delivery_service_pipeline" {
   source = "./delivery-service"
 
   project_id                         = oci_devops_project.ocipizza.id
+  compartment_id                     = var.compartment_id
   repository_id                      = oci_devops_repository.ocipizza.id
   repository_url                     = oci_devops_repository.ocipizza.http_url
   repository_branch                  = local.github_repository_branch
@@ -77,6 +79,8 @@ module "notification_service_pipeline" {
   source = "./notification-service"
 
   project_id                         = oci_devops_project.ocipizza.id
+  compartment_id                     = var.compartment_id
+  notification_queue_id_gru          = var.notification_queue_id_gru
   repository_id                      = oci_devops_repository.ocipizza.id
   repository_url                     = oci_devops_repository.ocipizza.http_url
   repository_branch                  = local.github_repository_branch
@@ -94,6 +98,8 @@ module "order_service_pipeline" {
   source = "./order-service"
 
   project_id                         = oci_devops_project.ocipizza.id
+  compartment_id                     = var.compartment_id
+  notification_queue_id_gru          = var.notification_queue_id_gru
   repository_id                      = oci_devops_repository.ocipizza.id
   repository_url                     = oci_devops_repository.ocipizza.http_url
   repository_branch                  = local.github_repository_branch
@@ -111,6 +117,7 @@ module "pizza_service_pipeline" {
   source = "./pizza-service"
 
   project_id                         = oci_devops_project.ocipizza.id
+  compartment_id                     = var.compartment_id
   repository_id                      = oci_devops_repository.ocipizza.id
   repository_url                     = oci_devops_repository.ocipizza.http_url
   repository_branch                  = local.github_repository_branch
@@ -128,6 +135,7 @@ module "user_service_pipeline" {
   source = "./user-service"
 
   project_id                         = oci_devops_project.ocipizza.id
+  notification_queue_id_gru          = var.notification_queue_id_gru
   repository_id                      = oci_devops_repository.ocipizza.id
   repository_url                     = oci_devops_repository.ocipizza.http_url
   repository_branch                  = local.github_repository_branch

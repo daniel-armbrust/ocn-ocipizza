@@ -77,6 +77,11 @@ variable "admin_service_log_id_gru" {
   type        = string
 }
 
+variable "objectstorage_namespace" {
+  description = "Namespace Object Storage usado pelo admin-service."
+  type        = string
+}
+
 variable "number_of_approvals_required" {
   description = "Quantidade de aprovações necessárias antes do deployment de produção."
   type        = number

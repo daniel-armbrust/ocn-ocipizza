@@ -10,9 +10,15 @@ resource "oci_devops_deploy_pipeline" "ocipizza" {
 
   deploy_pipeline_parameters {
     items {
-      name          = "OCI_PIZZA_COMPARTMENT_ID"
+      name          = "NOSQL_COMPARTMENT_ID"
       default_value = var.compartment_id
-      description   = "OCID do compartment que contém os recursos da aplicação OCI Pizza."
+      description   = "OCID do compartment que contém as tabelas NoSQL da aplicação."
+    }
+
+    items {
+      name          = "EMAIL_DELIVERY_COMPARTMENT_ID"
+      default_value = var.compartment_id
+      description   = "OCID do compartment que contém os recursos do OCI Email Delivery."
     }
 
     items {
@@ -22,7 +28,7 @@ resource "oci_devops_deploy_pipeline" "ocipizza" {
     }
 
     items {
-      name          = "OCI_NAMESPACE"
+      name          = "OBJECTSTORAGE_NAMESPACE"
       default_value = var.objectstorage_namespace
       description   = "Namespace Object Storage usado pelos repositórios OCI da aplicação."
     }

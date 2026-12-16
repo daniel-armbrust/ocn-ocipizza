@@ -31,10 +31,12 @@ resource "oci_devops_build_pipeline_stage" "build" {
     ocpus             = var.build_runner_ocpus
     memory_in_gbs     = var.build_runner_memory_in_gbs
   }
+
   private_access_config {
     network_channel_type = "SERVICE_VNIC_CHANNEL"
     subnet_id            = var.private_subnet_id
   }
+
   stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
 }
 
@@ -43,9 +45,11 @@ resource "oci_devops_build_pipeline_stage" "deliver_image" {
   build_pipeline_stage_type = "DELIVER_ARTIFACT"
   display_name              = "deliver-${var.service_name}-image"
   description               = "Publica a imagem do ${var.service_name} no OCIR."
+
   build_pipeline_stage_predecessor_collection {
     items { id = oci_devops_build_pipeline_stage.build.id }
   }
+
   deliver_artifact_collection {
     items {
       artifact_id   = var.image_artifact_id
@@ -59,14 +63,17 @@ resource "oci_devops_build_pipeline_stage" "deliver_manifests" {
   build_pipeline_stage_type = "DELIVER_ARTIFACT"
   display_name              = "deliver-${var.service_name}-manifests"
   description               = "Publica os manifestos do ${var.service_name} no Artifact Registry."
+
   build_pipeline_stage_predecessor_collection {
     items { id = oci_devops_build_pipeline_stage.deliver_image.id }
   }
+
   deliver_artifact_collection {
     items {
       artifact_id   = var.manifest_artifact_ids["homol_gru"]
       artifact_name = "${var.service_name}-manifest-homol-gru"
     }
+
     items {
       artifact_id   = var.manifest_artifact_ids["prod_gru"]
       artifact_name = "${var.service_name}-manifest-prod-gru"

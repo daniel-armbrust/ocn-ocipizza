@@ -25,7 +25,9 @@ resource "oci_devops_build_pipeline_stage" "trigger_prod_deployment" {
   description               = "Dispara o Deployment Pipeline de produção do delivery-service."
 
   build_pipeline_stage_predecessor_collection {
-    items { id = oci_devops_build_pipeline_stage.deliver_manifests.id }
+    items {
+      id = oci_devops_build_pipeline_stage.deliver_manifests.id
+    }
   }
 
   deploy_pipeline_id             = oci_devops_deploy_pipeline.delivery_service_prod.id

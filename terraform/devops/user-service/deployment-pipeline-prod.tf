@@ -10,6 +10,12 @@ resource "oci_devops_deploy_pipeline" "prod" {
 
   deploy_pipeline_parameters {
     items {
+      name          = "NOTIFICATION_QUEUE_ID_GRU"
+      default_value = var.notification_queue_id_gru
+      description   = "OCID da fila OCI Queue usada pelo user-service em GRU."
+    }
+
+    items {
       name          = "USER_SERVICE_LOG_ID_GRU"
       default_value = var.user_service_log_id_gru
       description   = "OCID do log customizado usado pelo user-service em GRU."
@@ -24,7 +30,9 @@ resource "oci_devops_deploy_stage" "prod_approval" {
   description        = "Aprovação manual necessária antes do deployment de produção."
 
   deploy_stage_predecessor_collection {
-    items { id = oci_devops_deploy_pipeline.prod.id }
+    items {
+      id = oci_devops_deploy_pipeline.prod.id
+    }
   }
 
   approval_policy {
@@ -40,7 +48,9 @@ resource "oci_devops_deploy_stage" "prod_gru" {
   description        = "Implanta o user-service em produção no OKE de GRU."
 
   deploy_stage_predecessor_collection {
-    items { id = oci_devops_deploy_stage.prod_approval.id }
+    items {
+      id = oci_devops_deploy_stage.prod_approval.id
+    }
   }
 
   oke_cluster_deploy_environment_id       = var.oke_gru_deploy_environment_id

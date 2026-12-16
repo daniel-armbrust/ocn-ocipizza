@@ -24,7 +24,9 @@ resource "oci_devops_deploy_stage" "prod_approval" {
   description        = "Aprovação manual necessária antes do deployment de produção."
 
   deploy_stage_predecessor_collection {
-    items { id = oci_devops_deploy_pipeline.prod.id }
+    items {
+      id = oci_devops_deploy_pipeline.prod.id
+    }
   }
 
   approval_policy {
@@ -40,7 +42,9 @@ resource "oci_devops_deploy_stage" "prod_gru" {
   description        = "Implanta o chatbot-service em produção no OKE de GRU."
 
   deploy_stage_predecessor_collection {
-    items { id = oci_devops_deploy_stage.prod_approval.id }
+    items {
+      id = oci_devops_deploy_stage.prod_approval.id
+    }
   }
 
   oke_cluster_deploy_environment_id       = var.oke_gru_deploy_environment_id

@@ -10,6 +10,18 @@ resource "oci_devops_deploy_pipeline" "prod" {
 
   deploy_pipeline_parameters {
     items {
+      name          = "NOSQL_COMPARTMENT_ID"
+      default_value = var.compartment_id
+      description   = "OCID do compartment que contém a tabela NoSQL do order-service."
+    }
+
+    items {
+      name          = "NOTIFICATION_QUEUE_ID_GRU"
+      default_value = var.notification_queue_id_gru
+      description   = "OCID da fila OCI Queue usada pelo order-service em GRU."
+    }
+
+    items {
       name          = "ORDER_SERVICE_LOG_ID_GRU"
       default_value = var.order_service_log_id_gru
       description   = "OCID do log customizado usado pelo order-service em GRU."
@@ -24,7 +36,9 @@ resource "oci_devops_deploy_stage" "prod_approval" {
   description        = "Aprovação manual necessária antes do deployment de produção."
 
   deploy_stage_predecessor_collection {
-    items { id = oci_devops_deploy_pipeline.prod.id }
+    items {
+      id = oci_devops_deploy_pipeline.prod.id
+    }
   }
 
   approval_policy {
@@ -40,7 +54,9 @@ resource "oci_devops_deploy_stage" "prod_gru" {
   description        = "Implanta o order-service em produção no OKE de GRU."
 
   deploy_stage_predecessor_collection {
-    items { id = oci_devops_deploy_stage.prod_approval.id }
+    items {
+      id = oci_devops_deploy_stage.prod_approval.id
+    }
   }
 
   oke_cluster_deploy_environment_id       = var.oke_gru_deploy_environment_id

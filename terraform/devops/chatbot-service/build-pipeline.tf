@@ -23,7 +23,9 @@ resource "oci_devops_build_pipeline_stage" "build" {
   description               = "Valida, testa e constrói a imagem do chatbot-service."
 
   build_pipeline_stage_predecessor_collection {
-    items { id = oci_devops_build_pipeline.this.id }
+    items {
+      id = oci_devops_build_pipeline.this.id
+    }
   }
 
   build_source_collection {
@@ -61,7 +63,9 @@ resource "oci_devops_build_pipeline_stage" "deliver_image" {
   description               = "Publica a imagem do chatbot-service no OCIR."
 
   build_pipeline_stage_predecessor_collection {
-    items { id = oci_devops_build_pipeline_stage.build.id }
+    items {
+      id = oci_devops_build_pipeline_stage.build.id
+    }
   }
 
   deliver_artifact_collection {

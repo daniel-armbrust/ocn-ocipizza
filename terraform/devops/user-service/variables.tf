@@ -77,6 +77,11 @@ variable "user_service_log_id_gru" {
   type        = string
 }
 
+variable "notification_queue_id_gru" {
+  description = "OCID da fila OCI Queue usada pelo user-service em GRU."
+  type        = string
+}
+
 variable "number_of_approvals_required" {
   description = "Quantidade de aprovações necessárias antes do deployment de produção."
   type        = number

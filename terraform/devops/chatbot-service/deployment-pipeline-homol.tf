@@ -26,7 +26,9 @@ resource "oci_devops_deploy_stage" "homol_gru" {
   description        = "Implanta o chatbot-service em homologação no OKE de GRU."
 
   deploy_stage_predecessor_collection {
-    items { id = oci_devops_deploy_pipeline.homol.id }
+    items { 
+      id = oci_devops_deploy_pipeline.homol.id 
+    }
   }
 
   oke_cluster_deploy_environment_id       = var.oke_gru_deploy_environment_id

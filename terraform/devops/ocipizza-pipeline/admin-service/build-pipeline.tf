@@ -67,14 +67,19 @@ resource "oci_devops_build_pipeline_stage" "deliver_manifests" {
   build_pipeline_stage_type = "DELIVER_ARTIFACT"
   display_name              = "deliver-${var.service_name}-manifests"
   description               = "Publica os manifestos do ${var.service_name} no Artifact Registry."
+
   build_pipeline_stage_predecessor_collection {
-    items { id = oci_devops_build_pipeline_stage.deliver_image.id }
+    items {
+      id = oci_devops_build_pipeline_stage.deliver_image.id
+    }
   }
+
   deliver_artifact_collection {
     items {
       artifact_id   = var.manifest_artifact_ids["homol_gru"]
       artifact_name = "${var.service_name}-manifest-homol-gru"
     }
+
     items {
       artifact_id   = var.manifest_artifact_ids["prod_gru"]
       artifact_name = "${var.service_name}-manifest-prod-gru"

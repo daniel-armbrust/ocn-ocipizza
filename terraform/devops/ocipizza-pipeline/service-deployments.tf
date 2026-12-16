@@ -2,6 +2,7 @@
 # devops/ocipizza-pipeline/service-deployments.tf
 #
 
+# Integra a imagem e os manifestos do admin-service ao pipeline completo da aplicação.
 module "admin_service_deployment" {
   source = "./admin-service"
 
@@ -21,6 +22,7 @@ module "admin_service_deployment" {
   service_name                       = "admin-service"
 }
 
+# Integra a imagem e os manifestos do frontend-service ao pipeline completo da aplicação.
 module "frontend_service_deployment" {
   source = "./frontend-service"
 
@@ -40,6 +42,7 @@ module "frontend_service_deployment" {
   service_name                       = "frontend-service"
 }
 
+# Integra a imagem e os manifestos do delivery-service ao pipeline completo da aplicação.
 module "delivery_service_deployment" {
   source = "./delivery-service"
 
@@ -59,6 +62,7 @@ module "delivery_service_deployment" {
   service_name                       = "delivery-service"
 }
 
+# Integra a imagem e os manifestos do notification-service ao pipeline completo da aplicação.
 module "notification_service_deployment" {
   source = "./notification-service"
 
@@ -78,6 +82,7 @@ module "notification_service_deployment" {
   service_name                       = "notification-service"
 }
 
+# Integra a imagem e os manifestos do order-service ao pipeline completo da aplicação.
 module "order_service_deployment" {
   source = "./order-service"
 
@@ -97,6 +102,7 @@ module "order_service_deployment" {
   service_name                       = "order-service"
 }
 
+# Integra a imagem e os manifestos do pizza-service ao pipeline completo da aplicação.
 module "pizza_service_deployment" {
   source = "./pizza-service"
 
@@ -116,6 +122,7 @@ module "pizza_service_deployment" {
   service_name                       = "pizza-service"
 }
 
+# Integra a imagem e os manifestos do user-service ao pipeline completo da aplicação.
 module "user_service_deployment" {
   source = "./user-service"
 
@@ -134,4 +141,3 @@ module "user_service_deployment" {
   manifest_artifact_ids              = var.user_service_manifest_artifact_ids
   service_name                       = "user-service"
 }
-

@@ -10,6 +10,12 @@ resource "oci_devops_deploy_pipeline" "admin_service_prod" {
 
   deploy_pipeline_parameters {
     items {
+      name          = "OBJECTSTORAGE_NAMESPACE"
+      default_value = var.objectstorage_namespace
+      description   = "Namespace Object Storage usado pelos artefatos do admin-service."
+    }
+
+    items {
       name          = "ADMIN_SERVICE_LOG_ID_GRU"
       default_value = var.admin_service_log_id_gru
       description   = "OCID do log customizado usado pelo admin-service em GRU."

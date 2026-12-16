@@ -7,6 +7,16 @@ variable "project_id" {
   type        = string
 }
 
+variable "compartment_id" {
+  description = "OCID do compartment usado pelos recursos da aplicação."
+  type        = string
+}
+
+variable "notification_queue_id_gru" {
+  description = "OCID da fila OCI Queue usada pelo order-service em GRU."
+  type        = string
+}
+
 variable "repository_id" {
   description = "OCID do repositório espelhado no OCI Code Repository."
   type        = string

@@ -23,7 +23,9 @@ resource "oci_devops_build_pipeline_stage" "build" {
   description               = "Valida, testa e constrói a imagem do order-service."
 
   build_pipeline_stage_predecessor_collection {
-    items { id = oci_devops_build_pipeline.this.id }
+    items { 
+      id = oci_devops_build_pipeline.this.id 
+    }
   }
 
   build_source_collection {
@@ -61,7 +63,9 @@ resource "oci_devops_build_pipeline_stage" "deliver_image" {
   description               = "Publica a imagem do order-service no OCIR."
 
   build_pipeline_stage_predecessor_collection {
-    items { id = oci_devops_build_pipeline_stage.build.id }
+    items { 
+      id = oci_devops_build_pipeline_stage.build.id 
+    }
   }
 
   deliver_artifact_collection {
@@ -79,7 +83,9 @@ resource "oci_devops_build_pipeline_stage" "deliver_manifests" {
   description               = "Publica os manifestos do order-service no Artifact Registry."
 
   build_pipeline_stage_predecessor_collection {
-    items { id = oci_devops_build_pipeline_stage.deliver_image.id }
+    items { 
+      id = oci_devops_build_pipeline_stage.deliver_image.id 
+    }
   }
 
   deliver_artifact_collection {
@@ -87,6 +93,7 @@ resource "oci_devops_build_pipeline_stage" "deliver_manifests" {
       artifact_id   = oci_devops_deploy_artifact.manifest_homol_gru.id
       artifact_name = local.manifest_homol_gru_name
     }
+    
     items {
       artifact_id   = oci_devops_deploy_artifact.manifest_prod_gru.id
       artifact_name = local.manifest_prod_gru_name
