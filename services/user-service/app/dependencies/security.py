@@ -24,8 +24,9 @@ def get_jwt_service() -> JwtService:
     Quando o provider é `file`, as chaves são carregadas
     a partir de arquivos locais.
 
-    Quando o provider é `oci`, a chave privada é obtida através
-    do OCI Secret Management utilizando Instance Principal.
+    Quando o provider é `oci`, a chave privada é obtida através do OCI
+    Secret Management utilizando Instance Principal e a chave pública é
+    carregada do arquivo montado pelo Secret Kubernetes.
 
     Returns:
         Instância configurada de `JwtService`.
@@ -119,11 +120,11 @@ def _load_oci_public_key() -> str:
             consultar o Secret no OCI Vault.
     """
 
-    # Valida a configuração do Secret.
+    # Em Kubernetes, a chave pública já é disponibilizada pelo Secret montado
+    # em /run/secrets; o Secret ID do Vault permanece opcional para permitir
+    # seu uso em execuções que optem por armazenar ambas as chaves no Vault.
     if not settings.jwt_public_key_secret_id:
-        raise ValueError(
-            'JWT_PUBLIC_KEY_SECRET_ID não está configurado.'
-        )
+        return _load_local_public_key()
 
     # Obtém as credenciais conforme o método de autenticação OCI.
     config, signer = get_oci_credentials()
