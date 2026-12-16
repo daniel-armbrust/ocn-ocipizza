@@ -19,19 +19,19 @@ resource "oci_dns_rrset" "mysql" {
   }
 }
 
-# Endpoints físicos e lógicos do Redis. Registros A evitam depender da Private
-# View gerenciada da VCN-SERVICES para resolver um destino CNAME privado.
+# Endpoints físicos e lógicos do Redis. Os CNAMEs preservam os FQDNs
+# gerenciados fornecidos pelo OCI Cache para cada cluster regional.
 resource "oci_dns_rrset" "redis" {
-  for_each = var.redis_endpoints
+  for_each = local.redis_fqdns
 
   zone_name_or_id = oci_dns_zone.this.id
   domain          = local.redis_domains[each.key]
-  rtype           = "A"
+  rtype           = "CNAME"
 
   items {
     domain = local.redis_domains[each.key]
     rdata  = each.value
-    rtype  = "A"
+    rtype  = "CNAME"
     ttl    = 30
   }
 }

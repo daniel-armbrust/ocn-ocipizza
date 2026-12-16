@@ -22,6 +22,11 @@ locals {
     read  = "redis-read.${local.domain_name}"
   }
 
+  redis_fqdns = {
+    for key, fqdn in var.redis_fqdns :
+    key => "${trimsuffix(trimspace(fqdn), ".")}."
+  }
+
   queue_domains = {
     gru = "queue-gru.${local.domain_name}"
     vcp = "queue-vcp.${local.domain_name}"

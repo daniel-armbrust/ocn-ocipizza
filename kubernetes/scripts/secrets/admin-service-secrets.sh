@@ -29,7 +29,7 @@ csrf_secret_key="$(read_vault_secret \
 
 redis_username="$(jq -er '.username' <<<"$redis_credentials")"
 redis_password="$(jq -er '.password' <<<"$redis_credentials")"
-redis_endpoint="redis://${redis_username}:${redis_password}@${REDIS_HOST}:${REDIS_PORT}/${REDIS_DATABASE}"
+redis_endpoint="rediss://${redis_username}:${redis_password}@${REDIS_HOST}:${REDIS_PORT}/${REDIS_DATABASE}?ssl_check_hostname=false"
 
 apply_kubernetes_secret \
   "admin-service-secrets" \

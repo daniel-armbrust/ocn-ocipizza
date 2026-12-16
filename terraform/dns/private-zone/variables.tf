@@ -51,8 +51,8 @@ variable "mysql_endpoints" {
   }
 }
 
-variable "redis_endpoints" {
-  description = "Endereços IPv4 dos endpoints físicos e lógicos do OCI Cache."
+variable "redis_fqdns" {
+  description = "FQDNs gerenciados dos endpoints físicos e lógicos do OCI Cache."
   type = object({
     gru   = string
     vcp   = string
@@ -62,10 +62,10 @@ variable "redis_endpoints" {
 
   validation {
     condition = alltrue([
-      for endpoint in values(var.redis_endpoints) :
-      can(cidrhost("${endpoint}/32", 0))
+      for fqdn in values(var.redis_fqdns) :
+      length(trimspace(fqdn)) > 0
     ])
-    error_message = "Todos os redis_endpoints devem conter endereços IPv4 válidos."
+    error_message = "Todos os redis_fqdns devem conter FQDNs não vazios."
   }
 }
 

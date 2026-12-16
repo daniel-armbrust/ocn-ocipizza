@@ -47,8 +47,10 @@ as Private Views padrão das demais VCNs da mesma região. Dessa forma, os
 serviços, os Managed Build runners e os componentes de inspeção conseguem
 resolver hostnames internos gerenciados pela OCI, como o endpoint privado do
 Kubernetes API Server. As VCNs-OKE consultam somente a Private View regional
-da aplicação. Como as duas zonas contêm o contrato DNS completo, não existem
-listeners, forwarders nem regras de forwarding DNS entre GRU e VCP.
+da aplicação e a default Private View da VCN-SERVICES regional, necessária
+para resolver os destinos dos CNAMEs do OCI Cache. Como as duas zonas contêm o
+contrato DNS completo, não existem listeners, forwarders nem regras de
+forwarding DNS entre GRU e VCP.
 
 Os registros A `mysql-gru.ocipizza.internal` e
 `mysql-vcp.ocipizza.internal` identificam os endpoints físicos regionais. O
@@ -58,12 +60,17 @@ GRU na zona de GRU e para o secondary read-only na zona de VCP. Em um desastre,
 a promoção de VCP exige atualizar `mysql-write` para o endpoint promovido.
 
 O Redis segue o mesmo contrato. `redis-gru.ocipizza.internal` e
-`redis-vcp.ocipizza.internal` identificam os clusters físicos. O registro A
+`redis-vcp.ocipizza.internal` identificam os clusters físicos. O CNAME
 `redis-write.ocipizza.internal` aponta para o primary de GRU nas duas zonas;
 `redis-read.ocipizza.internal` aponta para o cluster regional. Os Secrets dos
 serviços que persistem sessões usam `redis-write`, pois o secondary de VCP é
-read-only. Registros A evitam que a VCN-OKE dependa da Private View padrão da
-VCN-SERVICES para resolver o FQDN privado gerenciado do OCI Cache.
+read-only. Todos esses registros são CNAMEs para os FQDNs disponibilizados
+pelo OCI Cache. Os Secrets Kubernetes usam o esquema `rediss://`, pois o OCI
+Cache exige TLS na porta 6379. Como os aliases usam nomes próprios da aplicação
+e o certificado é emitido para o FQDN gerenciado pela OCI, a URL desabilita
+somente a validação do hostname com `ssl_check_hostname=false`, preservando a
+validação da cadeia do certificado. O ambiente local continua usando
+`redis://` com o container do Redis.
 
 Os CNAMEs `queue-gru.ocipizza.internal` e
 `queue-vcp.ocipizza.internal`, com TTL de 60 segundos, existem nas duas zonas.

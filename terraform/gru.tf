@@ -160,11 +160,11 @@ module "dns_private_gru" {
     read  = module.mysql_gru.endpoint.ip
   }
 
-  redis_endpoints = {
-    gru   = module.oci_cache_gru.primary_endpoint_ip_address
-    vcp   = module.oci_cache_vcp.primary_endpoint_ip_address
-    write = module.oci_cache_gru.primary_endpoint_ip_address
-    read  = module.oci_cache_gru.primary_endpoint_ip_address
+  redis_fqdns = {
+    gru   = module.oci_cache_gru.primary_fqdn
+    vcp   = module.oci_cache_vcp.primary_fqdn
+    write = module.oci_cache_gru.primary_fqdn
+    read  = module.oci_cache_gru.primary_fqdn
   }
 
   queue_messages_endpoints = {
