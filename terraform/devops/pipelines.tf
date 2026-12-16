@@ -146,7 +146,7 @@ module "user_service_pipeline" {
   stage_execution_timeout_in_seconds         = var.stage_execution_timeout_in_seconds
   oke_gru_deploy_environment_id              = oci_devops_deploy_environment.oke_gru.id
   user_service_log_id_gru                    = var.user_service_log_id_gru
-  user_service_jwt_private_key_secret_id_gru = module.vault_gru.user_service_jwt_private_key_secret_ids["prod"]
+  user_service_jwt_private_key_secret_id_gru = var.user_service_jwt_private_key_secret_id_gru
 }
 
 # Cria o pipeline completo da aplicação, incluindo bootstrap, Kubernetes e serviços.
@@ -213,7 +213,7 @@ module "ocipizza_pipeline" {
   user_service_image_artifact_id              = module.user_service_pipeline.image_artifact_id
   user_service_manifest_artifact_ids          = module.user_service_pipeline.manifest_artifact_ids
   user_service_database_credentials_secret_id = var.user_service_database_credentials_secret_id
-  user_service_jwt_private_key_secret_id_gru  = module.vault_gru.user_service_jwt_private_key_secret_ids["prod"]
+  user_service_jwt_private_key_secret_id_gru  = var.user_service_jwt_private_key_secret_id_gru
 
   # Vault e endpoint Redis usados na configuração dos secrets Kubernetes.
   vault_id   = var.vault_id

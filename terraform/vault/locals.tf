@@ -10,6 +10,7 @@ locals {
   mysql_admin_secret_name           = "ocipizza-mysql-admin-credentials"
   mysql_replication_secret_name     = "ocipizza-mysql-replication-credentials"
   user_service_database_secret_name = "ocipizza-user-service-database-credentials"
+
   jwt_private_key_secret_names = {
     homol = "ocipizza-homol-user-service-jwt-private-key"
     prod  = "ocipizza-prod-user-service-jwt-private-key"
@@ -20,14 +21,17 @@ locals {
       environment  = "homol"
       service_name = "admin-service"
     }
+
     "admin-service-prod" = {
       environment  = "prod"
       service_name = "admin-service"
     }
+
     "frontend-service-homol" = {
       environment  = "homol"
       service_name = "frontend-service"
     }
+
     "frontend-service-prod" = {
       environment  = "prod"
       service_name = "frontend-service"

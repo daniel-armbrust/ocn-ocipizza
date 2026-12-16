@@ -37,6 +37,11 @@ variable "user_service_database_credentials_secret_id" {
   type        = string
 }
 
+variable "user_service_jwt_private_key_secret_id_gru" {
+  description = "OCID do Secret Vault com a chave privada JWT usada pelo user-service em GRU."
+  type        = string
+}
+
 variable "notification_topic_id" {
   type = string
 }
