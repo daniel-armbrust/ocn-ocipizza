@@ -148,10 +148,6 @@ from alembic.config import Config
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
-from app.repositories.orm.user_orm import UserORM
-from app.services.user_password_service import UserPasswordService
-from app.utils.utils import now_utc, uuid_to_bin
-
 
 def read_json_secret(
     secrets_client: oci.secrets.SecretsClient,
@@ -270,7 +266,12 @@ database_url = (
 )
 
 os.environ['DATABASE_WRITE_URL'] = database_url
+os.environ['DATABASE_READ_URL'] = database_url
 os.environ['PERSISTENCE_PROVIDER'] = 'sqlalchemy'
+
+from app.repositories.orm.user_orm import UserORM
+from app.services.user_password_service import UserPasswordService
+from app.utils.utils import now_utc, uuid_to_bin
 
 alembic_config = Config('alembic.ini')
 command.upgrade(alembic_config, 'head')
