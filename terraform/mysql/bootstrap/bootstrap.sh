@@ -9,7 +9,7 @@ CHANNEL_DISPLAY_NAME="mysql-gru-to-vcp"
 CHANNEL_NAME="ocipizza_gru_to_vcp"
 MYSQL_PRIMARY_REGION="${MYSQL_PRIMARY_REGION:-sa-saopaulo-1}"
 MYSQL_SECONDARY_REGION="${MYSQL_SECONDARY_REGION:-sa-vinhedo-1}"
-MYSQL_PRIMARY_HOST="${MYSQL_PRIMARY_HOST:-mysql-write.gru.ocipizza.internal}"
+MYSQL_PRIMARY_HOST="${MYSQL_PRIMARY_HOST:-mysql-write.ocipizza.internal}"
 MYSQL_PRIMARY_PORT="${MYSQL_PRIMARY_PORT:-3306}"
 PYTHON_BIN="${PYTHON_BIN:-python3.11}"
 TEMPORARY_DIRECTORY=""
@@ -238,6 +238,7 @@ ensure_channel_enabled() {
 
   if [[ "$source_hostname" != "$MYSQL_PRIMARY_HOST" ]]; then
     echo "Atualizando o destino do canal de ${source_hostname} para ${MYSQL_PRIMARY_HOST}..."
+    
     oci_cli "$MYSQL_SECONDARY_REGION" mysql channel update-from-mysql \
       --channel-id "$channel_id" \
       --source-hostname "$MYSQL_PRIMARY_HOST" \

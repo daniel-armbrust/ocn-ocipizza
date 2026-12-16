@@ -16,6 +16,7 @@ resource "oci_dns_resolver" "this" {
 
   # As VCNs-SERVICES e FIREWALL consultam as Private Views padrão das demais
   # VCNs para resolver hostnames internos, como os endpoints privados do OKE.
+  # A VCN-OKE consulta somente a Private View regional da aplicação.
   dynamic "attached_views" {
     for_each = contains(["services", "firewall"], each.key) ? toset([
       for key, resolver in data.oci_dns_resolver.this : resolver.default_view_id
@@ -24,25 +25,6 @@ resource "oci_dns_resolver" "this" {
 
     content {
       view_id = attached_views.value
-    }
-  }
-
-  # Encaminha consultas dos hostnames gerenciados pelo OCI para a região
-  # remota através do endpoint de forwarding desta VCN.
-  dynamic "rules" {
-    for_each = contains(["services", "firewall"], each.key) && var.cross_region_dns != null ? [var.cross_region_dns] : []
-
-    content {
-      action = "FORWARD"
-      destination_addresses = each.key == "services" ? [
-        local.cross_region_dns_addresses[var.region_key].remote
-        ] : [
-        local.cross_region_dns_addresses[var.region_key].listening
-      ]
-      qname_cover_conditions = ["${local.remote_region_key}.ocipizza.internal"]
-      source_endpoint_name = (each.key == "services"
-        ? oci_dns_resolver_endpoint.cross_region_forwarder[0].name
-      : oci_dns_resolver_endpoint.firewall_forwarder[0].name)
     }
   }
 }

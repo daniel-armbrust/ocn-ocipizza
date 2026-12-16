@@ -35,47 +35,40 @@ A tabela regional `rt-to-firewall-ip` possui somente a rota padrão
 privadas quanto a saída à Internet, que atravessa o firewall antes de utilizar
 o NAT Gateway.
 
-As zonas DNS privadas `gru.ocipizza.internal` e `vcp.ocipizza.internal` existem
-separadamente em suas respectivas regiões. Cada região possui sua própria Private View, associada aos resolvers das
-VCNs de firewall, OKE, banco de dados e serviços. As sub-redes dessas VCNs
-utilizam `VcnLocalPlusInternet` nos DHCP Options e, por isso, consultam
-automaticamente o resolver regional e os registros da zona privada
-correspondente. A VCN on-premises simulada não consulta essa zona.
+Cada região possui uma zona DNS privada independente chamada
+`ocipizza.internal`. A cópia regional da zona pertence à sua própria Private
+View, associada aos resolvers das VCNs de firewall, OKE, banco de dados e
+serviços. As sub-redes dessas VCNs utilizam `VcnLocalPlusInternet` nos DHCP
+Options e consultam automaticamente os registros da zona na região. A VCN
+on-premises simulada não consulta essa zona.
 
 Além da zona da aplicação, os resolvers das VCNs-SERVICES e FIREWALL associam
 as Private Views padrão das demais VCNs da mesma região. Dessa forma, os
 serviços, os Managed Build runners e os componentes de inspeção conseguem
 resolver hostnames internos gerenciados pela OCI, como o endpoint privado do
-Kubernetes API Server.
+Kubernetes API Server. As VCNs-OKE consultam somente a Private View regional
+da aplicação. Como as duas zonas contêm o contrato DNS completo, não existem
+listeners, forwarders nem regras de forwarding DNS entre GRU e VCP.
 
-O DNS forwarding entre regiões também está preparado no módulo de zona privada:
-cada VCN-SERVICES possui um listener e um forwarder DNS na sub-rede privada
-`services`. Consultas para a zona regional remota são encaminhadas ao listener da
-outra região por meio do DRG. Os endereços dos listeners são reservados como
-`10.74.10.53` em GRU e `10.84.10.53` em VCP.
+Os registros A `mysql-gru.ocipizza.internal` e
+`mysql-vcp.ocipizza.internal` identificam os endpoints físicos regionais. O
+nome lógico `mysql-write.ocipizza.internal` aponta para o primary de GRU nas
+duas zonas. `mysql-read.ocipizza.internal` utiliza split-horizon: aponta para
+GRU na zona de GRU e para o secondary read-only na zona de VCP. Em um desastre,
+a promoção de VCP exige atualizar `mysql-write` para o endpoint promovido.
 
-A VCN-FIREWALL possui um forwarder próprio na sua sub-rede de firewall. Quando
-precisa resolver nomes da outra região, ela encaminha a consulta para o listener
-da VCN-SERVICES local; somente a VCN-SERVICES encaminha a consulta pelo DRG.
+O Redis segue o mesmo contrato. `redis-gru.ocipizza.internal` e
+`redis-vcp.ocipizza.internal` identificam os clusters físicos. O registro A
+`redis-write.ocipizza.internal` aponta para o primary de GRU nas duas zonas;
+`redis-read.ocipizza.internal` aponta para o cluster regional. Os Secrets dos
+serviços que persistem sessões usam `redis-write`, pois o secondary de VCP é
+read-only. Registros A evitam que a VCN-OKE dependa da Private View padrão da
+VCN-SERVICES para resolver o FQDN privado gerenciado do OCI Cache.
 
-Os registros `mysql-write.gru.ocipizza.internal` e
-`mysql-read.gru.ocipizza.internal` abstraem os endpoints privados do MySQL em
-GRU. Em VCP, os nomes equivalentes utilizam o sufixo `vcp.ocipizza.internal`. O
-registro de escrita aponta para o primary de GRU nas duas zonas regionais. O
-registro de leitura aponta para o MySQL local: primary em GRU e secondary
-read-only em VCP. Em um desastre, a promoção de VCP exige atualizar o destino
-de `mysql-write` para o endpoint promovido.
-
-Os registros CNAME `redis.gru.ocipizza.internal` e
-`redis.vcp.ocipizza.internal`, com TTL de 30 segundos, existem nas zonas
-regionais e apontam para o FQDN primário disponibilizado pelo OCI
-Cache em GRU. Em uma promoção futura de VCP, esse destino deve ser atualizado
-para o FQDN do novo cluster active.
-
-Os registros CNAME regionais das filas, com TTL de 60 segundos, também existem
-nas zonas privadas. Cada nome aponta para o hostname do `messages_endpoint` da fila
-OCI Queue criada na região correspondente, sem armazenar protocolo ou caminho
-no registro DNS.
+Os CNAMEs `queue-gru.ocipizza.internal` e
+`queue-vcp.ocipizza.internal`, com TTL de 60 segundos, existem nas duas zonas.
+Cada nome aponta para o hostname do `messages_endpoint` da OCI Queue da região
+correspondente, sem armazenar protocolo ou caminho no registro DNS.
 
 A VCN-OKE de cada região possui sub-redes próprias para Load Balancers,
 worker nodes, endpoint privado do Kubernetes API e pods. A sub-rede privada de
@@ -360,8 +353,7 @@ O bootstrap do canal usa o endereço IP privado do endpoint MySQL primary,
 injetado pelo Terraform em `MYSQL_PRIMARY_HOST`. O canal é iniciado pelo
 serviço gerenciado do MySQL, e não pelo Managed Build runner; usar diretamente
 o IP evita depender da resolução da Private Zone pelo serviço OCI. A aplicação
-continua usando `mysql-write.gru.ocipizza.internal` por meio dos Secrets
-Kubernetes.
+continua usando `mysql-write.ocipizza.internal` por meio dos Secrets Kubernetes.
 
 Antes de criar o canal, o bootstrap confirma que o primary utiliza
 `GTID_MODE=ON`. O canal adota `ERROR_ON_ANONYMOUS`, apropriado para essa origem

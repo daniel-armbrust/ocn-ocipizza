@@ -132,22 +132,21 @@ Fora de `development`, esses três endpoints são desabilitados. O health check
 permanece disponível em `http://localhost:8002/health` para monitoramento da
 instância e deve ter sua exposição controlada pela infraestrutura.
 
-## `bootstrap.sh` — Bootstrap por ambiente
+## `bootstrap.sh` — Bootstrap do banco
 
-O script `bootstrap.sh` automatiza a criação do ambiente Python, a configuração do banco de
-dados, a execução das migrations e a inclusão dos usuários de demonstração.
+O script `bootstrap.sh` prepara as dependências, configura o banco, executa
+as migrations e inclui os usuários iniciais de forma idempotente.
 
 > Com `APP_ENV=development`, o bootstrap utiliza as configurações locais. As
 > credenciais padrão usadas pelo script não devem ser reutilizadas em ambientes
 > de produção.
 
-Com `APP_ENV=production`, o script exige `OCI_AUTH_MODE=resource_principal` e
-as variáveis `MYSQL_ADMIN_CREDENTIALS_SECRET_ID` e
-`DATABASE_CREDENTIALS_SECRET_ID`. O OCI DevOps recupera os dois documentos JSON
-do Vault, cria o schema `users`, configura o usuário exclusivo do serviço e
-executa somente as migrations já versionadas. Esse fluxo não cria `.env`,
-chaves locais ou usuários de demonstração e não registra as credenciais nos
-logs.
+Quando os Secrets `MYSQL_ADMIN_CREDENTIALS_SECRET_ID` e
+`DATABASE_CREDENTIALS_SECRET_ID` são informados, o bootstrap recupera as
+credenciais do Vault por Resource Principal e prepara o MySQL OCI. Sem esses
+Secrets, utiliza `DATABASE_WRITE_URL` para o MySQL local. Depois dessa etapa, o
+mesmo fluxo aplica as migrations e cria todos os usuários iniciais, sem
+distinção baseada em `APP_ENV`.
 
 O OCI DevOps executa esse fluxo por meio do `bootstrap_spec.yaml`, separado do
 `build_spec.yaml` que valida o código e constrói a imagem do serviço. A Build
@@ -437,10 +436,9 @@ O processo é idempotente: antes de inserir cada registro, o script procura um
 usuário com o mesmo e-mail. Assim, novas execuções não duplicam os usuários de
 demonstração.
 
-Em `production`, o bootstrap não cria usuários de demonstração ou da cozinha.
-Ele cria somente o usuário administrador inicial quando ainda não existir,
-permitindo o primeiro acesso administrativo sem duplicar o registro em
-execuções posteriores.
+Em `production`, o bootstrap cria o mesmo conjunto de usuários do ambiente de
+desenvolvimento. A verificação por e-mail também mantém essa etapa idempotente
+em execuções posteriores.
 
 ## Como utilizar a API de usuários
 

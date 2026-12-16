@@ -126,21 +126,24 @@ module "dns_private_vcp" {
   }
 
   mysql_endpoints = {
+    gru   = module.mysql_gru.endpoint.ip
+    vcp   = module.mysql_vcp.endpoint.ip
     write = module.mysql_gru.endpoint.ip
     read  = module.mysql_vcp.endpoint.ip
   }
 
-  redis_fqdn = module.oci_cache_gru.primary_fqdn
+  redis_endpoints = {
+    gru   = module.oci_cache_gru.primary_endpoint_ip_address
+    vcp   = module.oci_cache_vcp.primary_endpoint_ip_address
+    write = module.oci_cache_gru.primary_endpoint_ip_address
+    read  = module.oci_cache_vcp.primary_endpoint_ip_address
+  }
 
   queue_messages_endpoints = {
     gru = module.queue_gru.messages_endpoint
     vcp = module.queue_vcp.messages_endpoint
   }
 
-  cross_region_dns = {
-    resolver_endpoint_subnet_id = module.vcn_services_vcp.subnet_ids.services
-    firewall_endpoint_subnet_id = module.vcn_firewall_vcp.subnet_ids.firewall
-  }
 }
 
 # IP público reservado para o Load Balancer de produção em VCP.

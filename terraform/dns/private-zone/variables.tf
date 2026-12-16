@@ -34,28 +34,38 @@ variable "vcn_ids" {
 }
 
 variable "mysql_endpoints" {
-  description = "Endereços IPv4 privados dos endpoints MySQL de escrita e leitura."
+  description = "Endereços IPv4 dos endpoints físicos e lógicos do MySQL."
   type = object({
+    gru   = string
+    vcp   = string
     write = string
     read  = string
   })
 
   validation {
-    condition = (
-      can(cidrhost("${var.mysql_endpoints.write}/32", 0))
-      && can(cidrhost("${var.mysql_endpoints.read}/32", 0))
-    )
-    error_message = "mysql_endpoints.write e mysql_endpoints.read devem conter endereços IPv4 válidos."
+    condition = alltrue([
+      for endpoint in values(var.mysql_endpoints) :
+      can(cidrhost("${endpoint}/32", 0))
+    ])
+    error_message = "Todos os mysql_endpoints devem conter endereços IPv4 válidos."
   }
 }
 
-variable "redis_fqdn" {
-  description = "FQDN do endpoint primário do OCI Cache em GRU."
-  type        = string
+variable "redis_endpoints" {
+  description = "Endereços IPv4 dos endpoints físicos e lógicos do OCI Cache."
+  type = object({
+    gru   = string
+    vcp   = string
+    write = string
+    read  = string
+  })
 
   validation {
-    condition     = length(trimspace(var.redis_fqdn)) > 0
-    error_message = "redis_fqdn não pode ser vazio."
+    condition = alltrue([
+      for endpoint in values(var.redis_endpoints) :
+      can(cidrhost("${endpoint}/32", 0))
+    ])
+    error_message = "Todos os redis_endpoints devem conter endereços IPv4 válidos."
   }
 }
 
@@ -74,13 +84,4 @@ variable "queue_messages_endpoints" {
     ])
     error_message = "queue_messages_endpoints.gru e queue_messages_endpoints.vcp devem conter URLs HTTPS válidas."
   }
-}
-
-variable "cross_region_dns" {
-  description = "Configuração opcional dos endpoints DNS para resolução da outra região."
-  type = object({
-    resolver_endpoint_subnet_id = string
-    firewall_endpoint_subnet_id = string
-  })
-  default = null
 }

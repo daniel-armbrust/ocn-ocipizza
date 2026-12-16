@@ -16,12 +16,6 @@ resource "oci_devops_build_pipeline" "this" {
     }
 
     items {
-      name          = "REDIS_HOST"
-      default_value = var.redis_host
-      description   = "Nome DNS privado usado para acessar o OCI Cache."
-    }
-
-    items {
       name          = "OCI_AUTH_MODE"
       default_value = var.oci_auth_mode
       description   = "Modo de autenticação OCI usado na renderização dos manifestos."
@@ -113,7 +107,7 @@ resource "oci_devops_build_pipeline" "this" {
 
     items {
       name          = "USER_SERVICE_DATABASE_HOST"
-      default_value = "mysql-write.gru.ocipizza.internal"
+      default_value = "mysql-write.ocipizza.internal"
       description   = "Nome DNS privado do MySQL usado pelo user-service."
     }
 

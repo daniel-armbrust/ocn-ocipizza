@@ -216,11 +216,6 @@ variable "vault_id" {
   type        = string
 }
 
-variable "redis_host" {
-  description = "Nome DNS privado do OCI Cache usado pelos Secrets dos serviços."
-  type        = string
-}
-
 variable "oci_auth_mode" {
   description = "Modo de autenticação OCI fornecido externamente ao Build Pipeline."
   type        = string

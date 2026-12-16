@@ -3,45 +3,24 @@
 #
 
 locals {
-  # Cada região possui uma zona distinta para evitar respostas ambíguas no
-  # forwarding DNS entre GRU e VCP.
-  domain_name       = "${var.region_key}.ocipizza.internal"
+  # Cada região mantém uma zona independente com o mesmo namespace. Os nomes
+  # lógicos podem ter respostas regionais diferentes por meio de split-horizon.
+  domain_name       = "ocipizza.internal"
   private_view_name = "${var.region_key}-ocipizza-internal"
 
-  remote_region_key = var.region_key == "gru" ? "vcp" : "gru"
-
   mysql_domains = {
+    gru   = "mysql-gru.${local.domain_name}"
+    vcp   = "mysql-vcp.${local.domain_name}"
     write = "mysql-write.${local.domain_name}"
     read  = "mysql-read.${local.domain_name}"
   }
 
-  # Aliases regionais para os endpoints canônicos de escrita e leitura.
-  mysql_aliases = {
-    gru = {
-      domain = "mysql-gru.${local.domain_name}"
-      target = "${local.mysql_domains.write}."
-    }
-    vcp = {
-      domain = "mysql-vcp.${local.domain_name}"
-      target = "${local.mysql_domains.read}."
-    }
+  redis_domains = {
+    gru   = "redis-gru.${local.domain_name}"
+    vcp   = "redis-vcp.${local.domain_name}"
+    write = "redis-write.${local.domain_name}"
+    read  = "redis-read.${local.domain_name}"
   }
-
-  # Endereços fixos dos endpoints DNS usados para o forwarding entre regiões.
-  # Eles pertencem às sub-redes de serviços de cada região.
-  cross_region_dns_addresses = {
-    gru = {
-      listening = "10.74.10.53"
-      remote    = "10.84.10.53"
-    }
-    vcp = {
-      listening = "10.84.10.53"
-      remote    = "10.74.10.53"
-    }
-  }
-
-  redis_domain = "redis.${local.domain_name}"
-  redis_fqdn   = "${trimsuffix(trimspace(var.redis_fqdn), ".")}."
 
   queue_domains = {
     gru = "queue-gru.${local.domain_name}"

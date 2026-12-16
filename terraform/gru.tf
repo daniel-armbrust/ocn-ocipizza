@@ -154,21 +154,24 @@ module "dns_private_gru" {
   }
 
   mysql_endpoints = {
+    gru   = module.mysql_gru.endpoint.ip
+    vcp   = module.mysql_vcp.endpoint.ip
     write = module.mysql_gru.endpoint.ip
     read  = module.mysql_gru.endpoint.ip
   }
 
-  redis_fqdn = module.oci_cache_gru.primary_fqdn
+  redis_endpoints = {
+    gru   = module.oci_cache_gru.primary_endpoint_ip_address
+    vcp   = module.oci_cache_vcp.primary_endpoint_ip_address
+    write = module.oci_cache_gru.primary_endpoint_ip_address
+    read  = module.oci_cache_gru.primary_endpoint_ip_address
+  }
 
   queue_messages_endpoints = {
     gru = module.queue_gru.messages_endpoint
     vcp = module.queue_vcp.messages_endpoint
   }
 
-  cross_region_dns = {
-    resolver_endpoint_subnet_id = module.vcn_services_gru.subnet_ids.services
-    firewall_endpoint_subnet_id = module.vcn_firewall_gru.subnet_ids.firewall
-  }
 }
 
 # Cluster OCI Cache primary em São Paulo. Este é o único cluster que aceita
@@ -354,7 +357,6 @@ module "devops_gru" {
   manifest_repository_id                      = module.artifact_registry_gru.repository_id
   frontend_service_container_repository_url   = module.ocir_gru.frontend_service_repository_url
   vault_id                                    = module.vault_gru.vault_id
-  redis_host                                  = "redis.ocipizza.internal"
   oci_auth_mode                               = var.oci_auth_mode
   kubernetes_ingress_targets                  = local.kubernetes_ingress_targets
   oke_gru_cluster_id                          = module.oke_gru.cluster_id

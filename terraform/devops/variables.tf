@@ -131,12 +131,6 @@ variable "vault_id" {
   type        = string
 }
 
-variable "redis_host" {
-  description = "Nome DNS privado usado pelos scripts para montar os Secrets Redis."
-  type        = string
-  default     = "redis.ocipizza.internal"
-}
-
 variable "oci_auth_mode" {
   description = "Modo de autenticação OCI fornecido externamente aos pipelines."
   type        = string

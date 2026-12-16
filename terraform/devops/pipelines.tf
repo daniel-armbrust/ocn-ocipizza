@@ -215,9 +215,8 @@ module "ocipizza_pipeline" {
   user_service_database_credentials_secret_id = var.user_service_database_credentials_secret_id
   user_service_jwt_private_key_secret_id_gru  = var.user_service_jwt_private_key_secret_id_gru
 
-  # Vault e endpoint Redis usados na configuração dos secrets Kubernetes.
-  vault_id   = var.vault_id
-  redis_host = var.redis_host
+  # Vault usado na configuração dos secrets Kubernetes.
+  vault_id = var.vault_id
 
   # Configurações de autenticação e armazenamento dos manifestos.
   oci_auth_mode          = var.oci_auth_mode

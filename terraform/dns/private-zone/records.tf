@@ -2,9 +2,8 @@
 # dns/private-zone/records.tf
 #
 
-# Endpoints estáveis usados pela aplicação. O registro de escrita aponta para
-# o primary de GRU nas duas regiões; o registro de leitura aponta para o MySQL
-# regional, evitando leituras cross-region durante a operação normal.
+# Endpoints físicos e lógicos do MySQL. mysql-write aponta para GRU nas duas
+# zonas; mysql-read usa split-horizon e aponta para o banco da região da view.
 resource "oci_dns_rrset" "mysql" {
   for_each = var.mysql_endpoints
 
@@ -20,33 +19,19 @@ resource "oci_dns_rrset" "mysql" {
   }
 }
 
-# Aliases regionais que preservam nomes simples para uso operacional.
-resource "oci_dns_rrset" "mysql_aliases" {
-  for_each = local.mysql_aliases
-
-  zone_name_or_id = oci_dns_zone.this.id
-  domain          = each.value.domain
-  rtype           = "CNAME"
-
-  items {
-    domain = each.value.domain
-    rdata  = each.value.target
-    rtype  = "CNAME"
-    ttl    = 60
-  }
-}
-
-# Nome estável do Redis usado nas duas regiões. Enquanto GRU for a região
-# active, o CNAME aponta para o FQDN primário fornecido pelo OCI Cache de GRU.
+# Endpoints físicos e lógicos do Redis. Registros A evitam depender da Private
+# View gerenciada da VCN-SERVICES para resolver um destino CNAME privado.
 resource "oci_dns_rrset" "redis" {
+  for_each = var.redis_endpoints
+
   zone_name_or_id = oci_dns_zone.this.id
-  domain          = local.redis_domain
-  rtype           = "CNAME"
+  domain          = local.redis_domains[each.key]
+  rtype           = "A"
 
   items {
-    domain = local.redis_domain
-    rdata  = local.redis_fqdn
-    rtype  = "CNAME"
+    domain = local.redis_domains[each.key]
+    rdata  = each.value
+    rtype  = "A"
     ttl    = 30
   }
 }
