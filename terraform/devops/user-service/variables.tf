@@ -82,6 +82,11 @@ variable "notification_queue_id_gru" {
   type        = string
 }
 
+variable "user_service_jwt_private_key_secret_id_gru" {
+  description = "OCID do Secret Vault com a chave privada JWT usada pelo user-service em GRU."
+  type        = string
+}
+
 variable "number_of_approvals_required" {
   description = "Quantidade de aprovações necessárias antes do deployment de produção."
   type        = number

@@ -84,3 +84,13 @@ data "oci_vault_secrets" "user_service_database_credentials" {
 
   depends_on = [data.external.database_credentials]
 }
+
+data "oci_vault_secrets" "user_service_jwt_private_key" {
+  for_each       = local.jwt_private_key_secret_names
+  compartment_id = var.compartment_id
+  name           = each.value
+  state          = "ACTIVE"
+  vault_id       = local.vault.id
+
+  depends_on = [terraform_data.jwt_keys]
+}

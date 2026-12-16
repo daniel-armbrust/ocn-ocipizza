@@ -10,6 +10,10 @@ locals {
   mysql_admin_secret_name           = "ocipizza-mysql-admin-credentials"
   mysql_replication_secret_name     = "ocipizza-mysql-replication-credentials"
   user_service_database_secret_name = "ocipizza-user-service-database-credentials"
+  jwt_private_key_secret_names = {
+    homol = "ocipizza-homol-user-service-jwt-private-key"
+    prod  = "ocipizza-prod-user-service-jwt-private-key"
+  }
 
   fastapi_secret_targets = {
     "admin-service-homol" = {

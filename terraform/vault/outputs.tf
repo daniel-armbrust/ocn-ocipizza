@@ -47,3 +47,11 @@ output "user_service_database_credentials_secret_id" {
   description = "OCID do Secret com as credenciais de banco do user-service."
   value       = one(data.oci_vault_secrets.user_service_database_credentials.secrets).id
 }
+
+output "user_service_jwt_private_key_secret_ids" {
+  description = "OCIDs dos Secrets que contêm as chaves privadas JWT do user-service por ambiente."
+  value = {
+    for environment, secrets in data.oci_vault_secrets.user_service_jwt_private_key :
+    environment => one(secrets.secrets).id
+  }
+}

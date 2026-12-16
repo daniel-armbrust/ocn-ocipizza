@@ -134,18 +134,19 @@ module "pizza_service_pipeline" {
 module "user_service_pipeline" {
   source = "./user-service"
 
-  project_id                         = oci_devops_project.ocipizza.id
-  notification_queue_id_gru          = var.notification_queue_id_gru
-  repository_id                      = oci_devops_repository.ocipizza.id
-  repository_url                     = oci_devops_repository.ocipizza.http_url
-  repository_branch                  = local.github_repository_branch
-  private_subnet_id                  = var.private_subnet_id
-  container_repository_url           = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/user-service"
-  manifest_repository_id             = var.manifest_repository_id
-  oci_auth_mode                      = var.oci_auth_mode
-  stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
-  oke_gru_deploy_environment_id      = oci_devops_deploy_environment.oke_gru.id
-  user_service_log_id_gru            = var.user_service_log_id_gru
+  project_id                                 = oci_devops_project.ocipizza.id
+  notification_queue_id_gru                  = var.notification_queue_id_gru
+  repository_id                              = oci_devops_repository.ocipizza.id
+  repository_url                             = oci_devops_repository.ocipizza.http_url
+  repository_branch                          = local.github_repository_branch
+  private_subnet_id                          = var.private_subnet_id
+  container_repository_url                   = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/user-service"
+  manifest_repository_id                     = var.manifest_repository_id
+  oci_auth_mode                              = var.oci_auth_mode
+  stage_execution_timeout_in_seconds         = var.stage_execution_timeout_in_seconds
+  oke_gru_deploy_environment_id              = oci_devops_deploy_environment.oke_gru.id
+  user_service_log_id_gru                    = var.user_service_log_id_gru
+  user_service_jwt_private_key_secret_id_gru = module.vault_gru.user_service_jwt_private_key_secret_ids["prod"]
 }
 
 # Cria o pipeline completo da aplicação, incluindo bootstrap, Kubernetes e serviços.
@@ -212,6 +213,7 @@ module "ocipizza_pipeline" {
   user_service_image_artifact_id              = module.user_service_pipeline.image_artifact_id
   user_service_manifest_artifact_ids          = module.user_service_pipeline.manifest_artifact_ids
   user_service_database_credentials_secret_id = var.user_service_database_credentials_secret_id
+  user_service_jwt_private_key_secret_id_gru  = module.vault_gru.user_service_jwt_private_key_secret_ids["prod"]
 
   # Vault e endpoint Redis usados na configuração dos secrets Kubernetes.
   vault_id   = var.vault_id

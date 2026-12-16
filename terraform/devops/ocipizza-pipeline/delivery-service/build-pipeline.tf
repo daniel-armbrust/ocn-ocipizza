@@ -69,8 +69,8 @@ resource "oci_devops_build_pipeline_stage" "deliver_manifests" {
   description               = "Publica os manifestos do ${var.service_name} no Artifact Registry."
 
   build_pipeline_stage_predecessor_collection {
-    items { 
-      id = oci_devops_build_pipeline_stage.deliver_image.id 
+    items {
+      id = oci_devops_build_pipeline_stage.deliver_image.id
     }
   }
 

@@ -10,6 +10,12 @@ resource "oci_devops_deploy_pipeline" "prod" {
 
   deploy_pipeline_parameters {
     items {
+      name          = "USER_SERVICE_JWT_PRIVATE_KEY_SECRET_ID_GRU"
+      default_value = var.user_service_jwt_private_key_secret_id_gru
+      description   = "OCID do Secret Vault usado para carregar a chave privada JWT do user-service em GRU."
+    }
+
+    items {
       name          = "NOTIFICATION_QUEUE_ID_GRU"
       default_value = var.notification_queue_id_gru
       description   = "OCID da fila OCI Queue usada pelo user-service em GRU."
