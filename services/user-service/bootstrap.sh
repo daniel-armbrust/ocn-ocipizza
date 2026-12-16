@@ -104,9 +104,11 @@ USERS = (
 def read_secret(client, secret_id):
     """Recupera credenciais JSON do OCI Vault."""
     bundle = client.get_secret_bundle(secret_id=secret_id, stage='CURRENT')
+    
     content = base64.b64decode(
         bundle.data.secret_bundle_content.content
     ).decode('utf-8')
+    
     credentials = json.loads(content)
 
     if not credentials.get('username') or not credentials.get('password'):
@@ -134,6 +136,7 @@ def configure_oci_database(admin_secret_id, database_secret_id):
 
     if not re.fullmatch(r'[a-z][a-z0-9_]{0,63}', name):
         raise ValueError('DATABASE_NAME contém caracteres inválidos.')
+   
     if not re.fullmatch(r'[a-z][a-z0-9_]{0,31}', username):
         raise ValueError('Username do banco contém caracteres inválidos.')
 
@@ -170,7 +173,7 @@ def configure_oci_database(admin_secret_id, database_secret_id):
             )
 
             cursor.execute(
-                f"GRANT ALL PRIVILEGES ON `{name}`.* TO '{username}'@'%%'"
+                f"GRANT ALL PRIVILEGES ON `{name}`.* TO '{username}'@'%'"
             )
 
         connection.commit()
@@ -193,8 +196,10 @@ def configure_local_database(url):
 
     if not name or not username or password is None:
         raise ValueError('DATABASE_WRITE_URL local está incompleta.')
+    
     if not re.fullmatch(r'[a-z][a-z0-9_]{0,63}', name):
         raise ValueError('Nome do banco local contém caracteres inválidos.')
+    
     if not re.fullmatch(r'[a-z][a-z0-9_]{0,31}', username):
         raise ValueError('Usuário do banco local contém caracteres inválidos.')
 
@@ -226,7 +231,7 @@ def configure_local_database(url):
             )
 
             cursor.execute(
-                f"GRANT ALL PRIVILEGES ON `{name}`.* TO '{username}'@'%%'"
+                f"GRANT ALL PRIVILEGES ON `{name}`.* TO '{username}'@'%'"
             )
         connection.commit()
     finally:
