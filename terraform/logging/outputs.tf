@@ -13,3 +13,8 @@ output "log_ids" {
     for name, log in oci_logging_log.service : name => log.id
   }
 }
+
+output "functions_log_id" {
+  description = "OCID do Service Log de invocação do OCI Functions, quando habilitado."
+  value       = var.enable_functions_log ? oci_logging_log.functions[0].id : null
+}

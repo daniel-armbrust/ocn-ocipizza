@@ -107,6 +107,34 @@ module "vcn_services_vcp" {
   drg_id         = module.drg_vcp.drg_id
 }
 
+# Application compartilhada do OCI Functions executada na subnet privada da
+# VCN-SERVICES em Vinhedo.
+module "functions_vcp" {
+  source = "./functions"
+
+  providers = {
+    oci = oci.vcp
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "vcp"
+  subnet_ids     = [module.vcn_services_vcp.subnet_ids.services]
+}
+
+# Ciclo de vida dos certificados públicos de produção e staging armazenados
+# no OCI Certificates em Vinhedo.
+module "certificates_vcp" {
+  source = "./certificates"
+
+  providers = {
+    oci = oci.vcp
+  }
+
+  compartment_id = var.compartment_id
+  region         = local.regions.vcp
+  region_key     = "vcp"
+}
+
 # Zona DNS privada regional acessível pelas VCNs da aplicação em Vinhedo.
 module "dns_private_vcp" {
   source = "./dns/private-zone"
@@ -192,7 +220,7 @@ module "oci_cache_vcp" {
   depends_on = [module.vault_gru]
 }
 
-# Grupo e logs dos microsserviços em Vinhedo.
+# Grupo e logs dos microsserviços e OCI Functions em Vinhedo.
 module "logging_vcp" {
   source = "./logging"
 
@@ -200,8 +228,10 @@ module "logging_vcp" {
     oci = oci.vcp
   }
 
-  compartment_id = var.compartment_id
-  region_key     = "vcp"
+  compartment_id           = var.compartment_id
+  region_key               = "vcp"
+  enable_functions_log     = true
+  functions_application_id = module.functions_vcp.application_id
 }
 
 # Email Delivery temporariamente desativado. Para reativar, restaure este

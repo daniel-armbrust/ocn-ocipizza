@@ -17,6 +17,8 @@ Os principais componentes são:
 - clusters OKE em São Paulo e Vinhedo;
 - OCI Cache com Redis 7, NoSQL, Object Storage e Queue;
 - DNS, Logging, Network Load Balancers e IPs públicos reservados;
+- Applications do OCI Functions conectadas às VCNs-SERVICES regionais;
+- ciclo de vida dos certificados públicos importados no OCI Certificates;
 - repositório privado de imagens do `pizza-service` no OCIR;
 - IAM dos workloads, do OCI DevOps e dos serviços gerenciados;
 - OCI Notifications, projeto OCI DevOps e conexão externa com o GitHub.
@@ -99,6 +101,26 @@ Security List e sua própria Route Table. A Security List da subnet privada
 permite ingresso e egresso IPv4 para todos os protocolos; nenhum NSG é usado
 para o OCI Cache. As VCNs e subnets de serviços utilizam somente IPv4 para
 manter compatibilidade com os private endpoints do OCI DevOps.
+
+As Applications `ocipizza-functions-gru` e `ocipizza-functions-vcp` utilizam
+as subnets privadas `services` das respectivas VCNs-SERVICES como contexto de
+rede compartilhado para as futuras Functions. Nenhuma Function é criada pelo
+módulo neste estágio. O OCI Logging mantém um Service Log regional
+`log-ocipizza-functions`, com a categoria `invoke`, em cada Log Group para
+registrar as execuções da Application correspondente.
+
+O dynamic group `ocipizza-certificate-renewer` contempla as Functions do
+compartment e permite que a futura `certificate-renewer` consulte as contas
+ACME no Vault, publique challenges DNS-01 na zona pública e administre os
+certificados importados no OCI Certificates. O serviço FaaS pode utilizar a
+rede privada das Applications, e os pipelines do OCI DevOps podem invocar a
+Function para emitir o certificado inicial.
+
+O módulo `certificates/` define nomes regionais para os certificados de
+produção e staging que serão criados e renovados pela Function
+`certificate-renewer`. Os PEMs e as chaves privadas não passam pelo Terraform.
+Durante o destroy, o módulo verifica associações e agenda a exclusão dos
+certificados livres, evitando recursos órfãos no tenancy.
 
 O OCI Cache cria automaticamente a Security List `redis-security-list` fora
 do controle do Terraform. Para evitar inconsistências no state, o módulo

@@ -37,6 +37,36 @@ resource "oci_identity_policy" "ocipizza_instance_principals" {
   ]
 }
 
+# Agrupa as OCI Functions que executarão a emissão e a renovação dos
+# certificados públicos do OCI Pizza por meio de Resource Principal.
+resource "oci_identity_dynamic_group" "certificate_renewer" {
+  provider = oci.gru
+
+  compartment_id = var.tenancy_id
+  name           = "ocipizza-certificate-renewer"
+  description    = "Resource Principals das Functions responsáveis pelos certificados Let's Encrypt."
+  matching_rule  = "ALL {resource.type = 'fnfunc', resource.compartment.id = '${var.compartment_id}'}"
+}
+
+# Permite à Function obter as contas ACME no Vault, publicar o challenge
+# DNS-01 e criar ou renovar os certificados importados no OCI Certificates.
+resource "oci_identity_policy" "certificate_renewer" {
+  provider = oci.gru
+
+  compartment_id = var.tenancy_id
+  name           = "ocipizza-certificate-renewer"
+  description    = "Permissões das Functions responsáveis pelos certificados Let's Encrypt."
+
+  statements = [
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to read secret-bundles in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to read dns-zones in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to manage dns-records in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to manage leaf-certificates in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to manage leaf-certificate-versions in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to read leaf-certificate-bundles in compartment id ${var.compartment_id}",
+  ]
+}
+
 # Dynamic Group usado pelo OCI Native Ingress Controller com Instance Principal.
 # O grupo contempla os worker nodes que executam o controlador no OKE.
 resource "oci_identity_dynamic_group" "oke_native_ingress_controller" {
@@ -85,7 +115,14 @@ resource "oci_identity_dynamic_group" "ocipizza_devops" {
   compartment_id = var.tenancy_id
   name           = var.devops_dynamic_group_name
   description    = "Resource Principals utilizados pelo OCI DevOps do OCI Pizza."
-  matching_rule  = "ANY {ALL {resource.type = 'devopsdeploypipeline', resource.compartment.id = '${var.compartment_id}'}, ALL {resource.type = 'devopsbuildpipeline', resource.compartment.id = '${var.compartment_id}'}, ALL {resource.type = 'devopsrepository', resource.compartment.id = '${var.compartment_id}'}, ALL {resource.type = 'devopsconnection', resource.compartment.id = '${var.compartment_id}'}}"
+  matching_rule = join(" ", [
+    "ANY {",
+    "ALL {resource.type = 'devopsdeploypipeline', resource.compartment.id = '${var.compartment_id}'},",
+    "ALL {resource.type = 'devopsbuildpipeline', resource.compartment.id = '${var.compartment_id}'},",
+    "ALL {resource.type = 'devopsrepository', resource.compartment.id = '${var.compartment_id}'},",
+    "ALL {resource.type = 'devopsconnection', resource.compartment.id = '${var.compartment_id}'}",
+    "}",
+  ])
 }
 
 # Permissões usadas para obter o código do GitHub, construir e publicar imagens
@@ -119,11 +156,13 @@ resource "oci_identity_policy" "ocipizza_devops" {
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to read buckets in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage objects in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to use log-content in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to use fn-invocation in compartment id ${var.compartment_id}",
   ]
 }
 
 # Autoriza os serviços gerenciados da OCI a operar os recursos necessários ao
-# OKE e à replicação regional do Object Storage.
+# OKE, ao acesso do FaaS às redes das Applications do OCI Functions e à
+# replicação regional do Object Storage.
 resource "oci_identity_policy" "ocipizza_service_principals" {
   provider = oci.gru
 
@@ -133,6 +172,7 @@ resource "oci_identity_policy" "ocipizza_service_principals" {
 
   statements = [
     "Allow service oke to manage private-ips in compartment id ${var.compartment_id}",
+    "Allow service FaaS to use virtual-network-family in compartment id ${var.compartment_id}",
     "Allow service objectstorage-sa-saopaulo-1 to manage object-family in compartment id ${var.compartment_id}",
     "Allow service objectstorage-sa-vinhedo-1 to manage object-family in compartment id ${var.compartment_id}",
   ]

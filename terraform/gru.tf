@@ -124,6 +124,34 @@ module "vcn_services_gru" {
   drg_id         = module.drg_gru.drg_id
 }
 
+# Application compartilhada do OCI Functions executada na subnet privada da
+# VCN-SERVICES em São Paulo.
+module "functions_gru" {
+  source = "./functions"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "gru"
+  subnet_ids     = [module.vcn_services_gru.subnet_ids.services]
+}
+
+# Ciclo de vida dos certificados públicos de produção e staging armazenados
+# no OCI Certificates em São Paulo.
+module "certificates_gru" {
+  source = "./certificates"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id = var.compartment_id
+  region         = local.regions.gru
+  region_key     = "gru"
+}
+
 # VCN isolada que simula a origem do ambiente on-premises em GRU.
 # module "vcn_onpremises_gru" {
 #   source = "./vcn-onpremises"
@@ -194,7 +222,7 @@ module "oci_cache_gru" {
   depends_on = [module.vault_gru]
 }
 
-# Grupo e logs dos microsserviços em São Paulo.
+# Grupo e logs dos microsserviços, OCI DevOps e OCI Functions em São Paulo.
 module "logging_gru" {
   source = "./logging"
 
@@ -202,10 +230,12 @@ module "logging_gru" {
     oci = oci.gru
   }
 
-  compartment_id    = var.compartment_id
-  region_key        = "gru"
-  enable_devops_log = true
-  devops_project_id = module.devops_gru.project_id
+  compartment_id           = var.compartment_id
+  region_key               = "gru"
+  enable_devops_log        = true
+  devops_project_id        = module.devops_gru.project_id
+  enable_functions_log     = true
+  functions_application_id = module.functions_gru.application_id
 }
 
 # Tabelas NoSQL da aplicação em GRU com réplicas Global Active em VCP.
