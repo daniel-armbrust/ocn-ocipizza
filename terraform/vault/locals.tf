@@ -7,6 +7,8 @@ locals {
   key_name                          = "ocipizza-vault-key"
   secret_name                       = "ocipizza-github-pat"
   ocir_credentials_secret_name      = "ocipizza-ocir-credentials"
+  acme_account_secret_name          = "ocipizza-acme-account"
+  acme_staging_account_secret_name  = "ocipizza-acme-account-staging"
   mysql_admin_secret_name           = "ocipizza-mysql-admin-credentials"
   mysql_replication_secret_name     = "ocipizza-mysql-replication-credentials"
   user_service_database_secret_name = "ocipizza-user-service-database-credentials"

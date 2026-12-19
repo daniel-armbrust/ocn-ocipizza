@@ -18,7 +18,7 @@ resource "oci_devops_deploy_environment" "oke_gru" {
 resource "oci_devops_deploy_environment" "oke_vcp" {
   project_id              = oci_devops_project.ocipizza.id
   display_name            = "oke-vcp"
-  description             = "Cluster OKE de VCP usado pelos Deployment Pipelines via VCN-SERVICES de GRU."
+  description             = "Cluster OKE de VCP usado pelos Deployment Pipelines via VCN-SERVICES de VCP."
   deploy_environment_type = "OKE_CLUSTER"
   cluster_id              = var.oke_vcp_cluster_id
 

@@ -63,13 +63,35 @@ variable "bastion_ssh_public_key" {
   nullable    = true
 }
 
-variable "notification_email" {
-  description = "Endereço de e-mail inscrito no Topic usado pelo OCI DevOps."
+variable "operations_contact_email" {
+  description = "Endereço de e-mail do contato operacional do OCI Pizza."
   type        = string
 
   validation {
-    condition     = can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", var.notification_email))
-    error_message = "notification_email deve conter um endereço de e-mail válido."
+    condition     = can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", var.operations_contact_email))
+    error_message = "operations_contact_email deve conter um endereço de e-mail válido."
+  }
+}
+
+variable "acme_directory_url" {
+  description = "URL do diretório ACME de produção usado para emitir e renovar certificados."
+  type        = string
+  default     = "https://acme-v02.api.letsencrypt.org/directory"
+
+  validation {
+    condition     = can(regex("^https://", var.acme_directory_url))
+    error_message = "acme_directory_url deve utilizar HTTPS."
+  }
+}
+
+variable "acme_staging_directory_url" {
+  description = "URL do diretório ACME de staging usado para validar a emissão e renovação de certificados."
+  type        = string
+  default     = "https://acme-staging-v02.api.letsencrypt.org/directory"
+
+  validation {
+    condition     = can(regex("^https://", var.acme_staging_directory_url))
+    error_message = "acme_staging_directory_url deve utilizar HTTPS."
   }
 }
 

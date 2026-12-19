@@ -290,10 +290,11 @@ module "notifications_gru" {
   }
 
   compartment_id     = var.compartment_id
-  notification_email = var.notification_email
+  notification_email = var.operations_contact_email
 }
 
-# Vault, chave e Secret persistentes usados pelo OCI DevOps em São Paulo.
+# Vault, chave e Secrets persistentes usados pela aplicação e pelas automações
+# do OCI Pizza em São Paulo.
 module "vault_gru" {
   source = "./vault"
 
@@ -301,11 +302,13 @@ module "vault_gru" {
     oci = oci.gru
   }
 
-  compartment_id  = var.compartment_id
-  region          = local.regions.gru
-  github_pat      = var.github_pat
-  ocir_username   = var.ocir_username
-  ocir_auth_token = var.ocir_auth_token
+  compartment_id             = var.compartment_id
+  region                     = local.regions.gru
+  acme_directory_url         = var.acme_directory_url
+  acme_staging_directory_url = var.acme_staging_directory_url
+  github_pat                 = var.github_pat
+  ocir_username              = var.ocir_username
+  ocir_auth_token            = var.ocir_auth_token
 }
 
 # Repositórios privados de imagens no OCI Container Registry de São Paulo.
@@ -372,7 +375,7 @@ module "devops_gru" {
   user_service_log_id_gru         = module.logging_gru.log_ids["log-user-service"]
 
   oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
-  oke_vcp_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
+  oke_vcp_deploy_environment_subnet_id = module.vcn_services_vcp.subnet_ids.services
 
   depends_on = [
     oci_identity_policy.ocipizza_devops,

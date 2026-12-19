@@ -22,14 +22,26 @@ output "ocir_credentials_secret_id" {
   value       = one(data.oci_vault_secrets.ocir_credentials.secrets).id
 }
 
+output "acme_account_secret_id" {
+  description = "OCID do Secret que contém a chave privada da conta ACME de produção."
+  value       = one(data.oci_vault_secrets.acme_account.secrets).id
+}
+
+output "acme_staging_account_secret_id" {
+  description = "OCID do Secret que contém a chave privada da conta ACME de staging."
+  value       = one(data.oci_vault_secrets.acme_staging_account.secrets).id
+}
+
 output "mysql_credentials" {
   description = "Credenciais administrativas e de replicação do MySQL armazenadas no OCI Vault."
+
   value = {
     admin_username       = data.external.database_credentials.result.admin_username
     admin_password       = data.external.database_credentials.result.admin_password
     replication_username = data.external.database_credentials.result.replication_username
     replication_password = data.external.database_credentials.result.replication_password
   }
+
   sensitive = true
 }
 
@@ -50,6 +62,7 @@ output "user_service_database_credentials_secret_id" {
 
 output "user_service_jwt_private_key_secret_ids" {
   description = "OCIDs dos Secrets que contêm as chaves privadas JWT do user-service por ambiente."
+
   value = {
     for environment, secrets in data.oci_vault_secrets.user_service_jwt_private_key :
     environment => one(secrets.secrets).id

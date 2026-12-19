@@ -57,6 +57,16 @@ output "ocir_credentials_secret_id" {
   value       = module.vault_gru.ocir_credentials_secret_id
 }
 
+output "acme_account_secret_id" {
+  description = "OCID do Secret que contém a chave privada da conta ACME de produção."
+  value       = module.vault_gru.acme_account_secret_id
+}
+
+output "acme_staging_account_secret_id" {
+  description = "OCID do Secret que contém a chave privada da conta ACME de staging."
+  value       = module.vault_gru.acme_staging_account_secret_id
+}
+
 output "ocir_pizza_service_repository_id" {
   description = "OCID do repositório de imagens do pizza-service no OCIR de São Paulo."
   value       = module.ocir_gru.pizza_service_repository_id

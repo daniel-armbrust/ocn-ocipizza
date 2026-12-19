@@ -386,6 +386,7 @@ ensure_vault_key() {
 
   vault_json="$(oci_cli kms management vault get --vault-id "$vault_id")"
   management_endpoint="$(jq -r '.data."management-endpoint"' <<<"$vault_json")"
+  
   keys_json="$(oci_cli kms management key list \
     --endpoint "$management_endpoint" \
     --compartment-id "$COMPARTMENT_ID" \

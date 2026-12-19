@@ -181,7 +181,9 @@ O Terraform recebe variáveis de ambiente com o prefixo `TF_VAR_`.
 | `TF_VAR_firewall_ssh_public_key` | Não | `terraform/keys/firewall.pub` | Conteúdo da chave pública dos Compute Firewalls. |
 | `TF_VAR_oke_worker_ssh_public_key` | Não | `terraform/keys/worker-nodes.pub` | Conteúdo da chave pública dos worker nodes do OKE. |
 | `TF_VAR_bastion_ssh_public_key` | Não | `terraform/keys/bastion.pub` | Conteúdo da chave pública usada pelo OCI Bastion. |
-| `TF_VAR_notification_email` | Sim | — | E-mail inscrito no Topic usado pelo OCI DevOps. |
+| `TF_VAR_operations_contact_email` | Sim | — | E-mail do contato operacional usado por notificações e integrações da aplicação. |
+| `TF_VAR_acme_directory_url` | Não | Diretório de produção do Let's Encrypt | URL do diretório ACME usado para emitir e renovar certificados. |
+| `TF_VAR_acme_staging_directory_url` | Não | Diretório de staging do Let's Encrypt | URL do diretório ACME usado para validar a emissão e renovação de certificados. |
 | `TF_VAR_github_pat` | Sim | — | PAT armazenado como Secret no OCI Vault para acesso do OCI DevOps ao GitHub. |
 | `TF_VAR_ocir_username` | Sim | — | Username completo usado pelas pipelines para autenticação no OCIR. |
 | `TF_VAR_ocir_auth_token` | Sim | — | Auth Token armazenado no Vault para criar o `ocir-secret` no OKE. |
@@ -198,7 +200,7 @@ Exemplo:
 ```bash
 export TF_VAR_compartment_id="ocid1.compartment.oc1..substitua"
 export TF_VAR_tenancy_id="ocid1.tenancy.oc1..substitua"
-export TF_VAR_notification_email="seu-email@exemplo.com"
+export TF_VAR_operations_contact_email="seu-email@exemplo.com"
 export TF_VAR_github_pat="github_pat_substitua"
 export TF_VAR_ocir_username="namespace/usuario"
 export TF_VAR_ocir_auth_token="auth_token_substitua"
@@ -262,7 +264,8 @@ informado em `TF_VAR_compartment_id`.
 
 O módulo `notifications/` cria em São Paulo o Topic
 `ocipizza-devops-notifications` e sua assinatura de e-mail. Depois do apply, a
-OCI envia uma mensagem ao endereço definido em `TF_VAR_notification_email`.
+OCI envia uma mensagem ao endereço definido em
+`TF_VAR_operations_contact_email`.
 A assinatura permanece `PENDING` e não recebe notificações até que o
 destinatário confirme o link enviado.
 
@@ -282,6 +285,8 @@ O mesmo módulo gera diretamente no Vault, sem registrar o conteúdo no state:
 - chaves independentes de sessão e CSRF para `admin-service` e
   `frontend-service`, nos ambientes `homol` e `prod`;
 - um par de chaves RSA JWT do `user-service` para cada ambiente;
+- chaves privadas independentes para as contas ACME de produção e staging
+  usadas para emitir, renovar e validar certificados pelo Let's Encrypt;
 - username e Auth Token usados pelas pipelines para criar o `ocir-secret` nos
   clusters OKE.
 
@@ -395,15 +400,14 @@ Depois disso, a sincronização padrão do serviço verifica novas alterações 
 cada 30 minutos. As Build Pipelines poderão consumir esse mirror pelo OCID
 publicado no output `devops_mirrored_repository_id`.
 
-O submódulo `devops/deploy-environments/` cria os ambientes OKE compartilhados
+O módulo `devops/` cria os ambientes OKE compartilhados
 pelos Deployment Pipelines: `oke-gru` referencia o cluster de São Paulo e
 `oke-vcp` referencia o cluster de Vinhedo. Os ambientes representam clusters,
 não namespaces; portanto, os namespaces `homol` e `prod` são selecionados pelos
 manifests e pelos stages de cada microsserviço. Como os clusters utilizam
 endpoints privados, os ambientes também configuram um canal de rede privado e
-o ambiente ativo de GRU utiliza a subnet privada da `vcn-services`. O ambiente
-de VCP permanece temporariamente comentado até a validação da conectividade
-regional com o cluster de Vinhedo.
+cada ambiente utiliza a subnet privada `services` da VCN-SERVICES localizada
+na mesma região do respectivo cluster.
 
 ## OCI Container Registry
 
@@ -612,11 +616,10 @@ commit exportado pelo Build Spec na variável `BUILDRUN_HASH`.
 
 ### Ambiente privado dos Deployment Pipelines OKE
 
-O ambiente privado do OCI DevOps usa a sub-rede `services` da VCN-SERVICES. O
-resolver dessa VCN recebe as Private Views regionais, incluindo a view padrão
-da VCN-OKE, para resolver o hostname privado do Kubernetes API Server. Quando
-essa associação é criada depois do Deployment Environment, a alteração da
-descrição força o OCI DevOps a recriar o endpoint privado e reavaliar o DNS.
+Cada ambiente privado do OCI DevOps usa a sub-rede `services` da VCN-SERVICES
+da região do cluster de destino. O resolver dessa VCN recebe as Private Views
+regionais, incluindo a view padrão da VCN-OKE, para resolver o hostname privado
+do Kubernetes API Server.
 
 O pipeline completo utiliza o parâmetro automático `BUILDRUN_HASH`, transmitido
 ao Deployment Pipeline pelo stage `TRIGGER_DEPLOYMENT_PIPELINE`. Por isso, o

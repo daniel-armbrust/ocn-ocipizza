@@ -45,6 +45,24 @@ data "oci_vault_secrets" "ocir_credentials" {
   depends_on = [terraform_data.ocir_credentials]
 }
 
+data "oci_vault_secrets" "acme_account" {
+  compartment_id = var.compartment_id
+  name           = local.acme_account_secret_name
+  state          = "ACTIVE"
+  vault_id       = local.vault.id
+
+  depends_on = [terraform_data.acme_account_secret]
+}
+
+data "oci_vault_secrets" "acme_staging_account" {
+  compartment_id = var.compartment_id
+  name           = local.acme_staging_account_secret_name
+  state          = "ACTIVE"
+  vault_id       = local.vault.id
+
+  depends_on = [terraform_data.acme_staging_account_secret]
+}
+
 # Gera ou recupera as credenciais persistentes do MySQL. O resultado sensível
 # é consumido pelos DB Systems e permanece no state por decisão do projeto.
 data "external" "database_credentials" {

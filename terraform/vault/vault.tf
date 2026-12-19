@@ -101,6 +101,80 @@ resource "terraform_data" "ocir_credentials" {
   depends_on = [terraform_data.vault]
 }
 
+# Gera a chave privada persistente da conta ACME usada com o Let's Encrypt e a
+# armazena no Vault sem registrar seu conteúdo no state do Terraform.
+resource "terraform_data" "acme_account_secret" {
+  input = {
+    compartment_id = var.compartment_id
+    directory_url  = var.acme_directory_url
+    region         = var.region
+    script         = "${path.module}/scripts/acme-account-secret.sh"
+    secret_name    = local.acme_account_secret_name
+  }
+
+  provisioner "local-exec" {
+    command = "${self.input.script} apply prod"
+
+    environment = {
+      ACME_ACCOUNT_SECRET_NAME = self.input.secret_name
+      ACME_DIRECTORY_URL       = self.input.directory_url
+      COMPARTMENT_ID           = self.input.compartment_id
+      OCI_REGION               = self.input.region
+    }
+  }
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "${self.input.script} destroy prod"
+
+    environment = {
+      ACME_ACCOUNT_SECRET_NAME = self.input.secret_name
+      ACME_DIRECTORY_URL       = self.input.directory_url
+      COMPARTMENT_ID           = self.input.compartment_id
+      OCI_REGION               = self.input.region
+    }
+  }
+
+  depends_on = [terraform_data.vault]
+}
+
+# Gera uma chave privada independente para a conta do ambiente de staging do
+# Let's Encrypt sem registrar seu conteúdo no state do Terraform.
+resource "terraform_data" "acme_staging_account_secret" {
+  input = {
+    compartment_id = var.compartment_id
+    directory_url  = var.acme_staging_directory_url
+    region         = var.region
+    script         = "${path.module}/scripts/acme-account-secret.sh"
+    secret_name    = local.acme_staging_account_secret_name
+  }
+
+  provisioner "local-exec" {
+    command = "${self.input.script} apply staging"
+
+    environment = {
+      ACME_ACCOUNT_SECRET_NAME = self.input.secret_name
+      ACME_DIRECTORY_URL       = self.input.directory_url
+      COMPARTMENT_ID           = self.input.compartment_id
+      OCI_REGION               = self.input.region
+    }
+  }
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "${self.input.script} destroy staging"
+
+    environment = {
+      ACME_ACCOUNT_SECRET_NAME = self.input.secret_name
+      ACME_DIRECTORY_URL       = self.input.directory_url
+      COMPARTMENT_ID           = self.input.compartment_id
+      OCI_REGION               = self.input.region
+    }
+  }
+
+  depends_on = [terraform_data.vault]
+}
+
 # Gera chaves de sessão e CSRF independentes por serviço e ambiente sem
 # armazenar seu conteúdo no state do Terraform.
 resource "terraform_data" "fastapi_secret_keys" {

@@ -12,6 +12,28 @@ variable "region" {
   type        = string
 }
 
+variable "acme_directory_url" {
+  description = "URL do diretório ACME associado à chave privada da conta de produção."
+  type        = string
+  default     = "https://acme-v02.api.letsencrypt.org/directory"
+
+  validation {
+    condition     = can(regex("^https://", var.acme_directory_url))
+    error_message = "acme_directory_url deve utilizar HTTPS."
+  }
+}
+
+variable "acme_staging_directory_url" {
+  description = "URL do diretório ACME associado à chave privada da conta de staging."
+  type        = string
+  default     = "https://acme-staging-v02.api.letsencrypt.org/directory"
+
+  validation {
+    condition     = can(regex("^https://", var.acme_staging_directory_url))
+    error_message = "acme_staging_directory_url deve utilizar HTTPS."
+  }
+}
+
 variable "github_pat" {
   description = "Personal Access Token armazenado no Secret do OCI Vault."
   type        = string
