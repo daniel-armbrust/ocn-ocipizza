@@ -135,7 +135,20 @@ O agente pode:
 
 - Termos técnicos consolidados, como FastAPI, Repository Pattern, Dependency Injection e NetworkPolicy, não precisam ser traduzidos.
 
-## 7. Pull Requests (PR)
+## 7. Código Python
+
+- Em código Python, não utilizar vírgulas finais em listas, dicionários, tuplas ou chamadas de função com múltiplas linhas.
+
+- Em docstrings de funções e métodos públicos Python, documentar `Args`, `Returns` e `Raises` quando esses itens forem aplicáveis ao contrato da operação.
+
+- Seguir as recomendações da PEP 8.
+- Utilizar docstrings conforme a PEP 257, com resumo e, quando aplicável, `Args`, `Returns` e `Raises`.
+- Utilizar type hints nas funções, métodos e atributos quando contribuírem para a clareza do contrato.
+- Utilizar parênteses para continuidade implícita e evitar barras invertidas (`\\`) para quebrar linhas.
+- Manter código legível, consistente e de fácil manutenção.
+- Validar o código com linting, formatação, análise estática e testes quando essas ferramentas existirem no componente.
+
+## 8. Pull Requests (PR)
 
 O agente pode auxiliar preparando:
 
@@ -150,7 +163,7 @@ O agente NÃO deve:
 - Aprovar alterações automaticamente
 - Publicar código sem autorização
 
-## 8. Regras de Segurança
+## 9. Regras de Segurança
 
 Nunca:
 
@@ -170,7 +183,7 @@ Sempre:
 - Aplicar princípio do menor privilégio
 - Considerar impacto de segurança antes e depois das alterações
 
-## 9. Documentação e fluxo de trabalho
+## 10. Documentação e fluxo de trabalho
 
 Para funcionalidades relevantes, o fluxo esperado é:
 
@@ -187,7 +200,7 @@ integrações, endpoints ou comportamento.
 Não crie planos, ADRs, SPECs, contratos OpenAPI ou outros documentos auxiliares
 sem solicitação explícita.
 
-## 10. Definition of Done
+## 11. Definition of Done
 
 Uma tarefa somente está concluída quando:
 

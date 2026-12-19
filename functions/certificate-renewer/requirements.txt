@@ -1,0 +1,9 @@
+fdk==0.1.126
+pydantic-settings==2.15.0
+
+oci==2.189.0
+
+acme==5.11.0
+josepy==2.4.0
+cryptography==50.0.2
+dnspython==2.9.2

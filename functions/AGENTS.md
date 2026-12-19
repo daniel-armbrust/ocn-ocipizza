@@ -60,12 +60,9 @@ apropriados.
 
 ## 4. Código Python
 
-O código deve:
+Além das regras gerais de Python definidas no `AGENTS.md` raiz, o código da
+Function deve:
 
-- seguir PEP 8;
-- utilizar type hints;
-- utilizar docstrings conforme PEP 257 quando agregarem contrato ou contexto;
-- usar nomes de classes, funções e variáveis em inglês;
 - preferir objetos de configuração imutáveis e validados;
 - manter clientes externos injetáveis nas classes que os consomem;
 - evitar estado global mutável entre invocações;

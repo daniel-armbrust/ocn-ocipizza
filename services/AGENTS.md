@@ -200,20 +200,10 @@ Serviços de interface web, como `frontend-service`, podem possuir estruturas es
 
 Serviços de interface web não devem implementar regras de negócio dos domínios consumidos nem acessar diretamente bancos de dados de outros serviços.
 
-## 8. Código
+## 8. Código Python
 
-Os serviços devem ser desenvolvidos utilizando a linguagem de programação Python e seguir padrões consistentes de qualidade, organização e manutenção de código.
-
-Todo código Python deve:
-
-- Seguir as recomendações da `PEP 8`
-- Utilizar docstrings conforme a `PEP 257` (seguir a estrutura com resumo, Args, Returns e Raises quando aplicável)
-- Utilizar type hints
-- Manter padrões consistentes de nomenclatura, organização e documentação
-- Possuir código legível e de fácil manutenção
-- Quebras de linha em instruções Python devem priorizar legibilidade, usando parênteses para continuidade implícita e evitando barras invertidas (`\`) sempre que possível.
-- Em chamadas de função, definições com vários parâmetros, coleções e imports distribuídos em várias linhas, utilizar vírgula final quando isso melhorar a legibilidade e facilitar futuras alterações.
-- Não adicionar vírgula após o nome de uma função ou método sem argumentos, nem no alvo de um `for`, pois isso pode criar uma tupla de um elemento ou alterar a semântica do desempacotamento. A vírgula nesses casos só deve ser usada quando essa semântica for intencional e estiver clara no código.
+Os serviços são desenvolvidos em Python e seguem as regras gerais de Python
+definidas no `AGENTS.md` raiz, além das regras específicas deste diretório.
 
 A qualidade do código deve ser verificada automaticamente utilizando ferramentas de:
 

@@ -1,0 +1,159 @@
+# Este arquivo define o Build Spec da Function certificate-renewer no OCI
+# DevOps. Ele valida o código e as dependências e constrói a imagem OCI que
+# será publicada no OCIR por um estágio posterior da pipeline.
+
+version: 0.1
+component: build
+timeoutInSeconds: 1200
+shell: bash
+failImmediatelyOnError: true
+
+env:
+  exportedVariables:
+    - BUILDRUN_HASH
+
+steps:
+  - type: Command
+    name: "Validar código Python"
+    command: |
+      set -euo pipefail
+
+      cd "${OCI_PRIMARY_SOURCE_DIR}/functions/certificate-renewer"
+
+      echo "Validando código Python da Function certificate-renewer..."
+      python3.11 -m compileall -q app
+
+  - type: Command
+    name: "Validar dependências Python"
+    command: |
+      set -euo pipefail
+
+      cd "${OCI_PRIMARY_SOURCE_DIR}/functions/certificate-renewer"
+
+      VENV_PATH="${OCI_WORKSPACE_DIR}/certificate-renewer-venv"
+
+      echo "Instalando as dependências em ambiente isolado..."
+      python3.11 -m venv "${VENV_PATH}"
+      env \
+        -u HTTP_PROXY \
+        -u HTTPS_PROXY \
+        -u ALL_PROXY \
+        -u http_proxy \
+        -u https_proxy \
+        -u all_proxy \
+        -u PIP_PROXY \
+        -u pip_proxy \
+        PIP_CONFIG_FILE=/dev/null \
+        "${VENV_PATH}/bin/python" \
+        -m pip install \
+        --isolated \
+        --no-cache-dir \
+        --disable-pip-version-check \
+        -r requirements.txt
+
+      echo "Validando os imports da Function..."
+      "${VENV_PATH}/bin/python" -c \
+        "import acme, cryptography, dns, fdk, josepy, oci, pydantic_settings; import app.func"
+
+  - type: Command
+    name: "Auditar dependências Python"
+    command: |
+      set -euo pipefail
+
+      cd "${OCI_PRIMARY_SOURCE_DIR}/functions/certificate-renewer"
+
+      AUDIT_HOME="${OCI_WORKSPACE_DIR}/certificate-renewer-audit-home"
+      AUDIT_VENV="${OCI_WORKSPACE_DIR}/certificate-renewer-audit-venv"
+      mkdir -p "${AUDIT_HOME}"
+
+      echo "Preparando ambiente isolado de auditoria..."
+      python3.11 -m venv "${AUDIT_VENV}"
+      env \
+        -u HTTP_PROXY \
+        -u HTTPS_PROXY \
+        -u ALL_PROXY \
+        -u http_proxy \
+        -u https_proxy \
+        -u all_proxy \
+        -u PIP_PROXY \
+        -u pip_proxy \
+        HOME="${AUDIT_HOME}" \
+        PIP_CONFIG_FILE=/dev/null \
+        "${AUDIT_VENV}/bin/python" \
+        -m pip install \
+        --isolated \
+        --no-cache-dir \
+        --disable-pip-version-check \
+        pip-audit==2.10.1
+
+      echo "Auditando as dependências da Function..."
+      env \
+        -u HTTP_PROXY \
+        -u HTTPS_PROXY \
+        -u ALL_PROXY \
+        -u http_proxy \
+        -u https_proxy \
+        -u all_proxy \
+        -u PIP_PROXY \
+        -u pip_proxy \
+        HOME="${AUDIT_HOME}" \
+        PIP_CONFIG_FILE=/dev/null \
+        "${AUDIT_VENV}/bin/python" \
+        -m pip_audit -r requirements.txt
+
+  - type: Command
+    name: "Construir imagem da Function"
+    command: |
+      set -euo pipefail
+
+      FUNCTION_DIRECTORY="${OCI_PRIMARY_SOURCE_DIR}/functions/certificate-renewer"
+      FN_HOME="${OCI_WORKSPACE_DIR}/certificate-renewer-fn-home"
+
+      cd "${FUNCTION_DIRECTORY}"
+
+      # Metadados declarados pela Function.
+      FUNCTION_NAME="$(awk '$1 == "name:" {print $2; exit}' func.yaml)"
+      FUNCTION_VERSION="$(awk '$1 == "version:" {print $2; exit}' func.yaml)"
+
+      if [[ -z "${FUNCTION_NAME}" || -z "${FUNCTION_VERSION}" ]]; then
+        echo "Nome ou versão ausente no func.yaml." >&2
+        exit 1
+      fi
+
+      # Identificadores reproduzíveis da execução e das imagens.
+      BUILD_RUN_ID="${OCI_BUILD_RUN_ID:?OCID da execução do build não informado}"
+      COMMIT_HASH="${OCI_PRIMARY_SOURCE_COMMIT_HASH:?Hash do commit não informado}"
+      export BUILDRUN_HASH="$(printf '%s' "${BUILD_RUN_ID}" | sha256sum | cut -c1-40)"
+
+      IMAGE_REPOSITORY="ocipizza/${FUNCTION_NAME}"
+      SOURCE_IMAGE="${IMAGE_REPOSITORY}:${FUNCTION_VERSION}"
+      TARGET_IMAGE="${IMAGE_REPOSITORY}:${BUILDRUN_HASH}"
+
+      # Ferramentas obrigatórias do build runner.
+      for command_name in fn podman; do
+        if ! command -v "${command_name}" >/dev/null 2>&1; then
+          echo "${command_name} não está disponível no build runner." >&2
+          exit 1
+        fi
+      done
+
+      # Contexto efêmero para o Fn CLI construir a imagem com Podman.
+      mkdir -p "${FN_HOME}"
+      HOME="${FN_HOME}" fn create context build \
+        --provider default \
+        --registry ocipizza
+      HOME="${FN_HOME}" fn use context build
+      HOME="${FN_HOME}" fn update context container-enginetype podman
+
+      echo "Construindo ${TARGET_IMAGE} com Fn CLI e Podman..."
+      echo "Commit de origem: ${COMMIT_HASH}"
+
+      HOME="${FN_HOME}" fn build --verbose --no-cache
+      podman tag "${SOURCE_IMAGE}" "${TARGET_IMAGE}"
+
+      echo "Imagem ${TARGET_IMAGE} construída com sucesso."
+
+outputArtifacts:
+  - name: certificate-renewer-image
+    type: DOCKER_IMAGE
+    location: "ocipizza/certificate-renewer:${BUILDRUN_HASH}"

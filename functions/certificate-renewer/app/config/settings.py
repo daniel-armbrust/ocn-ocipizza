@@ -1,10 +1,7 @@
-#
-# app/config/settings.py
-#
-
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import AnyHttpUrl, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,20 +11,20 @@ class Settings(BaseSettings):
     """
 
     model_config = SettingsConfigDict(
-            env_file='.env',
-            env_file_encoding='utf-8',
-            extra='ignore'
+        env_file='.env',
+        env_file_encoding='utf-8',
+        extra='ignore'
     )
 
     # Nome usado para identificar a Function nos logs e respostas.
     function_name: str = 'certificate-renewer'
 
-    # Ambiente da Function: development usa staging do Let's Encrypt e
-    # production usa o ambiente de produção do Let's Encrypt.
+    # Ambiente ACME usado pela Function: staging valida o fluxo sem emitir um
+    # certificado confiável; production emite certificados públicos válidos.
     function_env: Literal[
-        'development',
+        'staging',
         'production'
-    ] = 'production'
+    ] = 'staging'
 
     # OCID do compartment que contém os recursos administrados pela Function.
     oci_compartment_id: str
@@ -47,10 +44,9 @@ class Settings(BaseSettings):
     # E-mail de contato utilizado para registrar a conta ACME.
     acme_email: str
 
-    # Endpoint do diretório ACME; utiliza o staging do Let's Encrypt por padrão.
-    acme_directory_url: str = (
-        'https://acme-staging-v02.api.letsencrypt.org/directory'
-    )
+    # Endpoint do diretório ACME; quando omitido, acompanha function_env e usa
+    # o endpoint oficial de staging ou production do Let's Encrypt.
+    acme_directory_url: AnyHttpUrl | None = None
 
     # Quantidade mínima de dias restantes para iniciar uma renovação.
     renew_before_days: int = 30
@@ -67,13 +63,24 @@ class Settings(BaseSettings):
     # Nível mínimo dos eventos registrados pela Function.
     log_level: str = 'INFO'
 
+    @model_validator(mode='after')
+    def configure_acme_directory_url(self) -> 'Settings':
+        """Seleciona o diretório ACME correspondente ao ambiente configurado."""
+
+        if self.acme_directory_url is None:
+            directory_url = (
+                'https://acme-v02.api.letsencrypt.org/directory'
+                if self.function_env == 'production'
+                else 'https://acme-staging-v02.api.letsencrypt.org/directory'
+            )
+
+            self.acme_directory_url = AnyHttpUrl(directory_url)
+
+        return self
+
 
 @lru_cache
 def get_settings() -> Settings:
     """Carrega e reutiliza as configurações durante a execução."""
 
     return Settings()
-
-
-# Instância compartilhada das configurações validadas pelo Pydantic.
-settings = get_settings()

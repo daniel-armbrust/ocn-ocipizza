@@ -42,13 +42,19 @@ oci_cli() {
 resolve_certificate() {
   local certificates_json
   local certificate_count
+  
+  local certificate_items_query='[
+    (.data // [] | flatten[] | select(type == "object"))
+    | select(."lifecycle-state" != "DELETED")
+  ]'
 
   certificates_json="$(oci_cli certs-mgmt certificate list \
     --compartment-id "$COMPARTMENT_ID" \
     --name "$CERTIFICATE_NAME" \
-    --all)"
+    --all \
+    --output json)"
 
-  certificate_count="$(jq '[.data[] | select(."lifecycle-state" != "DELETED")] | length' \
+  certificate_count="$(jq "$certificate_items_query | length" \
     <<<"$certificates_json")"
 
   if ((certificate_count > 1)); then
@@ -56,7 +62,7 @@ resolve_certificate() {
     return 1
   fi
 
-  jq -c '[.data[] | select(."lifecycle-state" != "DELETED")][0] // empty' \
+  jq -c "$certificate_items_query | .[0] // empty" \
     <<<"$certificates_json"
 }
 
