@@ -1,4 +1,5 @@
 fdk==0.1.126
+pydantic==2.12.5
 pydantic-settings==2.15.0
 
 oci==2.189.0

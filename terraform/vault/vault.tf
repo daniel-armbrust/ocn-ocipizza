@@ -101,8 +101,11 @@ resource "terraform_data" "ocir_credentials" {
   depends_on = [terraform_data.vault]
 }
 
-# Gera a chave privada persistente da conta ACME usada com o Let's Encrypt e a
-# armazena no Vault sem registrar seu conteúdo no state do Terraform.
+# Garante que exista no OCI Vault um Secret persistente para a conta de
+# produção do Let's Encrypt. O script cria a chave privada RSA apenas quando o
+# Secret ainda não existe e armazena nela um JSON com a chave e a URL ACME.
+# A Function usa esse Secret para solicitar e renovar certificados de produção
+# mantendo a mesma identidade da conta ACME entre as execuções.
 resource "terraform_data" "acme_account_secret" {
   input = {
     compartment_id = var.compartment_id
@@ -138,8 +141,11 @@ resource "terraform_data" "acme_account_secret" {
   depends_on = [terraform_data.vault]
 }
 
-# Gera uma chave privada independente para a conta do ambiente de staging do
-# Let's Encrypt sem registrar seu conteúdo no state do Terraform.
+# Garante que exista no OCI Vault um Secret separado para a conta de staging do
+# Let's Encrypt. Essa conta usa uma chave privada própria e a URL ACME de
+# testes, evitando misturar credenciais de staging com as de produção. A
+# Function usa esse Secret para validar o fluxo de emissão sem afetar a conta
+# de produção nem consumir seus limites.
 resource "terraform_data" "acme_staging_account_secret" {
   input = {
     compartment_id = var.compartment_id

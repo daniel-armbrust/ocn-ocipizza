@@ -7,7 +7,7 @@ públicos emitidos pelo Let's Encrypt e armazenados no OCI Certificates.
 
 O Terraform não cria nem renova os certificados, porque a importação exigiria
 enviar o certificado, a cadeia e a chave privada ao provider e armazenaria
-material criptográfico sensível no state. A Function `certificate-renewer`
+material criptográfico sensível no state. A Function `fn-certificate-renewer`
 será responsável por criar certificados do tipo `IMPORTED` e publicar novas
 versões por meio do SDK oficial da OCI.
 

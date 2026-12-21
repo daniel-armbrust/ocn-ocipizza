@@ -1,3 +1,7 @@
+#
+# app/config/settings.py
+#
+
 from functools import lru_cache
 from typing import Literal
 
@@ -7,7 +11,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     """
-    Configurações utilizadas pela Function certificate-renewer.
+    Configurações utilizadas pela Function fn-certificate-renewer.
     """
 
     model_config = SettingsConfigDict(
@@ -17,7 +21,7 @@ class Settings(BaseSettings):
     )
 
     # Nome usado para identificar a Function nos logs e respostas.
-    function_name: str = 'certificate-renewer'
+    function_name: str = 'fn-certificate-renewer'
 
     # Ambiente ACME usado pela Function: staging valida o fluxo sem emitir um
     # certificado confiável; production emite certificados públicos válidos.
@@ -38,8 +42,8 @@ class Settings(BaseSettings):
     # OCID do Secret no OCI Vault que armazena a conta ACME.
     oci_acme_account_secret_id: str
 
-    # Domínios incluídos no certificado (o primeiro será o Common Name).
-    certificate_domains: list[str]
+    # Nome DNS completo protegido pelo certificado TLS.
+    certificate_domain: str = 'www.ocipizza.com.br'
 
     # E-mail de contato utilizado para registrar a conta ACME.
     acme_email: str
@@ -49,13 +53,13 @@ class Settings(BaseSettings):
     acme_directory_url: AnyHttpUrl | None = None
 
     # Quantidade mínima de dias restantes para iniciar uma renovação.
-    renew_before_days: int = 30
+    renew_before_days: int = 5
 
     # TTL, em segundos, aplicado ao registro TXT temporário do challenge.
-    dns_ttl_seconds: int = 60
+    dns_ttl_seconds: int = 5
 
     # Tempo máximo, em segundos, para aguardar a propagação do registro TXT.
-    dns_propagation_timeout_seconds: int = 300
+    dns_propagation_timeout_seconds: int = 120
 
     # Intervalo, em segundos, entre as consultas de propagação DNS.
     dns_propagation_interval_seconds: int = 10

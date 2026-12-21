@@ -1,10 +1,13 @@
-"""Credenciais usadas pelos clientes do SDK da OCI."""
+#
+# app/dependencies/oci_credentials.py
+#
 
 import oci
 
 
 def get_oci_credentials() -> tuple[dict[str, str], object]:
-    """Obtém credenciais da identidade da OCI Function.
+    """
+    Obtém credenciais da identidade da OCI Function.
 
     A Function deve autenticar chamadas ao SDK usando Resource Principal. O
     signer é fornecido pelo ambiente OCI Functions e não exige API keys,

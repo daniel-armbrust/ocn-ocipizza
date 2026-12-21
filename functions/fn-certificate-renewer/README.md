@@ -1,0 +1,103 @@
+# Function `fn-certificate-renewer`
+
+## Objetivo
+
+A `fn-certificate-renewer` mantém atualizado o certificado TLS público da
+aplicação OCI Pizza. Esse é o certificado utilizado pelo HTTPS da aplicação,
+garantindo que os acessos aos endereços públicos sejam feitos com uma conexão
+segura e com um certificado válido.
+
+Os certificados são fornecidos pelo [Let's Encrypt](https://letsencrypt.org/),
+uma autoridade certificadora (CA) pública, automatizada e gratuita. Como seus
+certificados são reconhecidos pelos navegadores e sistemas operacionais da
+Internet, eles podem ser utilizados para proteger o HTTPS público da aplicação
+OCI Pizza sem a necessidade de adquirir um certificado comercial.
+
+Produção e homologação utilizam certificados separados. Cada ambiente possui
+sua própria conta ACME, seu próprio Secret no OCI Vault e seu próprio domínio
+público configurado na Function. Assim, o certificado de homologação não é
+misturado com o certificado de produção.
+
+> **Observação:** uma conta ACME é a identidade persistente usada pela
+> Function para se autenticar no Let's Encrypt e solicitar certificados. Ela
+> não é o certificado TLS da aplicação. A conta possui uma chave privada própria
+> e fica armazenada no OCI Vault para ser reutilizada nas próximas emissões e
+> renovações. O protocolo utilizado para essa comunicação é definido pela
+> [RFC 8555 do IETF](https://datatracker.ietf.org/doc/html/rfc8555).
+
+## Serviços utilizados
+
+Para cumprir sua responsabilidade, a Function integra os seguintes serviços da
+Oracle Cloud Infrastructure:
+
+- **OCI Resource Scheduler**: inicia a Function `fn-certificate-renewer` 
+  periodicamente para verificar se o certificado precisa ser criado ou renovado;
+- **OCI Functions**: executa o código da `fn-certificate-renewer`;
+- **OCI Vault**: armazena as contas ACME e suas chaves privadas;
+- **OCI Certificates**: armazena o certificado TLS, a cadeia intermediária e a
+  chave privada correspondente;
+- **OCI DNS**: publica temporariamente os registros TXT usados pelo desafio
+  DNS-01 do Let's Encrypt.
+
+O Let's Encrypt emite certificados com validade curta, normalmente de até 90
+dias. Por isso, a aplicação precisa de um mecanismo que verifique o estado do
+certificado periodicamente e solicite sua renovação antes do vencimento. O
+OCI Resource Scheduler é quem irá executar a função `fn-certificate-renewer` 
+periodicamente com o propósito de manter o certificado atualizado.
+
+## Fluxo de execução
+
+Durante cada invocação, a Function:
+
+1. carrega as configurações do ambiente de produção ou homologação;
+2. obtém no OCI Vault a conta ACME correspondente;
+3. procura o certificado ativo no OCI Certificates;
+4. encerra sem alterações quando o certificado ainda está válido;
+5. cria uma nova ordem no Let's Encrypt quando o certificado não existe ou
+   precisa ser renovado;
+6. publica os desafios DNS-01 no OCI DNS e aguarda sua propagação;
+7. valida os desafios e finaliza a emissão junto ao Let's Encrypt;
+8. cria o certificado inicial ou importa uma nova versão no OCI Certificates;
+9. remove os registros TXT temporários criados para a validação.
+
+A Function não recebe um payload de negócio. A decisão de criar, renovar ou
+manter o certificado é feita com base nas configurações e no estado atual dos
+recursos OCI.
+
+> **Observação:** o ciclo de vida do certificado no OCI Certificates é
+> gerenciado pela `fn-certificate-renewer`. Para consultar o certificado atual,
+> criar o certificado inicial e importar novas versões durante a renovação, a
+> identidade da Function precisa receber policies IAM específicas, limitadas ao
+> compartment e aos recursos que ela deve administrar.
+
+## Uso pelo OCI Native Ingress
+
+O OCI Native Ingress não recebe o PEM diretamente da Function. O Ingress usa o
+OCID do certificado armazenado no OCI Certificates para referenciar o
+certificado TLS utilizado pela aplicação OCI Pizza.
+
+Quando a Function cria uma nova versão do certificado, ela mantém o mesmo
+recurso e OCID no OCI Certificates. Dessa forma, a referência configurada no
+OCI Native Ingress continua apontando para o certificado correto, enquanto o
+serviço de Certificates passa a disponibilizar a versão mais recente.
+
+## Ambientes
+
+As Functions de produção e homologação devem utilizar configurações separadas,
+incluindo:
+
+- ambiente ACME (`production` ou `staging`);
+- Secret da conta ACME correspondente;
+- domínio público do ambiente;
+- certificado OCI correspondente;
+- zona DNS autorizada para os desafios.
+
+O ambiente `staging` serve para validar o fluxo sem consumir os limites de
+emissão de certificados públicos confiáveis. O ambiente `production` emite o
+certificado público utilizado pelo HTTPS da aplicação.
+
+## Segurança
+
+As credenciais são obtidas em tempo de execução por Resource Principal. A
+Function não armazena chaves privadas no código, não registra material PEM nos
+logs e não retorna segredos ao chamador.

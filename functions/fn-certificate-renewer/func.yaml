@@ -1,5 +1,5 @@
 schema_version: 20180708
-name: certificate-renewer
+name: fn-certificate-renewer
 version: 0.0.1
 runtime: python3.11
 entrypoint: /python/bin/fdk /function/app/func.py handler
