@@ -57,6 +57,11 @@ output "ocir_credentials_secret_id" {
   value       = module.vault_gru.ocir_credentials_secret_id
 }
 
+output "ocir_certificate_renewer_repository_id" {
+  description = "OCID do repositório da imagem da Function fn-certificate-renewer."
+  value       = module.ocir_gru.certificate_renewer_repository_id
+}
+
 output "acme_account_secret_id" {
   description = "OCID do Secret que contém a chave privada da conta ACME de produção."
   value       = module.vault_gru.acme_account_secret_id

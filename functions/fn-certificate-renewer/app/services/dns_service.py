@@ -41,7 +41,8 @@ class DnsService:
             challenges: list[dict[str, Any]]
     ) -> list[dict[str, Any]]:
         """
-        Cria os registros TXT necessários para os desafios ACME.
+        Cria na zona DNS pública do OCI os registros TXT necessários para os
+        desafios ACME.
 
         Args:
             challenges: Desafios retornados pelo `AcmeService`, contendo

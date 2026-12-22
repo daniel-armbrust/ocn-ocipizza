@@ -104,17 +104,21 @@ manter compatibilidade com os private endpoints do OCI DevOps.
 
 As Applications `ocipizza-functions-gru` e `ocipizza-functions-vcp` utilizam
 as subnets privadas `services` das respectivas VCNs-SERVICES como contexto de
-rede compartilhado para as futuras Functions. Nenhuma Function é criada pelo
-módulo neste estágio. O OCI Logging mantém um Service Log regional
+rede compartilhado para as Functions. O Terraform cria as Applications e o
+repositório privado `ocipizza/fn-certificate-renewer` no OCIR, enquanto a
+pipeline será responsável por criar e configurar as Functions a partir da
+imagem publicada. O OCI Logging mantém um Service Log regional
 `log-ocipizza-functions`, com a categoria `invoke`, em cada Log Group para
 registrar as execuções da Application correspondente.
 
 O dynamic group `ocipizza-certificate-renewer` contempla as Functions do
-compartment e permite que a futura `fn-certificate-renewer` consulte as contas
-ACME no Vault, publique challenges DNS-01 na zona pública e administre os
-certificados importados no OCI Certificates. O serviço FaaS pode utilizar a
-rede privada das Applications, e os pipelines do OCI DevOps podem invocar a
-Function para emitir o certificado inicial.
+compartment e permite que a `fn-certificate-renewer` consulte as contas ACME
+no Vault, publique challenges DNS-01 na zona pública e administre os
+certificados importados no OCI Certificates. A configuração de cada instância
+recebe o domínio, o Secret da conta ACME, o nome regional do certificado e a
+URL do diretório ACME. O serviço FaaS pode utilizar a rede privada das
+Applications, e os pipelines do OCI DevOps podem invocar a Function para
+emitir o certificado inicial.
 
 O módulo `certificates/` define nomes regionais para os certificados de
 produção e staging que serão criados e renovados pela Function

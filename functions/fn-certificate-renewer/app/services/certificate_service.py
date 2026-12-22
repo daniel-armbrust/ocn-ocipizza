@@ -9,6 +9,12 @@ from typing import Any
 
 import oci
 
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
+
 from app.config.settings import Settings
 from app.dependencies.oci_credentials import get_oci_credentials
 from app.models.certificate_renewal_result import CertificateRenewalResult
@@ -149,7 +155,7 @@ class CertificateService:
             status: str
     ) -> CertificateRenewalResult:
         """
-        Emite o certificado via ACME e publica sua versão no OCI.
+        Obtém o certificado via ACME e armazena sua versão no OCI Certificates.
 
         Args:
             current_certificate: Certificado ativo que será atualizado ou
@@ -165,21 +171,31 @@ class CertificateService:
             acme.errors.Error: Quando o Let's Encrypt rejeita a emissão.
         """
 
-        # Obtém a conta ACME criada pelo Terraform e armazenada no Vault para
-        # autenticar esta execução no Let's Encrypt.
+        # Obtém a conta ACME criada pelo Terraform e armazenada no OCI Vault
+        # para autenticar esta execução no Let's Encrypt.
         account = self.acme_account_service.get_account()
 
-        # Cria a ordem ACME, a CSR e o desafio DNS-01 do domínio.
-        order_context = self.acme_service.create_order(account)
+        # Gera a chave privada e a CSR que identificarão o certificado TLS.
+        certificate_key, csr_pem = self._create_csr()
+
+        # Envia a CSR ao serviço ACME, cria a ordem e obtém o desafio DNS-01
+        # associado ao domínio.
+        order_context = self.acme_service.create_order(account, csr_pem)
+        order_context['certificate_key'] = certificate_key
         challenge_records = []
 
         try:
-            # Publica os TXT temporários e aguarda a propagação pública.
+            # Publica os TXT temporários na zona DNS pública do OCI e aguarda
+            # sua propagação na Internet.
             challenge_records = self.dns_service.create_challenge_records(
                 order_context['challenges']
             )
-            
+
+            # Aguarda os TXT serem resolvidos publicamente antes da validação.
             self.dns_service.wait_for_propagation(challenge_records)
+
+            # Informa ao Let's Encrypt que os desafios estão prontos e aguarda
+            # a confirmação do controle sobre o domínio.
             self.acme_service.validate_challenges(order_context)
 
             # Finaliza a ordem e obtém o certificado emitido.
@@ -207,6 +223,56 @@ class CertificateService:
             ),
             expires_at=getattr(certificate, 'time_of_expiry', None)
         )
+
+    def _create_csr(self) -> tuple[bytes, bytes]:
+        """
+        Cria a chave privada e a CSR do certificado TLS.
+
+        Returns:
+            Chave privada PEM e CSR PEM do certificado solicitado.
+        """
+
+        # Gera a chave privada RSA que será armazenada com o certificado.
+        certificate_key = rsa.generate_private_key(
+            public_exponent=65537,
+            key_size=2048
+        )
+
+        # Converte a chave para PEM, formato aceito pelo OCI Certificates.
+        certificate_key_pem = certificate_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption()
+        )
+
+        # Usa o domínio configurado como identidade do certificado solicitado.
+        domain = self.settings.certificate_domain
+
+        # Define o domínio principal informado na CSR.
+        subject = x509.Name([
+            x509.NameAttribute(NameOID.COMMON_NAME, domain)
+        ])
+
+        # Inclui o domínio no SAN, extensão utilizada pelos navegadores para
+        # validar o nome protegido pelo certificado.
+        subject_alternative_names = x509.SubjectAlternativeName([
+            x509.DNSName(domain)
+        ])
+
+        # Monta e assina a CSR com a chave privada recém-gerada.
+        csr = (
+            x509.CertificateSigningRequestBuilder()
+            .subject_name(subject)
+            .add_extension(
+                subject_alternative_names,
+                critical=False
+            )
+            .sign(certificate_key, hashes.SHA256())
+        )
+
+        # Retorna a chave privada PEM para o OCI Certificates e a CSR PEM para
+        # solicitar a emissão ao serviço ACME.
+        return certificate_key_pem, csr.public_bytes(serialization.Encoding.PEM)
 
     def _publish_certificate(
             self,

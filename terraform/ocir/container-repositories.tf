@@ -65,3 +65,11 @@ resource "oci_artifacts_container_repository" "order_service" {
   display_name   = local.order_service_repository_name
   is_public      = false
 }
+
+# Repositório privado da imagem da Function que emite e renova os certificados
+# TLS públicos da aplicação.
+resource "oci_artifacts_container_repository" "certificate_renewer" {
+  compartment_id = var.compartment_id
+  display_name   = local.certificate_renewer_repository_name
+  is_public      = false
+}

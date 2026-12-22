@@ -12,11 +12,8 @@ from acme import client
 from acme import errors
 from acme import messages
 
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import NameOID
 
 from app.config.settings import Settings
 
@@ -34,30 +31,41 @@ class AcmeService:
 
         self.settings = settings
 
-    def create_order(self, account: dict[str, str]) -> dict[str, Any]:
+    def create_order(
+            self,
+            account: dict[str, str],
+            csr_pem: bytes
+    ) -> dict[str, Any]:
         """
-        Cria uma ordem ACME para o domínio configurado.
+        Cria no serviço ACME uma solicitação de emissão para o domínio
+        configurado.
 
-        A chave da conta recebida do Vault é reutilizada para autenticar a
-        solicitação. Uma nova chave é criada somente para o certificado TLS.
+        A chave da conta recebida do OCI Vault é reutilizada para autenticar
+        a solicitação. A chave privada e a CSR são geradas pelo
+        `CertificateService` e recebidas prontas neste método.
 
         Args:
-            account: Dados retornados pelo `AcmeAccountService`.
+            account: Dicionário retornado pelo `AcmeAccountService`, contendo
+                `directory_url` com a URL do ambiente ACME e `private_key_pem`
+                com a chave privada PEM da conta armazenada no OCI Vault.
+            csr_pem: CSR PEM que identifica o domínio e a chave pública do
+                certificado solicitado.
 
         Returns:
-            Contexto da ordem com o cliente ACME, a ordem, os desafios DNS-01,
-            a CSR e a chave privada que será usada pelo certificado.
+            Contexto da ordem com o cliente ACME, a ordem, os desafios DNS-01
+            e a CSR enviada ao Let's Encrypt.
 
         Raises:
-            ValueError: Quando a chave da conta não é uma chave RSA válida.
+            ValueError: Quando a chave da conta não é uma chave RSA válida ou
+                a CSR não é informada.
             acme.errors.Error: Quando o serviço ACME rejeita a solicitação.
         """
 
         # Cria o cliente ACME autenticado com a chave da conta do Vault.
         acme_client, account_key = self._create_client(account)
 
-        # Gera uma chave exclusiva e a CSR que identificará o certificado TLS.
-        certificate_key, csr_pem = self._create_csr()
+        if not csr_pem:
+            raise ValueError('A CSR do certificado TLS deve ser informada.')
 
         # Envia a CSR ao Let's Encrypt para criar a ordem do domínio.
         order = acme_client.new_order(csr_pem)
@@ -70,7 +78,6 @@ class AcmeService:
             'order': order,
             'challenges': dns_challenges,
             'account_key': account_key,
-            'certificate_key': certificate_key,
             'csr_pem': csr_pem
         }
 
@@ -118,7 +125,7 @@ class AcmeService:
             order_context['order'],
             deadline
         )
-        
+
         order_context['order'] = validated_order
 
         return validated_order
@@ -144,6 +151,7 @@ class AcmeService:
         deadline = datetime.now() + timedelta(
             seconds=self.settings.dns_propagation_timeout_seconds
         )
+
         acme_client = order_context['client']
 
         # Envia a CSR da ordem validada e aguarda o certificado emitido.
@@ -151,6 +159,7 @@ class AcmeService:
             order_context['order'],
             deadline
         )
+
         order_context['order'] = finalized_order
 
         return finalized_order
@@ -160,11 +169,12 @@ class AcmeService:
             account: dict[str, str]
     ) -> tuple[client.ClientV2, josepy.JWKRSA]:
         """
-        Inicializa o cliente ACME e carrega o endpoint configurado.
+        Inicializa o cliente ACME.
 
         A função prepara a chave para o formato JOSE, configura a rede para
-        assinar as solicitações e consulta a URL do serviço ACME para carregar
-        seus endpoints. O registro da conta ocorre posteriormente.
+        assinar as solicitações, realiza uma comunicação inicial com o serviço
+        ACME para carregar seus endpoints e registra a conta. Se a conta já
+        estiver registrada para a mesma chave, ela é localizada e reutilizada.
 
         Args:
             account: URL do serviço ACME e chave privada da conta.
@@ -224,54 +234,15 @@ class AcmeService:
                 uri=error.location
             )
 
+            # Consulta a conta já registrada para reutilizar seus dados ACME.
             account_resource = acme_client.query_registration(
                 existing_registration
             )
 
+        # Associa a conta registrada para assinar as próximas operações ACME.
         acme_client.net.account = account_resource
 
         return acme_client, account_jwk
-
-    def _create_csr(self) -> tuple[bytes, bytes]:
-        """
-        Cria a chave privada e a CSR do certificado TLS.
-
-        Returns:
-            Chave privada PEM e CSR PEM do certificado solicitado.
-        """
-
-        certificate_key = rsa.generate_private_key(
-            public_exponent=65537,
-            key_size=2048
-        )
-
-        certificate_key_pem = certificate_key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.PKCS8,
-            encryption_algorithm=serialization.NoEncryption()
-        )
-
-        domain = self.settings.certificate_domain
-
-        subject = x509.Name([
-            x509.NameAttribute(NameOID.COMMON_NAME, domain)
-        ])
-
-        subject_alternative_names = x509.SubjectAlternativeName([
-            x509.DNSName(domain)
-        ])
-
-        csr = (
-            x509.CertificateSigningRequestBuilder()
-            .subject_name(subject)
-            .add_extension(
-                subject_alternative_names,
-                critical=False
-            )
-            .sign(certificate_key, hashes.SHA256())
-        )
-
-        return certificate_key_pem, csr.public_bytes(serialization.Encoding.PEM)
 
     def _get_dns_challenges(
             self,
@@ -292,8 +263,11 @@ class AcmeService:
             ValueError: Quando algum domínio não oferece desafio DNS-01.
         """
 
+        # Armazena os desafios que serão publicados temporariamente no DNS.
         dns_challenges: list[dict[str, Any]] = []
 
+        # Seleciona o desafio DNS-01 entre os desafios oferecidos para a
+        # autorização do domínio.
         for authorization in order.authorizations:
             dns_challenge = next(
                 (
@@ -304,14 +278,19 @@ class AcmeService:
                 None
             )
 
+            # Sem DNS-01, a Function não consegue validar o domínio pela
+            # integração existente com o OCI DNS.
             if dns_challenge is None:
                 domain = authorization.body.identifier.value
                 raise ValueError(
                     f'Nenhum desafio DNS-01 foi oferecido para {domain}.'
                 )
 
+            # Obtém o domínio ao qual a autorização e o desafio pertencem.
             domain = authorization.body.identifier.value
-            
+
+            # Calcula o valor TXT assinado e monta os dados usados pelo OCI DNS
+            # e pelas etapas posteriores de validação ACME.
             dns_challenges.append({
                 'domain': domain,
                 'record_name': f'_acme-challenge.{domain}',

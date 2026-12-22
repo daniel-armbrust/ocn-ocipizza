@@ -109,6 +109,8 @@ module "vcn_services_vcp" {
 
 # Application compartilhada do OCI Functions executada na subnet privada da
 # VCN-SERVICES em Vinhedo.
+# TODO: criar as instâncias regionais da fn-certificate-renewer em VCP quando
+# houver imagem no OCIR, conta ACME no Vault e execução regional configuradas.
 module "functions_vcp" {
   source = "./functions"
 
@@ -119,6 +121,7 @@ module "functions_vcp" {
   compartment_id = var.compartment_id
   region_key     = "vcp"
   subnet_ids     = [module.vcn_services_vcp.subnet_ids.services]
+
 }
 
 # Ciclo de vida dos certificados públicos de produção e staging armazenados

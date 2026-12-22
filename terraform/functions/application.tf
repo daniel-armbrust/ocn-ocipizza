@@ -2,8 +2,9 @@
 # functions/application.tf
 #
 
-# Application compartilhada que fornece rede e isolamento para as futuras
-# Functions do OCI Pizza na região.
+# Application compartilhada que fornece rede e isolamento para as Functions do
+# OCI Pizza. A Function e sua imagem serão construídas, publicadas e criadas
+# pelo OCI DevOps, fora do gerenciamento direto deste módulo Terraform.
 resource "oci_functions_application" "this" {
   compartment_id = var.compartment_id
   display_name   = local.application_name

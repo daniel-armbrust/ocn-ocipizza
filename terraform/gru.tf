@@ -136,6 +136,7 @@ module "functions_gru" {
   compartment_id = var.compartment_id
   region_key     = "gru"
   subnet_ids     = [module.vcn_services_gru.subnet_ids.services]
+
 }
 
 # Ciclo de vida dos certificados públicos de produção e staging armazenados

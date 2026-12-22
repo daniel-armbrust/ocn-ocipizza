@@ -126,3 +126,13 @@ output "order_service_repository_url" {
   description = "URL completa do repositório do order-service no OCIR, sem tag."
   value       = "${var.region_key}.ocir.io/${oci_artifacts_container_repository.order_service.namespace}/${oci_artifacts_container_repository.order_service.display_name}"
 }
+
+output "certificate_renewer_repository_id" {
+  description = "OCID do repositório da imagem da Function fn-certificate-renewer."
+  value       = oci_artifacts_container_repository.certificate_renewer.id
+}
+
+output "certificate_renewer_repository_url" {
+  description = "URL completa do repositório da Function fn-certificate-renewer, sem tag."
+  value       = "${var.region_key}.ocir.io/${oci_artifacts_container_repository.certificate_renewer.namespace}/${oci_artifacts_container_repository.certificate_renewer.display_name}"
+}

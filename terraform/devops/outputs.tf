@@ -34,6 +34,11 @@ output "admin_service_build_pipeline_id" {
   value = module.admin_service_pipeline.build_pipeline_id
 }
 
+output "fn_certificate_renewer_build_pipeline_id" {
+  description = "OCID do Build Pipeline da Function fn-certificate-renewer."
+  value       = module.fn_certificate_renewer_pipeline.build_pipeline_id
+}
+
 /* output "admin_service_homol_deploy_pipeline_id" {
   value = module.admin_service_pipeline.homol_deploy_pipeline_id
 }

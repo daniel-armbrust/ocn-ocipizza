@@ -149,6 +149,21 @@ module "user_service_pipeline" {
   user_service_jwt_private_key_secret_id_gru = var.user_service_jwt_private_key_secret_id_gru
 }
 
+# Cria o Build Pipeline que constrói e publica a imagem da Function
+# fn-certificate-renewer no OCIR.
+module "fn_certificate_renewer_pipeline" {
+  source = "./fn-certificate-renewer"
+
+  project_id                         = oci_devops_project.ocipizza.id
+  repository_id                      = oci_devops_repository.ocipizza.id
+  repository_url                     = oci_devops_repository.ocipizza.http_url
+  repository_branch                  = local.github_repository_branch
+  private_subnet_id                  = var.private_subnet_id
+  container_repository_url           = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/fn-certificate-renewer"
+  oci_auth_mode                      = var.oci_auth_mode
+  stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
+}
+
 # Cria o pipeline completo da aplicação, incluindo bootstrap, Kubernetes e serviços.
 module "ocipizza_pipeline" {
   source = "./ocipizza-pipeline"
