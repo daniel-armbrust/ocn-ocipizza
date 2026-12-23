@@ -42,7 +42,7 @@ def _json_response(
     )
 
 
-def handler(ctx: Any, _data: io.BytesIO | None = None) -> response.Response:
+def handler(ctx: Any, data: io.BytesIO | None = None) -> response.Response:
     """
     Ponto de entrada chamado pelo OCI Functions durante cada invocação.
 
@@ -51,7 +51,7 @@ def handler(ctx: Any, _data: io.BytesIO | None = None) -> response.Response:
 
     Args:
         ctx: Contexto da invocação fornecido pelo OCI Functions FDK.
-        _data: Parâmetro exigido pelo FDK e ignorado pela Function.
+        data: Payload recebido pelo FDK e ignorado pela Function.
 
     Returns:
         Resposta JSON com o resultado do processamento.
