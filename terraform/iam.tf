@@ -59,7 +59,7 @@ resource "oci_identity_policy" "certificate_renewer" {
 
   statements = [
     "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to read secret-bundles in compartment id ${var.compartment_id}",
-    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to read dns-zones in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to use dns-zones in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to manage dns-records in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to manage leaf-certificates in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to manage leaf-certificate-versions in compartment id ${var.compartment_id}",
