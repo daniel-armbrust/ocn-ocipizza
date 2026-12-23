@@ -111,7 +111,6 @@ update_function() {
   echo "Atualizando a Function ${FUNCTION_DISPLAY_NAME}..."
   oci_cli fn function update \
     --function-id "${function_id}" \
-    --display-name "${FUNCTION_DISPLAY_NAME}" \
     --image "${FUNCTION_IMAGE}" \
     --memory-in-mbs "${FUNCTION_MEMORY_IN_MB}" \
     --timeout-in-seconds "${FUNCTION_TIMEOUT_IN_SECONDS}" \
