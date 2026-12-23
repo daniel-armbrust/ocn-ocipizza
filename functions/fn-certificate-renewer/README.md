@@ -109,6 +109,27 @@ associado à Function. O schedule padrão usa `0 7 * * 1` em UTC, equivalente a
 segunda-feira às 04:00 no horário de Brasília (UTC-3), e executa a Function
 semanalmente com a ação `START_RESOURCE`.
 
+Para executar manualmente uma Function, use `scripts/invoke-functions.sh`.
+O primeiro parâmetro seleciona `production` ou `staging`; quando omitido, o
+script usa `staging`. A execução é destacada (`detached`) por padrão e usa `{}`
+como payload:
+
+```bash
+OCI_REGION=sa-saopaulo-1 \
+FUNCTION_STAGING_APPLICATION_ID=<OCID_DA_APPLICATION_STAGING> \
+scripts/invoke-functions.sh
+```
+
+Para produção, informe `production` e a Application correspondente:
+
+```bash
+OCI_REGION=sa-saopaulo-1 \
+FUNCTION_PRODUCTION_APPLICATION_ID=<OCID_DA_APPLICATION_PRODUCTION> \
+scripts/invoke-functions.sh production
+```
+
+Para acompanhar o resultado da execução, use `FUNCTION_INVOKE_TYPE=sync`.
+
 ## Segurança
 
 As credenciais são obtidas em tempo de execução por Resource Principal. A

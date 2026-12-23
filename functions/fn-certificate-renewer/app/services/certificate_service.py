@@ -414,7 +414,7 @@ class CertificateService:
         # mantendo somente aqueles que estão no estado ACTIVE.
         certificates = [
             certificate
-            for certificate in response.data
+            for certificate in response.data.items
             if certificate.lifecycle_state == 'ACTIVE'
         ]
 
