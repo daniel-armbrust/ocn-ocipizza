@@ -164,6 +164,27 @@ module "functions_certificate_renewer_staging_gru" {
   acme_directory_url         = var.acme_staging_directory_url
 }
 
+# Registra a limpeza dos schedules criados pelo pipeline das Functions.
+module "resource_scheduler_gru" {
+  source = "./resource-scheduler"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id = var.compartment_id
+  region         = local.regions.gru
+  schedule_names = {
+    production = "sched-fn-certificate-renewer-production"
+    staging    = "sched-fn-certificate-renewer-staging"
+  }
+
+  depends_on = [
+    module.functions_certificate_renewer_production_gru,
+    module.functions_certificate_renewer_staging_gru,
+  ]
+}
+
 # Ciclo de vida dos certificados públicos de produção e staging armazenados
 # no OCI Certificates em São Paulo.
 module "certificates_gru" {
