@@ -2,12 +2,11 @@
 
 set -euo pipefail
 
-OCI_REGION="${OCI_REGION:-}"
+OCI_REGION="${OCI_REGION:-sa-saopaulo-1}"
 OCI_AUTH_MODE="${OCI_AUTH_MODE:-api_key}"
 OCI_CONFIG_FILE="${OCI_CONFIG_FILE:-}"
 OCI_CONFIG_FILE_PROFILE="${OCI_CONFIG_FILE_PROFILE:-}"
-FUNCTION_PRODUCTION_APPLICATION_ID="${FUNCTION_PRODUCTION_APPLICATION_ID:-}"
-FUNCTION_STAGING_APPLICATION_ID="${FUNCTION_STAGING_APPLICATION_ID:-}"
+OCI_COMPARTMENT_ID="${OCI_COMPARTMENT_ID:-}"
 FUNCTION_DISPLAY_NAME="${FUNCTION_DISPLAY_NAME:-fn-certificate-renewer}"
 FUNCTION_INVOKE_TYPE="${FUNCTION_INVOKE_TYPE:-detached}"
 FUNCTION_PAYLOAD="${FUNCTION_PAYLOAD:-{}}"
@@ -22,19 +21,12 @@ validate_prerequisites() {
   fi
 
   : "${OCI_REGION:?Defina OCI_REGION com a região das Functions.}"
+  : "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID com o OCID do compartment.}"
 
-  case "${FUNCTION_ENV}" in
-    production)
-      : "${FUNCTION_PRODUCTION_APPLICATION_ID:?Defina FUNCTION_PRODUCTION_APPLICATION_ID.}"
-      ;;
-    staging)
-      : "${FUNCTION_STAGING_APPLICATION_ID:?Defina FUNCTION_STAGING_APPLICATION_ID.}"
-      ;;
-    *)
-      echo "O ambiente deve ser production ou staging." >&2
-      exit 1
-      ;;
-  esac
+  if [[ ! "${FUNCTION_ENV}" =~ ^(production|staging)$ ]]; then
+    echo "O ambiente deve ser production ou staging." >&2
+    exit 1
+  fi
 
   if [[ ! "${FUNCTION_INVOKE_TYPE}" =~ ^(sync|detached)$ ]]; then
     echo "FUNCTION_INVOKE_TYPE deve ser sync ou detached." >&2
@@ -60,6 +52,26 @@ oci_cli() {
   oci "${OCI_OPTIONS[@]}" "$@"
 }
 
+# Localiza a Application criada pelo Terraform usando seu nome determinístico.
+find_application_id() {
+  local application_name="appl-certificate-renewer-${FUNCTION_ENV}"
+  local application_id
+
+  application_id="$(oci_cli fn application list \
+    --compartment-id "${OCI_COMPARTMENT_ID}" \
+    --display-name "${application_name}" \
+    --all \
+    --query 'data[0].id || `NONE`' \
+    --raw-output)"
+
+  if [[ "${application_id}" == "NONE" ]]; then
+    echo "Application ${application_name} não encontrada." >&2
+    exit 1
+  fi
+
+  printf '%s' "${application_id}"
+}
+
 # Localiza a Function pelo nome dentro da Application informada.
 find_function_id() {
   local application_id="$1"
@@ -82,9 +94,10 @@ find_function_id() {
 
 # Invoca a Function do ambiente selecionado usando o payload configurado.
 invoke_function() {
-  local application_id="$1"
+  local application_id
   local function_id
 
+  application_id="$(find_application_id)"
   function_id="$(find_function_id "${application_id}")"
 
   echo "Invocando ${FUNCTION_DISPLAY_NAME} de ${FUNCTION_ENV}: ${function_id}"
@@ -99,8 +112,4 @@ invoke_function() {
 validate_prerequisites
 configure_oci_cli
 
-if [[ "${FUNCTION_ENV}" == "production" ]]; then
-  invoke_function "${FUNCTION_PRODUCTION_APPLICATION_ID}"
-else
-  invoke_function "${FUNCTION_STAGING_APPLICATION_ID}"
-fi
+invoke_function

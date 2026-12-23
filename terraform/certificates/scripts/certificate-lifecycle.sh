@@ -49,7 +49,7 @@ resolve_certificate() {
   ]'
 
   certificates_json="$(oci_cli certs-mgmt certificate list \
-    --compartment-id "$COMPARTMENT_ID" \
+    --compartment-id "$OCI_COMPARTMENT_ID" \
     --name "$CERTIFICATE_NAME" \
     --all \
     --output json)"
@@ -73,7 +73,7 @@ validate_certificate_has_no_associations() {
   local association_count
 
   associations_json="$(oci_cli certs-mgmt association list \
-    --compartment-id "$COMPARTMENT_ID" \
+    --compartment-id "$OCI_COMPARTMENT_ID" \
     --certificates-resource-id "$certificate_id" \
     --association-type CERTIFICATE \
     --all)"
@@ -139,7 +139,8 @@ if [[ "$ACTION" == "apply" ]]; then
   exit 0
 fi
 
-: "${COMPARTMENT_ID:?Defina COMPARTMENT_ID.}"
+: "${OCI_COMPARTMENT_ID:=${TF_VAR_compartment_id:-${COMPARTMENT_ID:-}}}"
+: "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
 : "${OCI_REGION:?Defina OCI_REGION.}"
 
 validate_commands oci jq

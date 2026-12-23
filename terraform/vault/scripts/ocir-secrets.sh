@@ -21,7 +21,7 @@ if [[ "$ACTION" != "apply" ]]; then
   exit 1
 fi
 
-: "${COMPARTMENT_ID:?Defina COMPARTMENT_ID.}"
+resolve_compartment_id
 : "${OCI_REGION:?Defina OCI_REGION.}"
 : "${OCIR_USERNAME:?Defina OCIR_USERNAME.}"
 : "${OCIR_AUTH_TOKEN:?Defina OCIR_AUTH_TOKEN.}"

@@ -18,8 +18,8 @@ resource "terraform_data" "schedule_lifecycle" {
     command = "${self.input.script} apply ${self.input.schedule_name}"
 
     environment = {
-      COMPARTMENT_ID = self.input.compartment_id
-      OCI_REGION     = self.input.region
+      OCI_COMPARTMENT_ID = self.input.compartment_id
+      OCI_REGION         = self.input.region
     }
   }
 
@@ -28,8 +28,8 @@ resource "terraform_data" "schedule_lifecycle" {
     command = "${self.input.script} destroy ${self.input.schedule_name}"
 
     environment = {
-      COMPARTMENT_ID = self.input.compartment_id
-      OCI_REGION     = self.input.region
+      OCI_COMPARTMENT_ID = self.input.compartment_id
+      OCI_REGION         = self.input.region
     }
   }
 }

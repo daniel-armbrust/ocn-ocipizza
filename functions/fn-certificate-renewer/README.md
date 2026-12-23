@@ -110,21 +110,21 @@ segunda-feira às 04:00 no horário de Brasília (UTC-3), e executa a Function
 semanalmente com a ação `START_RESOURCE`.
 
 Para executar manualmente uma Function, use `scripts/invoke-functions.sh`.
-O primeiro parâmetro seleciona `production` ou `staging`; quando omitido, o
-script usa `staging`. A execução é destacada (`detached`) por padrão e usa `{}`
-como payload:
+O script localiza a Application criada pelo Terraform (`appl-certificate-
+renewer-production` ou `appl-certificate-renewer-staging`) e, dentro dela,
+localiza `fn-certificate-renewer`. O primeiro parâmetro seleciona `production`
+ou `staging`; quando omitido, o script usa `staging`. A execução é destacada
+(`detached`) por padrão e usa `{}` como payload:
 
 ```bash
-OCI_REGION=sa-saopaulo-1 \
-FUNCTION_STAGING_APPLICATION_ID=<OCID_DA_APPLICATION_STAGING> \
+OCI_COMPARTMENT_ID=<OCID_DO_COMPARTMENT> \
 scripts/invoke-functions.sh
 ```
 
 Para produção, informe `production` e a Application correspondente:
 
 ```bash
-OCI_REGION=sa-saopaulo-1 \
-FUNCTION_PRODUCTION_APPLICATION_ID=<OCID_DA_APPLICATION_PRODUCTION> \
+OCI_COMPARTMENT_ID=<OCID_DO_COMPARTMENT> \
 scripts/invoke-functions.sh production
 ```
 

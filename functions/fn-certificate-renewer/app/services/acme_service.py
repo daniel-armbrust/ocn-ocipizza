@@ -207,11 +207,15 @@ class AcmeService:
             user_agent=self.settings.function_name
         )
 
-        # Carrega a URL do serviço ACME e cria o cliente para esse ambiente.
-        acme_client = client.ClientV2.get_directory(
+        # Carrega os endpoints do serviço ACME para o ambiente configurado.
+        directory = client.ClientV2.get_directory(
             account['directory_url'],
             network
         )
+
+        # Cria o cliente ACME que será usado para registrar a conta e emitir
+        # a ordem do certificado.
+        acme_client = client.ClientV2(directory, network)
 
         # Registra a conta na primeira execução ou localiza a conta existente
         # quando a mesma chave já foi registrada no Let's Encrypt.

@@ -15,7 +15,8 @@ oci_cli() {
   oci "${OCI_OPTIONS[@]}" "$@"
 }
 
-: "${COMPARTMENT_ID:?Defina COMPARTMENT_ID.}"
+: "${OCI_COMPARTMENT_ID:=${TF_VAR_compartment_id:-${COMPARTMENT_ID:-}}}"
+: "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
 : "${OCI_REGION:?Defina OCI_REGION.}"
 : "${SUBNET_ID:?Defina SUBNET_ID.}"
 : "${VCN_ID:?Defina VCN_ID.}"
@@ -38,7 +39,7 @@ if [[ -n "${OCI_CONFIG_FILE:-}" ]]; then
 fi
 
 security_list_id="$(oci_cli network security-list list \
-  --compartment-id "$COMPARTMENT_ID" \
+  --compartment-id "$OCI_COMPARTMENT_ID" \
   --vcn-id "$VCN_ID" \
   --display-name "$SECURITY_LIST_NAME" \
   --all \

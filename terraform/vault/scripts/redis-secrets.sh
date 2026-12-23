@@ -326,7 +326,9 @@ if [[ "$ACTION" != "apply" ]]; then
   exit 1
 fi
 
-: "${COMPARTMENT_ID:?Defina COMPARTMENT_ID.}"
+: "${OCI_COMPARTMENT_ID:=${TF_VAR_compartment_id:-${COMPARTMENT_ID:-}}}"
+: "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
+COMPARTMENT_ID="$OCI_COMPARTMENT_ID"
 : "${OCI_CACHE_CLUSTER_ID:?Defina OCI_CACHE_CLUSTER_ID.}"
 : "${OCI_CACHE_REGION:?Defina OCI_CACHE_REGION.}"
 : "${VAULT_REGION:?Defina VAULT_REGION.}"

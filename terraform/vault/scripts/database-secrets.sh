@@ -66,7 +66,8 @@ main() {
   local user_service_credentials
 
   query="$(cat)"
-  COMPARTMENT_ID="$(jq -er '.compartment_id' <<<"$query")"
+  OCI_COMPARTMENT_ID="$(jq -er '.compartment_id' <<<"$query")"
+  COMPARTMENT_ID="$OCI_COMPARTMENT_ID"
   OCI_REGION="$(jq -er '.region' <<<"$query")"
 
   display_secret_banner "Gerando e salvando as credenciais MySQL no OCI Vault"

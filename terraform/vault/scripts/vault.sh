@@ -9,6 +9,14 @@ OCI_OPTIONS=()
 VAULT_ID=""
 KEY_ID=""
 
+# Normaliza o OCID do compartment para os scripts que reutilizam este arquivo.
+resolve_compartment_id() {
+  OCI_COMPARTMENT_ID="${OCI_COMPARTMENT_ID:-${TF_VAR_compartment_id:-${COMPARTMENT_ID:-}}}"
+  COMPARTMENT_ID="$OCI_COMPARTMENT_ID"
+  export OCI_COMPARTMENT_ID COMPARTMENT_ID
+  : "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
+}
+
 # Exibe uma mensagem delimitada por caracteres # para destacar a operação.
 display_secret_banner() {
   local message="$1"
@@ -465,7 +473,7 @@ main() {
     return 1
   fi
 
-  : "${COMPARTMENT_ID:?Defina COMPARTMENT_ID.}"
+  resolve_compartment_id
   : "${OCI_REGION:?Defina OCI_REGION.}"
 
   validate_commands oci jq

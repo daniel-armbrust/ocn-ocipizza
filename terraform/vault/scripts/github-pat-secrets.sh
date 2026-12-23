@@ -21,7 +21,7 @@ if [[ "$ACTION" != "apply" ]]; then
   exit 1
 fi
 
-: "${COMPARTMENT_ID:?Defina COMPARTMENT_ID.}"
+resolve_compartment_id
 : "${OCI_REGION:?Defina OCI_REGION.}"
 : "${GITHUB_PAT:?Defina GITHUB_PAT.}"
 

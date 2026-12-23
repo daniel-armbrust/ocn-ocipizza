@@ -13,7 +13,10 @@ validate_prerequisites() {
     exit 1
   fi
 
-  : "${COMPARTMENT_ID:?Defina COMPARTMENT_ID.}"
+  # Permite reutilizar a variável usada pelo Terraform quando o OCID específico
+  # da OCI CLI não tiver sido informado explicitamente.
+  OCI_COMPARTMENT_ID="${OCI_COMPARTMENT_ID:-${TF_VAR_compartment_id:-${COMPARTMENT_ID:-}}}"
+  : "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
   : "${OCI_REGION:?Defina OCI_REGION.}"
 
   if [[ ! "${SCHEDULE_NAME}" =~ ^[a-zA-Z0-9._-]+$ ]]; then
@@ -52,7 +55,7 @@ find_schedule_id() {
 
   set +e
   command_output="$(oci_cli resource-scheduler schedule list \
-    --compartment-id "${COMPARTMENT_ID}" \
+    --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_NAME}" \
     --all \
     --query 'data[0].id' \
