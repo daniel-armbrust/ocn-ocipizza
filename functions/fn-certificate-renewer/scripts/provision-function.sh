@@ -74,12 +74,16 @@ oci_cli() {
 
 # Localiza a Function pelo nome dentro da Application informada.
 find_function_id() {
-  oci_cli fn function list \
+  local function_id
+
+  function_id="$(oci_cli fn function list \
     --application-id "${FUNCTION_APPLICATION_ID}" \
     --display-name "${FUNCTION_DISPLAY_NAME}" \
     --all \
     --query 'data[0].id' \
-    --raw-output
+    --raw-output 2>/dev/null || true)"
+
+  printf '%s' "${function_id}"
 }
 
 # Cria a Function quando ela ainda não existe na Application.

@@ -54,7 +54,7 @@ steps:
           --display-name "${FUNCTION_DISPLAY_NAME}" \
           --all \
           --query 'data[0].id' \
-          --raw-output
+          --raw-output 2>/dev/null || true
       }
 
       echo "Provisionando a Function de produção..."

@@ -75,12 +75,16 @@ oci_cli() {
 
 # Retorna o OCID do schedule existente com o nome configurado.
 find_schedule_id() {
-  oci_cli resource-scheduler schedule list \
+  local schedule_id
+
+  schedule_id="$(oci_cli resource-scheduler schedule list \
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_DISPLAY_NAME}" \
     --all \
     --query 'data[0].id' \
-    --raw-output
+    --raw-output 2>/dev/null || true)"
+
+  printf '%s' "${schedule_id}"
 }
 
 # Monta a lista JSON que associa o schedule à Function selecionada.
