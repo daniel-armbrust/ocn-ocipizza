@@ -21,6 +21,12 @@ resource "oci_devops_build_pipeline" "this" {
     }
 
     items {
+      name          = "FUNCTION_COMPARTMENT_ID"
+      default_value = var.compartment_id
+      description   = "OCID do compartment das Applications, Functions e schedules."
+    }
+
+    items {
       name          = "FUNCTION_IMAGE_REPOSITORY_URL"
       default_value = var.container_repository_url
       description   = "Repositório OCIR que contém a imagem publicada da Function."

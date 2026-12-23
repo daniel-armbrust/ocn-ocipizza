@@ -104,6 +104,11 @@ Application correspondente. Ele recebe `FUNCTION_APPLICATION_ID`,
 configuração específica do ambiente é herdada da Application, enquanto a
 imagem é atualizada com a versão publicada no OCIR.
 
+O script `scripts/provision-scheduler.sh` cria ou atualiza o Resource Scheduler
+associado à Function. O schedule padrão usa `0 7 * * 1` em UTC, equivalente a
+segunda-feira às 04:00 no horário de Brasília (UTC-3), e executa a Function
+semanalmente com a ação `START_RESOURCE`.
+
 ## Segurança
 
 As credenciais são obtidas em tempo de execução por Resource Principal. A

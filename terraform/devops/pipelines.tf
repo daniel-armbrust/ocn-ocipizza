@@ -154,6 +154,7 @@ module "user_service_pipeline" {
 module "fn_certificate_renewer_pipeline" {
   source = "./fn-certificate-renewer"
 
+  compartment_id                     = var.compartment_id
   project_id                         = oci_devops_project.ocipizza.id
   repository_id                      = oci_devops_repository.ocipizza.id
   repository_url                     = oci_devops_repository.ocipizza.http_url

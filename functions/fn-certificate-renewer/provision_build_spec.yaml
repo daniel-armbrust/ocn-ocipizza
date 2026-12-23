@@ -14,19 +14,49 @@ steps:
 
       FUNCTION_DIRECTORY="${OCI_PRIMARY_SOURCE_DIR}/functions/fn-certificate-renewer"
       PROVISION_SCRIPT="${FUNCTION_DIRECTORY}/scripts/provision-function.sh"
+      SCHEDULER_SCRIPT="${FUNCTION_DIRECTORY}/scripts/provision-scheduler.sh"
 
       : "${BUILDRUN_HASH:?BUILDRUN_HASH não foi exportado pelo stage de build}"
       : "${FUNCTION_REGION:?FUNCTION_REGION não foi informado}"
+      : "${FUNCTION_COMPARTMENT_ID:?FUNCTION_COMPARTMENT_ID não foi informado}"
       : "${FUNCTION_IMAGE_REPOSITORY_URL:?FUNCTION_IMAGE_REPOSITORY_URL não foi informado}"
       : "${FUNCTION_PRODUCTION_APPLICATION_ID:?FUNCTION_PRODUCTION_APPLICATION_ID não foi informado}"
       : "${FUNCTION_STAGING_APPLICATION_ID:?FUNCTION_STAGING_APPLICATION_ID não foi informado}"
 
-      if [[ ! -x "${PROVISION_SCRIPT}" ]]; then
-        echo "Script de provisionamento não encontrado ou sem permissão de execução: ${PROVISION_SCRIPT}" >&2
+      for command_name in oci jq; do
+        if ! command -v "${command_name}" >/dev/null 2>&1; then
+          echo "Comando obrigatório não encontrado: ${command_name}" >&2
+          exit 1
+        fi
+      done
+
+      if [[ ! -f "${PROVISION_SCRIPT}" ]]; then
+        echo "Script de provisionamento não encontrado: ${PROVISION_SCRIPT}" >&2
+        exit 1
+      fi
+
+      if [[ ! -f "${SCHEDULER_SCRIPT}" ]]; then
+        echo "Script de agendamento não encontrado: ${SCHEDULER_SCRIPT}" >&2
         exit 1
       fi
 
       FUNCTION_IMAGE="${FUNCTION_IMAGE_REPOSITORY_URL}:${BUILDRUN_HASH}"
+      FUNCTION_DISPLAY_NAME="fn-certificate-renewer"
+
+      find_function_id() {
+        local application_id="$1"
+
+        oci \
+          --region "${FUNCTION_REGION}" \
+          --auth "${OCI_AUTH_MODE:-instance_principal}" \
+          fn function list \
+          --application-id "${application_id}" \
+          --all \
+          --output json |
+          jq -r --arg function_name "${FUNCTION_DISPLAY_NAME}" \
+            '.data[] | select(."display-name" == $function_name) | .id' |
+          head -n 1
+      }
 
       echo "Provisionando a Function de produção..."
       OCI_REGION="${FUNCTION_REGION}" \
@@ -35,9 +65,27 @@ steps:
       FUNCTION_ENV="production" \
       bash "${PROVISION_SCRIPT}"
 
+      PRODUCTION_FUNCTION_ID="$(find_function_id "${FUNCTION_PRODUCTION_APPLICATION_ID}")"
+      : "${PRODUCTION_FUNCTION_ID:?A Function de produção não foi localizada após o provisionamento}"
+
+      OCI_REGION="${FUNCTION_REGION}" \
+      OCI_COMPARTMENT_ID="${FUNCTION_COMPARTMENT_ID}" \
+      FUNCTION_ID="${PRODUCTION_FUNCTION_ID}" \
+      FUNCTION_ENV="production" \
+      bash "${SCHEDULER_SCRIPT}"
+
       echo "Provisionando a Function de staging..."
       OCI_REGION="${FUNCTION_REGION}" \
       FUNCTION_APPLICATION_ID="${FUNCTION_STAGING_APPLICATION_ID}" \
       FUNCTION_IMAGE="${FUNCTION_IMAGE}" \
       FUNCTION_ENV="staging" \
       bash "${PROVISION_SCRIPT}"
+
+      STAGING_FUNCTION_ID="$(find_function_id "${FUNCTION_STAGING_APPLICATION_ID}")"
+      : "${STAGING_FUNCTION_ID:?A Function de staging não foi localizada após o provisionamento}"
+
+      OCI_REGION="${FUNCTION_REGION}" \
+      OCI_COMPARTMENT_ID="${FUNCTION_COMPARTMENT_ID}" \
+      FUNCTION_ID="${STAGING_FUNCTION_ID}" \
+      FUNCTION_ENV="staging" \
+      bash "${SCHEDULER_SCRIPT}"

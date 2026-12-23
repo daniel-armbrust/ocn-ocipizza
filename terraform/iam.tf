@@ -67,6 +67,29 @@ resource "oci_identity_policy" "certificate_renewer" {
   ]
 }
 
+# Identifica os schedules que executam as Functions de renovação e autoriza o
+# Resource Scheduler a invocá-las no compartment da aplicação.
+resource "oci_identity_dynamic_group" "certificate_renewer_scheduler" {
+  provider = oci.gru
+
+  compartment_id = var.tenancy_id
+  name           = "ocipizza-certificate-renewer-scheduler"
+  description    = "Schedules que invocam as Functions de renovação de certificados."
+  matching_rule  = "ALL {resource.type = 'resourceschedule', resource.compartment.id = '${var.compartment_id}'}"
+}
+
+resource "oci_identity_policy" "certificate_renewer_scheduler" {
+  provider = oci.gru
+
+  compartment_id = var.tenancy_id
+  name           = "ocipizza-certificate-renewer-scheduler"
+  description    = "Permissões do Resource Scheduler para invocar as Functions de certificados."
+
+  statements = [
+    "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer_scheduler.id} to manage functions-family in compartment id ${var.compartment_id}",
+  ]
+}
+
 # Dynamic Group usado pelo OCI Native Ingress Controller com Instance Principal.
 # O grupo contempla os worker nodes que executam o controlador no OKE.
 resource "oci_identity_dynamic_group" "oke_native_ingress_controller" {
@@ -138,6 +161,7 @@ resource "oci_identity_policy" "ocipizza_devops" {
   statements = [
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage devops-family in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage functions-family in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage resource-schedule-family in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage repos in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage generic-artifacts in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to read all-artifacts in compartment id ${var.compartment_id}",

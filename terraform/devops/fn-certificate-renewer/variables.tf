@@ -6,6 +6,11 @@ variable "project_id" {
   type        = string
 }
 
+variable "compartment_id" {
+  description = "OCID do compartment das Applications, Functions e schedules."
+  type        = string
+}
+
 variable "repository_id" {
   description = "OCID do repositório espelhado no OCI Code Repository."
   type        = string
