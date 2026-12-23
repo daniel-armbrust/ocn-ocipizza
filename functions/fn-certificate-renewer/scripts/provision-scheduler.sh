@@ -20,7 +20,7 @@ SCHEDULE_TIME_ZONE="${SCHEDULE_TIME_ZONE:-UTC}"
 validate_prerequisites() {
   local command_name
 
-  for command_name in oci jq; do
+  for command_name in oci; do
     if ! command -v "${command_name}" >/dev/null 2>&1; then
       echo "Erro: o comando ${command_name} não está disponível." >&2
       exit 1
@@ -79,15 +79,13 @@ find_schedule_id() {
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_DISPLAY_NAME}" \
     --all \
-    --output json |
-    jq -r --arg schedule_name "${SCHEDULE_DISPLAY_NAME}" \
-      '.data[] | select(."display-name" == $schedule_name) | .id' |
-    head -n 1
+    --query 'data[0].id' \
+    --raw-output
 }
 
 # Monta a lista JSON que associa o schedule à Function selecionada.
 function_resource_json() {
-  jq -cn --arg function_id "${FUNCTION_ID}" '[{id: $function_id}]'
+  printf '[{"id":"%s"}]' "${FUNCTION_ID}"
 }
 
 # Cria o schedule semanal da Function.

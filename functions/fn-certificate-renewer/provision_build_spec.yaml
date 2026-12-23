@@ -23,7 +23,7 @@ steps:
       : "${FUNCTION_PRODUCTION_APPLICATION_ID:?FUNCTION_PRODUCTION_APPLICATION_ID não foi informado}"
       : "${FUNCTION_STAGING_APPLICATION_ID:?FUNCTION_STAGING_APPLICATION_ID não foi informado}"
 
-      for command_name in oci jq; do
+      for command_name in oci; do
         if ! command -v "${command_name}" >/dev/null 2>&1; then
           echo "Comando obrigatório não encontrado: ${command_name}" >&2
           exit 1
@@ -51,11 +51,10 @@ steps:
           --auth "${OCI_AUTH_MODE:-instance_principal}" \
           fn function list \
           --application-id "${application_id}" \
+          --display-name "${FUNCTION_DISPLAY_NAME}" \
           --all \
-          --output json |
-          jq -r --arg function_name "${FUNCTION_DISPLAY_NAME}" \
-            '.data[] | select(."display-name" == $function_name) | .id' |
-          head -n 1
+          --query 'data[0].id' \
+          --raw-output
       }
 
       echo "Provisionando a Function de produção..."

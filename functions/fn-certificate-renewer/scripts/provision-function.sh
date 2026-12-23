@@ -17,7 +17,7 @@ FUNCTION_TIMEOUT_IN_SECONDS="${FUNCTION_TIMEOUT_IN_SECONDS:-300}"
 validate_prerequisites() {
   local command_name
 
-  for command_name in oci jq; do
+  for command_name in oci; do
     if ! command -v "${command_name}" >/dev/null 2>&1; then
       echo "Erro: o comando ${command_name} não está disponível." >&2
       exit 1
@@ -76,11 +76,10 @@ oci_cli() {
 find_function_id() {
   oci_cli fn function list \
     --application-id "${FUNCTION_APPLICATION_ID}" \
+    --display-name "${FUNCTION_DISPLAY_NAME}" \
     --all \
-    --output json |
-    jq -r --arg function_name "${FUNCTION_DISPLAY_NAME}" \
-      '.data[] | select(."display-name" == $function_name) | .id' |
-    head -n 1
+    --query 'data[0].id' \
+    --raw-output
 }
 
 # Cria a Function quando ela ainda não existe na Application.
