@@ -1,4 +1,6 @@
+#
 # resource-scheduler/variables.tf
+#
 
 variable "compartment_id" {
   description = "OCID do compartment que contém os schedules das Functions."

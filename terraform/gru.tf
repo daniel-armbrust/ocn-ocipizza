@@ -174,6 +174,7 @@ module "resource_scheduler_gru" {
 
   compartment_id = var.compartment_id
   region         = local.regions.gru
+  
   schedule_names = {
     production = "sched-fn-certificate-renewer-production"
     staging    = "sched-fn-certificate-renewer-staging"

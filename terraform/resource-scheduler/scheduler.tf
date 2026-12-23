@@ -1,4 +1,6 @@
+#
 # resource-scheduler/scheduler.tf
+#
 
 # Registra no grafo do Terraform os schedules criados pelo pipeline do OCI
 # DevOps e remove esses recursos externos durante o terraform destroy.
