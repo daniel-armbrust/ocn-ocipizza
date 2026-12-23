@@ -80,8 +80,12 @@ find_function_id() {
     --application-id "${FUNCTION_APPLICATION_ID}" \
     --display-name "${FUNCTION_DISPLAY_NAME}" \
     --all \
-    --query 'data[0].id' \
-    --raw-output 2>/dev/null || true)"
+    --query 'data[0].id || `NONE`' \
+    --raw-output)"
+
+  if [[ "${function_id}" == "NONE" ]]; then
+    function_id=""
+  fi
 
   printf '%s' "${function_id}"
 }

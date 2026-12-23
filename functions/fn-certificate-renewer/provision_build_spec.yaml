@@ -53,8 +53,8 @@ steps:
           --application-id "${application_id}" \
           --display-name "${FUNCTION_DISPLAY_NAME}" \
           --all \
-          --query 'data[0].id' \
-          --raw-output 2>/dev/null || true
+          --query 'data[0].id || `NONE`' \
+          --raw-output
       }
 
       echo "Provisionando a Function de produção..."

@@ -76,8 +76,12 @@ find_schedule_id() {
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_DISPLAY_NAME}" \
     --all \
-    --query 'data[0].id' \
-    --raw-output 2>/dev/null || true)"
+    --query 'data[0].id || `NONE`' \
+    --raw-output)"
+
+  if [[ "${schedule_id}" == "NONE" ]]; then
+    schedule_id=""
+  fi
 
   printf '%s' "${schedule_id}"
 }
