@@ -31,6 +31,21 @@ variable "container_repository_url" {
   type        = string
 }
 
+variable "production_application_id" {
+  description = "OCID da Application de produção da Function."
+  type        = string
+}
+
+variable "staging_application_id" {
+  description = "OCID da Application de staging da Function."
+  type        = string
+}
+
+variable "function_region" {
+  description = "Região OCI em que as Applications e Functions serão provisionadas."
+  type        = string
+}
+
 variable "oci_auth_mode" {
   description = "Modo de autenticação OCI fornecido ao Managed Build."
   type        = string

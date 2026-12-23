@@ -96,6 +96,14 @@ O ambiente `staging` serve para validar o fluxo sem consumir os limites de
 emissão de certificados públicos confiáveis. O ambiente `production` emite o
 certificado público utilizado pelo HTTPS da aplicação.
 
+## Provisionamento da Function
+
+O script `scripts/provision-function.sh` cria ou atualiza a Function dentro da
+Application correspondente. Ele recebe `FUNCTION_APPLICATION_ID`,
+`FUNCTION_IMAGE`, `FUNCTION_ENV` e `OCI_REGION` por variáveis de ambiente. A
+configuração específica do ambiente é herdada da Application, enquanto a
+imagem é atualizada com a versão publicada no OCIR.
+
 ## Segurança
 
 As credenciais são obtidas em tempo de execução por Resource Principal. A

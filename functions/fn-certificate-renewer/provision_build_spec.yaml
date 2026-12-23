@@ -1,0 +1,43 @@
+# Provisiona as Functions depois que a imagem já foi entregue ao OCIR.
+
+version: 0.1
+component: build
+timeoutInSeconds: 1200
+shell: bash
+failImmediatelyOnError: true
+
+steps:
+  - type: Command
+    name: "Provisionar Functions de produção e staging"
+    command: |
+      set -euo pipefail
+
+      FUNCTION_DIRECTORY="${OCI_PRIMARY_SOURCE_DIR}/functions/fn-certificate-renewer"
+      PROVISION_SCRIPT="${FUNCTION_DIRECTORY}/scripts/provision-function.sh"
+
+      : "${BUILDRUN_HASH:?BUILDRUN_HASH não foi exportado pelo stage de build}"
+      : "${FUNCTION_REGION:?FUNCTION_REGION não foi informado}"
+      : "${FUNCTION_IMAGE_REPOSITORY_URL:?FUNCTION_IMAGE_REPOSITORY_URL não foi informado}"
+      : "${FUNCTION_PRODUCTION_APPLICATION_ID:?FUNCTION_PRODUCTION_APPLICATION_ID não foi informado}"
+      : "${FUNCTION_STAGING_APPLICATION_ID:?FUNCTION_STAGING_APPLICATION_ID não foi informado}"
+
+      if [[ ! -x "${PROVISION_SCRIPT}" ]]; then
+        echo "Script de provisionamento não encontrado ou sem permissão de execução: ${PROVISION_SCRIPT}" >&2
+        exit 1
+      fi
+
+      FUNCTION_IMAGE="${FUNCTION_IMAGE_REPOSITORY_URL}:${BUILDRUN_HASH}"
+
+      echo "Provisionando a Function de produção..."
+      OCI_REGION="${FUNCTION_REGION}" \
+      FUNCTION_APPLICATION_ID="${FUNCTION_PRODUCTION_APPLICATION_ID}" \
+      FUNCTION_IMAGE="${FUNCTION_IMAGE}" \
+      FUNCTION_ENV="production" \
+      bash "${PROVISION_SCRIPT}"
+
+      echo "Provisionando a Function de staging..."
+      OCI_REGION="${FUNCTION_REGION}" \
+      FUNCTION_APPLICATION_ID="${FUNCTION_STAGING_APPLICATION_ID}" \
+      FUNCTION_IMAGE="${FUNCTION_IMAGE}" \
+      FUNCTION_ENV="staging" \
+      bash "${PROVISION_SCRIPT}"

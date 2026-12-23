@@ -107,10 +107,8 @@ module "vcn_services_vcp" {
   drg_id         = module.drg_vcp.drg_id
 }
 
-# Application compartilhada do OCI Functions executada na subnet privada da
-# VCN-SERVICES em Vinhedo.
-# TODO: criar as instâncias regionais da fn-certificate-renewer em VCP quando
-# houver imagem no OCIR, conta ACME no Vault e execução regional configuradas.
+# Application de produção do OCI Functions executada na subnet privada da
+# VCN-SERVICES em Vinhedo. A Application de staging é criada separadamente.
 module "functions_vcp" {
   source = "./functions"
 
@@ -118,10 +116,35 @@ module "functions_vcp" {
     oci = oci.vcp
   }
 
-  compartment_id = var.compartment_id
-  region_key     = "vcp"
-  subnet_ids     = [module.vcn_services_vcp.subnet_ids.services]
+  compartment_id             = var.compartment_id
+  region_key                 = "vcp"
+  function_env               = "production"
+  subnet_ids                 = [module.vcn_services_vcp.subnet_ids.services]
+  oci_dns_zone_id            = module.dns_public.zone_id
+  oci_acme_account_secret_id = module.vault_gru.acme_account_secret_id
+  oci_certificate_name       = module.certificates_vcp.certificate_names.production
+  certificate_domain         = "www.ocipizza.com.br"
+  acme_email                 = var.operations_contact_email
+  acme_directory_url         = var.acme_directory_url
+}
 
+module "functions_staging_vcp" {
+  source = "./functions"
+
+  providers = {
+    oci = oci.vcp
+  }
+
+  compartment_id             = var.compartment_id
+  region_key                 = "vcp"
+  function_env               = "staging"
+  subnet_ids                 = [module.vcn_services_vcp.subnet_ids.services]
+  oci_dns_zone_id            = module.dns_public.zone_id
+  oci_acme_account_secret_id = module.vault_gru.acme_staging_account_secret_id
+  oci_certificate_name       = module.certificates_vcp.certificate_names.staging
+  certificate_domain         = "homol.ocipizza.com.br"
+  acme_email                 = var.operations_contact_email
+  acme_directory_url         = var.acme_staging_directory_url
 }
 
 # Ciclo de vida dos certificados públicos de produção e staging armazenados
@@ -231,10 +254,17 @@ module "logging_vcp" {
     oci = oci.vcp
   }
 
-  compartment_id           = var.compartment_id
-  region_key               = "vcp"
-  enable_functions_log     = true
-  functions_application_id = module.functions_vcp.application_id
+  compartment_id       = var.compartment_id
+  region_key           = "vcp"
+  enable_functions_log = true
+  functions_application_ids = [
+    module.functions_vcp.application_id,
+    module.functions_staging_vcp.application_id
+  ]
+  functions_log_names = [
+    "log-fn-certificate-renewer-production",
+    "log-fn-certificate-renewer-staging"
+  ]
 }
 
 # Email Delivery temporariamente desativado. Para reativar, restaure este

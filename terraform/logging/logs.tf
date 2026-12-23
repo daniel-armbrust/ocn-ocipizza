@@ -36,11 +36,11 @@ resource "oci_logging_log" "devops" {
   }
 }
 
-# Registra as invocações das Functions executadas na Application regional.
+# Registra as invocações das Applications regionais das Functions.
 resource "oci_logging_log" "functions" {
-  count = var.enable_functions_log ? 1 : 0
+  count = var.enable_functions_log ? length(var.functions_application_ids) : 0
 
-  display_name       = "log-ocipizza-functions"
+  display_name       = var.functions_log_names[count.index]
   log_group_id       = oci_logging_log_group.this.id
   log_type           = "SERVICE"
   is_enabled         = true
@@ -51,7 +51,7 @@ resource "oci_logging_log" "functions" {
 
     source {
       category    = "invoke"
-      resource    = var.functions_application_id
+      resource    = var.functions_application_ids[count.index]
       service     = "functions"
       source_type = "OCISERVICE"
     }

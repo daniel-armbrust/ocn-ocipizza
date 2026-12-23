@@ -59,6 +59,21 @@ variable "private_subnet_id" {
   type = string
 }
 
+variable "certificate_renewer_production_application_id" {
+  description = "OCID da Application de produção da Function de renovação de certificados."
+  type        = string
+}
+
+variable "certificate_renewer_staging_application_id" {
+  description = "OCID da Application de staging da Function de renovação de certificados."
+  type        = string
+}
+
+variable "certificate_renewer_region" {
+  description = "Região OCI usada pelas Applications da Function de renovação de certificados."
+  type        = string
+}
+
 variable "objectstorage_namespace" {
   type = string
 }

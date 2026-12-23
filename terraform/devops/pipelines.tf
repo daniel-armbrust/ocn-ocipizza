@@ -160,6 +160,9 @@ module "fn_certificate_renewer_pipeline" {
   repository_branch                  = local.github_repository_branch
   private_subnet_id                  = var.private_subnet_id
   container_repository_url           = "gru.ocir.io/${var.objectstorage_namespace}/ocipizza/fn-certificate-renewer"
+  production_application_id          = var.certificate_renewer_production_application_id
+  staging_application_id             = var.certificate_renewer_staging_application_id
+  function_region                    = var.certificate_renewer_region
   oci_auth_mode                      = var.oci_auth_mode
   stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
 }

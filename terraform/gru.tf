@@ -124,19 +124,44 @@ module "vcn_services_gru" {
   drg_id         = module.drg_gru.drg_id
 }
 
-# Application compartilhada do OCI Functions executada na subnet privada da
-# VCN-SERVICES em São Paulo.
-module "functions_gru" {
+# Application de produção do OCI Functions executada na subnet privada da
+# VCN-SERVICES em São Paulo. A Application de staging é criada separadamente.
+module "functions_certificate_renewer_production_gru" {
   source = "./functions"
 
   providers = {
     oci = oci.gru
   }
 
-  compartment_id = var.compartment_id
-  region_key     = "gru"
-  subnet_ids     = [module.vcn_services_gru.subnet_ids.services]
+  compartment_id             = var.compartment_id
+  region_key                 = "gru"
+  function_env               = "production"
+  subnet_ids                 = [module.vcn_services_gru.subnet_ids.services]
+  oci_dns_zone_id            = module.dns_public.zone_id
+  oci_acme_account_secret_id = module.vault_gru.acme_account_secret_id
+  oci_certificate_name       = module.certificates_gru.certificate_names.production
+  certificate_domain         = "www.ocipizza.com.br"
+  acme_email                 = var.operations_contact_email
+  acme_directory_url         = var.acme_directory_url
+}
 
+module "functions_certificate_renewer_staging_gru" {
+  source = "./functions"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id             = var.compartment_id
+  region_key                 = "gru"
+  function_env               = "staging"
+  subnet_ids                 = [module.vcn_services_gru.subnet_ids.services]
+  oci_dns_zone_id            = module.dns_public.zone_id
+  oci_acme_account_secret_id = module.vault_gru.acme_staging_account_secret_id
+  oci_certificate_name       = module.certificates_gru.certificate_names.staging
+  certificate_domain         = "homol.ocipizza.com.br"
+  acme_email                 = var.operations_contact_email
+  acme_directory_url         = var.acme_staging_directory_url
 }
 
 # Ciclo de vida dos certificados públicos de produção e staging armazenados
@@ -231,12 +256,19 @@ module "logging_gru" {
     oci = oci.gru
   }
 
-  compartment_id           = var.compartment_id
-  region_key               = "gru"
-  enable_devops_log        = true
-  devops_project_id        = module.devops_gru.project_id
-  enable_functions_log     = true
-  functions_application_id = module.functions_gru.application_id
+  compartment_id       = var.compartment_id
+  region_key           = "gru"
+  enable_devops_log    = true
+  devops_project_id    = module.devops_gru.project_id
+  enable_functions_log = true
+  functions_application_ids = [
+    module.functions_certificate_renewer_production_gru.application_id,
+    module.functions_certificate_renewer_staging_gru.application_id
+  ]
+  functions_log_names = [
+    "log-fn-certificate-renewer-production",
+    "log-fn-certificate-renewer-staging"
+  ]
 }
 
 # Tabelas NoSQL da aplicação em GRU com réplicas Global Active em VCP.
@@ -376,25 +408,28 @@ module "devops_gru" {
 
   compartment_id = var.compartment_id
 
-  mysql_primary_db_system_id                  = module.mysql_gru.db_system_id
-  mysql_secondary_db_system_id                = module.mysql_vcp.db_system_id
-  mysql_primary_host                          = module.mysql_gru.endpoint.ip
-  mysql_admin_credentials_secret_id           = module.vault_gru.mysql_admin_credentials_secret_id
-  mysql_replication_credentials_secret_id     = module.vault_gru.mysql_replication_credentials_secret_id
-  user_service_database_credentials_secret_id = module.vault_gru.user_service_database_credentials_secret_id
-  user_service_jwt_private_key_secret_id_gru  = module.vault_gru.user_service_jwt_private_key_secret_ids["prod"]
-  notification_topic_id                       = module.notifications_gru.topic_id
-  notification_queue_id_gru                   = module.queue_gru.queue_id
-  github_pat_secret_id                        = module.vault_gru.github_pat_secret_id
-  private_subnet_id                           = module.vcn_services_gru.subnet_ids.services
-  objectstorage_namespace                     = data.oci_objectstorage_namespace.ocipizza.namespace
-  manifest_repository_id                      = module.artifact_registry_gru.repository_id
-  frontend_service_container_repository_url   = module.ocir_gru.frontend_service_repository_url
-  vault_id                                    = module.vault_gru.vault_id
-  oci_auth_mode                               = var.oci_auth_mode
-  kubernetes_ingress_targets                  = local.kubernetes_ingress_targets
-  oke_gru_cluster_id                          = module.oke_gru.cluster_id
-  oke_vcp_cluster_id                          = module.oke_vcp.cluster_id
+  mysql_primary_db_system_id                    = module.mysql_gru.db_system_id
+  mysql_secondary_db_system_id                  = module.mysql_vcp.db_system_id
+  mysql_primary_host                            = module.mysql_gru.endpoint.ip
+  mysql_admin_credentials_secret_id             = module.vault_gru.mysql_admin_credentials_secret_id
+  mysql_replication_credentials_secret_id       = module.vault_gru.mysql_replication_credentials_secret_id
+  user_service_database_credentials_secret_id   = module.vault_gru.user_service_database_credentials_secret_id
+  user_service_jwt_private_key_secret_id_gru    = module.vault_gru.user_service_jwt_private_key_secret_ids["prod"]
+  notification_topic_id                         = module.notifications_gru.topic_id
+  notification_queue_id_gru                     = module.queue_gru.queue_id
+  github_pat_secret_id                          = module.vault_gru.github_pat_secret_id
+  private_subnet_id                             = module.vcn_services_gru.subnet_ids.services
+  objectstorage_namespace                       = data.oci_objectstorage_namespace.ocipizza.namespace
+  manifest_repository_id                        = module.artifact_registry_gru.repository_id
+  frontend_service_container_repository_url     = module.ocir_gru.frontend_service_repository_url
+  vault_id                                      = module.vault_gru.vault_id
+  certificate_renewer_production_application_id = module.functions_certificate_renewer_production_gru.application_id
+  certificate_renewer_staging_application_id    = module.functions_certificate_renewer_staging_gru.application_id
+  certificate_renewer_region                    = local.regions.gru
+  oci_auth_mode                                 = var.oci_auth_mode
+  kubernetes_ingress_targets                    = local.kubernetes_ingress_targets
+  oke_gru_cluster_id                            = module.oke_gru.cluster_id
+  oke_vcp_cluster_id                            = module.oke_vcp.cluster_id
 
   admin_service_log_id_gru        = module.logging_gru.log_ids["log-admin-service"]
   frontend_service_log_id_gru     = module.logging_gru.log_ids["log-frontend-service"]

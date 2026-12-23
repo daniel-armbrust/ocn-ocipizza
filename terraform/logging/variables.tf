@@ -30,11 +30,19 @@ variable "enable_devops_log" {
   default     = false
 }
 
-variable "functions_application_id" {
-  description = "OCID da Application do OCI Functions cujas invocações serão registradas."
-  type        = string
-  default     = null
-  nullable    = true
+variable "functions_application_ids" {
+  description = "OCIDs das Applications do OCI Functions cujas invocações serão registradas."
+  type        = list(string)
+  default     = []
+}
+
+variable "functions_log_names" {
+  description = "Nomes dos Service Logs das Applications do OCI Functions, na mesma ordem dos OCIDs."
+  type        = list(string)
+  default = [
+    "log-fn-certificate-renewer-production",
+    "log-fn-certificate-renewer-staging"
+  ]
 }
 
 variable "enable_functions_log" {

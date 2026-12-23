@@ -358,8 +358,13 @@ output "logging_gru_log_group_id" {
 }
 
 output "functions_gru_application_id" {
-  description = "OCID da Application compartilhada do OCI Functions em São Paulo."
-  value       = module.functions_gru.application_id
+  description = "OCID da Application de produção do OCI Functions em São Paulo."
+  value       = module.functions_certificate_renewer_production_gru.application_id
+}
+
+output "functions_staging_gru_application_id" {
+  description = "OCID da Application da Function de renovação em staging em São Paulo."
+  value       = module.functions_certificate_renewer_staging_gru.application_id
 }
 
 output "certificate_names_gru" {
@@ -378,8 +383,13 @@ output "logging_vcp_log_group_id" {
 }
 
 output "functions_vcp_application_id" {
-  description = "OCID da Application compartilhada do OCI Functions em Vinhedo."
+  description = "OCID da Application de produção do OCI Functions em Vinhedo."
   value       = module.functions_vcp.application_id
+}
+
+output "functions_staging_vcp_application_id" {
+  description = "OCID da Application da Function de renovação em staging em Vinhedo."
+  value       = module.functions_staging_vcp.application_id
 }
 
 output "certificate_names_vcp" {

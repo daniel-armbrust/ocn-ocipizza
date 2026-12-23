@@ -39,6 +39,11 @@ output "fn_certificate_renewer_build_pipeline_id" {
   value       = module.fn_certificate_renewer_pipeline.build_pipeline_id
 }
 
+output "fn_certificate_renewer_provision_stage_id" {
+  description = "OCID do estágio que provisiona as Functions fn-certificate-renewer."
+  value       = module.fn_certificate_renewer_pipeline.function_provision_stage_id
+}
+
 /* output "admin_service_homol_deploy_pipeline_id" {
   value = module.admin_service_pipeline.homol_deploy_pipeline_id
 }

@@ -15,3 +15,8 @@ output "image_delivery_stage_id" {
   description = "OCID do estágio que publica a imagem no OCIR."
   value       = oci_devops_build_pipeline_stage.deliver_image.id
 }
+
+output "function_provision_stage_id" {
+  description = "OCID do estágio que cria ou atualiza as Functions após a publicação da imagem."
+  value       = oci_devops_build_pipeline_stage.provision_functions.id
+}
