@@ -14,7 +14,6 @@ SCHEDULE_DESCRIPTION="${SCHEDULE_DESCRIPTION:-}"
 
 # 07:00 UTC corresponde a 04:00 no horário de Brasília (UTC-3).
 SCHEDULE_CRON="${SCHEDULE_CRON:-0 7 * * 1}"
-SCHEDULE_TIME_ZONE="${SCHEDULE_TIME_ZONE:-UTC}"
 
 # Valida os comandos e os parâmetros necessários para configurar o schedule.
 validate_prerequisites() {
@@ -49,10 +48,6 @@ validate_prerequisites() {
     SCHEDULE_DESCRIPTION="Executa a Function fn-certificate-renewer de ${FUNCTION_ENV} semanalmente."
   fi
 
-  if [[ "${SCHEDULE_TIME_ZONE}" != "UTC" ]]; then
-    echo "Erro: SCHEDULE_TIME_ZONE deve ser UTC para este schedule." >&2
-    exit 1
-  fi
 }
 
 # Monta as opções globais de autenticação e região usadas pela OCI CLI.
@@ -105,7 +100,6 @@ create_schedule() {
     --resources "$(function_resource_json)" \
     --recurrence-type CRON \
     --recurrence-details "${SCHEDULE_CRON}" \
-    --local-time-zone "${SCHEDULE_TIME_ZONE}" \
     --query 'data.id' \
     --raw-output)"
 
@@ -125,7 +119,6 @@ update_schedule() {
     --resources "$(function_resource_json)" \
     --recurrence-type CRON \
     --recurrence-details "${SCHEDULE_CRON}" \
-    --local-time-zone "${SCHEDULE_TIME_ZONE}" \
     --query 'data.id' \
     --raw-output
 
