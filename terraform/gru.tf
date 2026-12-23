@@ -426,7 +426,7 @@ module "devops_gru" {
   certificate_renewer_production_application_id = module.functions_certificate_renewer_production_gru.application_id
   certificate_renewer_staging_application_id    = module.functions_certificate_renewer_staging_gru.application_id
   certificate_renewer_region                    = local.regions.gru
-  oci_auth_mode                                 = var.oci_auth_mode
+  oci_auth_mode                                 = var.devops_oci_auth_mode
   kubernetes_ingress_targets                    = local.kubernetes_ingress_targets
   oke_gru_cluster_id                            = module.oke_gru.cluster_id
   oke_vcp_cluster_id                            = module.oke_vcp.cluster_id

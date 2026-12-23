@@ -48,7 +48,7 @@ steps:
 
         oci \
           --region "${FUNCTION_REGION}" \
-          --auth "${OCI_AUTH_MODE:-instance_principal}" \
+          --auth "${OCI_AUTH_MODE:-resource_principal}" \
           fn function list \
           --application-id "${application_id}" \
           --display-name "${FUNCTION_DISPLAY_NAME}" \

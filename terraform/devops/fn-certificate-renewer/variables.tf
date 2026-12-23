@@ -54,7 +54,7 @@ variable "function_region" {
 variable "oci_auth_mode" {
   description = "Modo de autenticação OCI fornecido ao Managed Build."
   type        = string
-  default     = "instance_principal"
+  default     = "resource_principal"
 }
 
 variable "stage_execution_timeout_in_seconds" {
