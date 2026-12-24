@@ -19,7 +19,7 @@ SCHEDULE_CRON="${SCHEDULE_CRON:-0 7 * * 1}"
 validate_prerequisites() {
   local command_name
 
-  for command_name in oci; do
+  for command_name in oci python3; do
     if ! command -v "${command_name}" >/dev/null 2>&1; then
       echo "Erro: o comando ${command_name} não está disponível." >&2
       exit 1
@@ -70,20 +70,33 @@ oci_cli() {
 
 # Retorna os OCIDs dos schedules existentes com o nome configurado.
 find_schedule_ids() {
-  local schedule_ids
+  local schedules_json
 
-  schedule_ids="$(oci_cli resource-scheduler schedule list \
+  schedules_json="$(oci_cli resource-scheduler schedule list \
     --compartment-id "${OCI_COMPARTMENT_ID}" \
-    --display-name "${SCHEDULE_DISPLAY_NAME}" \
+    --sort-by timeCreated \
+    --sort-order ASC \
     --all \
-    --query 'join(`\n`, data[].id)' \
-    --raw-output)"
+    --output json)"
 
-  if [[ "${schedule_ids}" == "Query returned empty result, no output to show." ]]; then
-    schedule_ids=""
-  fi
+  python3 -c '
+import json
+import sys
 
-  printf '%s' "${schedule_ids}"
+payload = json.load(sys.stdin)
+schedule_name = sys.argv[1]
+
+for schedule in payload.get("data", []):
+    display_name = schedule.get("display-name", schedule.get("displayName"))
+    lifecycle_state = schedule.get("lifecycle-state", schedule.get("lifecycleState"))
+    if display_name != schedule_name:
+        continue
+    if lifecycle_state == "DELETED":
+        continue
+    schedule_id = schedule.get("id")
+    if schedule_id:
+        print(schedule_id)
+' "${SCHEDULE_DISPLAY_NAME}" <<<"${schedules_json}"
 }
 
 # Monta a lista JSON que associa o schedule à Function selecionada.
