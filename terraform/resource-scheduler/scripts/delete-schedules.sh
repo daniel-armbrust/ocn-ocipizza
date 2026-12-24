@@ -55,7 +55,7 @@ find_schedule_id() {
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_NAME}" \
     --all \
-    --query 'data[0].id || `NONE`' \
+    --query 'data.items[0].id || `NONE`' \
     --raw-output 2>&1)"
   command_status=$?
   set -e

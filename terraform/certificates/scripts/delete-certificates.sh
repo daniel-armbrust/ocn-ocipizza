@@ -79,7 +79,12 @@ validate_certificate_has_no_associations() {
     --association-type CERTIFICATE \
     --all)"
 
-  association_count="$(jq '.data | length' <<<"$associations_json")"
+  association_count="$(jq '
+    (.data.items // .data // [])
+    | flatten
+    | map(select(type == "object"))
+    | length
+  ' <<<"$associations_json")"
 
   if ((association_count > 0)); then
     echo "O certificado $CERTIFICATE_NAME possui $association_count associação(ões); remova-as antes do destroy." >&2
