@@ -208,9 +208,10 @@ class CertificateService:
                 current_certificate
             )
         finally:
+            pass
             # Remove os TXT criados mesmo quando uma etapa da emissão falha.
-            if challenge_records:
-                self.dns_service.remove_challenge_records(challenge_records)
+            # if challenge_records:
+            #     self.dns_service.remove_challenge_records(challenge_records)
 
         return CertificateRenewalResult(
             status=status,
