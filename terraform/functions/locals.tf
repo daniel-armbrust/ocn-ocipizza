@@ -20,6 +20,7 @@ locals {
     DNS_TTL_SECONDS                  = tostring(var.dns_ttl_seconds)
     DNS_PROPAGATION_TIMEOUT_SECONDS  = tostring(var.dns_propagation_timeout_seconds)
     DNS_PROPAGATION_INTERVAL_SECONDS = tostring(var.dns_propagation_interval_seconds)
+    DNS_RESOLVER_NAMESERVERS         = jsonencode(var.dns_resolver_nameservers)
     LOG_LEVEL                        = var.log_level
   }
 }

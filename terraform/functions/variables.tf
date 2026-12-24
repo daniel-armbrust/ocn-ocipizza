@@ -101,6 +101,12 @@ variable "dns_propagation_interval_seconds" {
   default     = 10
 }
 
+variable "dns_resolver_nameservers" {
+  description = "Resolvers DNS públicos usados para confirmar a propagação."
+  type        = list(string)
+  default     = ["8.8.8.8", "1.1.1.1"]
+}
+
 variable "log_level" {
   description = "Nível mínimo dos logs emitidos pela Function."
   type        = string

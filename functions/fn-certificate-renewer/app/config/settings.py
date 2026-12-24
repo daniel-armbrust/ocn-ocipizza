@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     # Intervalo, em segundos, entre as consultas de propagação DNS.
     dns_propagation_interval_seconds: int = 10
 
+    # Resolvers públicos usados para confirmar a visibilidade do TXT na
+    # Internet.
+    dns_resolver_nameservers: list[str] = ['8.8.8.8', '1.1.1.1']
+
     # Nível mínimo dos eventos registrados pela Function.
     log_level: str = 'INFO'
 

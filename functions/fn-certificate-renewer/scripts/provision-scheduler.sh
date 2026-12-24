@@ -68,22 +68,22 @@ oci_cli() {
   oci "${OCI_OPTIONS[@]}" "$@"
 }
 
-# Retorna o OCID do schedule existente com o nome configurado.
-find_schedule_id() {
-  local schedule_id
+# Retorna os OCIDs dos schedules existentes com o nome configurado.
+find_schedule_ids() {
+  local schedule_ids
 
-  schedule_id="$(oci_cli resource-scheduler schedule list \
+  schedule_ids="$(oci_cli resource-scheduler schedule list \
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_DISPLAY_NAME}" \
     --all \
-    --query 'data[0].id || `NONE`' \
+    --query 'join(`\n`, data[].id)' \
     --raw-output)"
 
-  if [[ "${schedule_id}" == "NONE" ]]; then
-    schedule_id=""
+  if [[ "${schedule_ids}" == "Query returned empty result, no output to show." ]]; then
+    schedule_ids=""
   fi
 
-  printf '%s' "${schedule_id}"
+  printf '%s' "${schedule_ids}"
 }
 
 # Monta a lista JSON que associa o schedule à Function selecionada.
@@ -129,18 +129,45 @@ update_schedule() {
   echo "Schedule atualizado: ${schedule_id}"
 }
 
-# Decide entre criar ou atualizar o schedule de forma idempotente.
+# Remove um schedule excedente com o mesmo nome reservado para a Function.
+delete_duplicate_schedule() {
+  local schedule_id="$1"
+
+  echo "Removendo schedule duplicado ${schedule_id}..."
+  oci_cli resource-scheduler schedule delete \
+    --schedule-id "${schedule_id}" \
+    --force \
+    --wait-for-state DELETED >/dev/null
+}
+
+# Decide entre criar ou atualizar o schedule e elimina duplicatas existentes.
 main() {
+  local schedule_ids
   local schedule_id
+  local first_schedule_id=true
 
   validate_prerequisites
   configure_oci_cli
-  schedule_id="$(find_schedule_id)"
+  schedule_ids="$(find_schedule_ids)"
 
-  if [[ -z "${schedule_id}" ]]; then
+  if [[ -z "${schedule_ids}" ]]; then
     create_schedule
-  else
-    update_schedule "${schedule_id}"
+    return 0
+  fi
+
+  while IFS= read -r schedule_id; do
+    [[ -z "${schedule_id}" ]] && continue
+
+    if [[ "${first_schedule_id}" == true ]]; then
+      update_schedule "${schedule_id}"
+      first_schedule_id=false
+    else
+      delete_duplicate_schedule "${schedule_id}"
+    fi
+  done <<< "${schedule_ids}"
+
+  if [[ "${first_schedule_id}" == true ]]; then
+    create_schedule
   fi
 }
 

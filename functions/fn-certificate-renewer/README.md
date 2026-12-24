@@ -39,6 +39,10 @@ Oracle Cloud Infrastructure:
 - **OCI DNS**: publica temporariamente os registros TXT usados pelo desafio
   DNS-01 do Let's Encrypt.
 
+Para confirmar a propagação pública, a Function consulta os resolvers DNS
+configurados em `DNS_RESOLVER_NAMESERVERS`. O padrão usa a lista `8.8.8.8` e
+`1.1.1.1` em vez de depender do cache do resolver local da VCN.
+
 O Let's Encrypt emite certificados com validade curta, normalmente de até 90
 dias. Por isso, a aplicação precisa de um mecanismo que verifique o estado do
 certificado periodicamente e solicite sua renovação antes do vencimento. O

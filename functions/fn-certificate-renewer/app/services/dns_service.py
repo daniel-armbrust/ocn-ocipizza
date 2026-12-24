@@ -1,7 +1,6 @@
-#
-# app/services/dns_service.py
-#
+"""Serviço para publicar e verificar os desafios DNS-01."""
 
+import logging
 import time
 from typing import Any
 
@@ -11,6 +10,9 @@ import oci
 
 from app.config.settings import Settings
 from app.dependencies.oci_credentials import get_oci_credentials
+
+
+logger = logging.getLogger(__name__)
 
 
 class DnsService:
@@ -89,6 +91,11 @@ class DnsService:
                 tempo configurado.
         """
 
+        logger.info(
+            'Aguardando propagação DNS dos desafios usando os resolvers %s.',
+            getattr(self.resolver, 'nameservers', 'não informado')
+        )
+
         deadline = time.monotonic() + (
             self.settings.dns_propagation_timeout_seconds
         )
@@ -100,6 +107,12 @@ class DnsService:
             time.sleep(self.settings.dns_propagation_interval_seconds)
 
         # TODO: Enviar um e-mail de alerta quando a propagação exceder o prazo.
+        domains = [item['record'].domain for item in records]
+        logger.error(
+            'Propagação DNS não confirmada para %s usando os resolvers %s.',
+            domains,
+            getattr(self.resolver, 'nameservers', 'não informado')
+        )
         raise TimeoutError(
             'Os registros TXT do desafio ACME não foram propagados dentro '
             'do tempo configurado.'
@@ -220,7 +233,13 @@ class DnsService:
 
         try:
             answers = self.resolver.resolve(record.domain, 'TXT')
-        except (dns.exception.DNSException, OSError):
+        except (dns.exception.DNSException, OSError) as error:
+            logger.warning(
+                'Falha ao consultar TXT de %s no resolver %s: %s.',
+                record.domain,
+                getattr(self.resolver, 'nameservers', 'não informado'),
+                error
+            )
             return False
 
         for answer in answers:
@@ -232,6 +251,11 @@ class DnsService:
             if value == expected_value:
                 return True
 
+        logger.debug(
+            'O TXT de %s foi resolvido, mas ainda não contém o valor do '
+            'desafio desta execução.',
+            record.domain
+        )
         return False
 
 
@@ -256,4 +280,7 @@ def get_dns_service(settings: Settings) -> DnsService:
         signer=signer
     )
 
-    return DnsService(settings, oci_dns_client)
+    resolver = dns.resolver.Resolver(configure=False)
+    resolver.nameservers = settings.dns_resolver_nameservers
+
+    return DnsService(settings, oci_dns_client, resolver)
