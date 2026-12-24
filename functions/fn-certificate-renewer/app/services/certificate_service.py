@@ -74,9 +74,11 @@ class CertificateService:
         """
         Executa o fluxo de criação, renovação ou manutenção do certificado.
 
-        Quando não existe certificado ativo, a Function cria o primeiro. Quando
-        o certificado ainda está válido, a operação é encerrada sem alteração.
-        Quando a renovação é necessária, a Function atualiza o certificado.
+        Quando não existe certificado elegível, a Function cria o primeiro.
+        Quando o certificado ainda está válido, a operação é encerrada sem
+        alteração. Quando a renovação é necessária, a Function atualiza o
+        certificado. Se a exclusão estiver pendente, ela é cancelada antes da
+        atualização para preservar o mesmo OCID.
 
         Returns:
             Resultado da criação, renovação ou manutenção do certificado.
@@ -99,6 +101,11 @@ class CertificateService:
         # Na primeira execução, cria o certificado no OCI Certificates.
         if certificate is None:
             return self._create_certificate()
+
+        # Preserva o certificado e seu OCID quando a exclusão foi agendada.
+        if certificate.lifecycle_state == 'PENDING_DELETION':
+            certificate = self._cancel_certificate_deletion(certificate)
+            return self._renew_certificate(certificate)
 
         renewal_is_required = self._renewal_is_required(certificate)
 
@@ -133,10 +140,10 @@ class CertificateService:
 
     def _renew_certificate(self, certificate: Any) -> CertificateRenewalResult:
         """
-        Renova um certificado ativo no OCI Certificates.
+        Renova um certificado existente no OCI Certificates.
 
         Args:
-            certificate: Certificado ativo que precisa ser renovado.
+            certificate: Certificado existente que precisa ser renovado.
 
         Returns:
             Resultado da renovação do certificado.
@@ -149,6 +156,40 @@ class CertificateService:
 
         return self._issue_certificate(certificate, 'renewed')
 
+    def _cancel_certificate_deletion(self, certificate: Any) -> Any:
+        """
+        Cancela a exclusão pendente e retorna o certificado restaurado.
+
+        Args:
+            certificate: Certificado que está no estado `PENDING_DELETION`.
+
+        Returns:
+            Certificado restaurado pelo OCI Certificates.
+
+        Raises:
+            RuntimeError: Quando o OCI não consegue cancelar a exclusão.
+        """
+
+        try:
+            self.oci_certificates_client.cancel_certificate_deletion(
+                certificate_id=certificate.id
+            )
+            response = self.oci_certificates_client.get_certificate(
+                certificate_id=certificate.id
+            )
+        except oci.exceptions.ServiceError as error:
+            # TODO: Enviar um e-mail quando o cancelamento da exclusão falhar.
+            logger.exception(
+                'Falha ao cancelar a exclusão pendente do certificado %s.',
+                self.settings.oci_certificate_name
+            )
+
+            raise RuntimeError(
+                'Não foi possível cancelar a exclusão pendente do certificado.'
+            ) from error
+
+        return response.data
+
     def _issue_certificate(
             self,
             current_certificate: Any | None,
@@ -158,7 +199,7 @@ class CertificateService:
         Obtém o certificado via ACME e armazena sua versão no OCI Certificates.
 
         Args:
-            current_certificate: Certificado ativo que será atualizado ou
+            current_certificate: Certificado existente que será atualizado ou
                 `None` na primeira emissão.
             status: Status a retornar, `created` ou `renewed`.
 
@@ -382,11 +423,12 @@ class CertificateService:
 
     def _find_certificate(self) -> Any | None:
         """
-        Localiza e retorna, pelo nome configurado, o certificado ativo no
-        serviço OCI Certificates.
+        Localiza e retorna, pelo nome configurado, o certificado ativo ou com
+        exclusão pendente no serviço OCI Certificates.
 
         Returns:
-            Certificado ativo encontrado ou `None` quando não existir.
+            Certificado ativo ou com exclusão pendente, ou `None` quando não
+            existir.
 
         Raises:
             RuntimeError: Quando a consulta falha ou mais de um certificado
@@ -410,25 +452,28 @@ class CertificateService:
                 'Não foi possível consultar o certificado no OCI Certificates.'
             ) from error
 
-        # Constrói a lista com os certificados existentes retornados pelo OCI,
-        # mantendo somente aqueles que estão no estado ACTIVE.
+        # Constrói a lista com os certificados retornados pelo OCI que podem
+        # ser atualizados ou restaurados antes da renovação.
         certificates = [
             certificate
             for certificate in response.data.items
-            if certificate.lifecycle_state == 'ACTIVE'
+            if certificate.lifecycle_state in {
+                'ACTIVE',
+                'PENDING_DELETION'
+            }
         ]
 
         # Para o nome configurado, não é esperado existir mais de um
-        # certificado ativo.
+        # certificado elegível.
         # TODO: Enviar um e-mail de alerta quando houver mais de um certificado
-        # ativo com o mesmo nome configurado.
+        # elegível com o mesmo nome configurado.
         if len(certificates) > 1:
             raise RuntimeError(
-                'Mais de um certificado ativo foi encontrado com o nome '
+                'Mais de um certificado elegível foi encontrado com o nome '
                 f'{self.settings.oci_certificate_name}.'
             )
 
-        # Retorna o certificado ativo ou None quando ele não existe.
+        # Retorna o certificado elegível ou None quando ele não existe.
         return certificates[0] if certificates else None
 
     def _renewal_is_required(self, certificate: Any) -> bool:

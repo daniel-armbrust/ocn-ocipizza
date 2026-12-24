@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# A Function fn-certificate-renewer cria os certificados; este script remove
-# os certificados gerados por esse pipeline durante o destroy do Terraform.
+# A Function fn-certificate-renewer cria os certificados; este script agenda
+# a exclusão dos certificados gerados por esse pipeline durante o destroy do Terraform.
 
 set -euo pipefail
 
@@ -87,11 +87,12 @@ validate_certificate_has_no_associations() {
   fi
 }
 
-# Agenda a exclusão do certificado externo quando ele existir e estiver livre.
+# Agenda a exclusão do certificado externo para a primeira data permitida pelo OCI.
 schedule_certificate_deletion() {
   local certificate_json
   local certificate_id
   local lifecycle_state
+  local time_of_deletion
 
   certificate_json="$(resolve_certificate)"
 
@@ -119,10 +120,13 @@ schedule_certificate_deletion() {
   esac
 
   validate_certificate_has_no_associations "$certificate_id"
-  oci_cli certs-mgmt certificate schedule-deletion \
-    --certificate-id "$certificate_id" >/dev/null
+  time_of_deletion="$(date -u -d '+1 day' '+%Y-%m-%dT%H:%M:%SZ')"
 
-  echo "Exclusão do certificado $CERTIFICATE_NAME agendada no OCI Certificates."
+  oci_cli certs-mgmt certificate schedule-deletion \
+    --certificate-id "$certificate_id" \
+    --time-of-deletion "$time_of_deletion" >/dev/null
+
+  echo "Exclusão do certificado $CERTIFICATE_NAME agendada para $time_of_deletion no OCI Certificates."
 }
 
 if [[ ! "$ACTION" =~ ^(apply|destroy)$ ]]; then
@@ -144,6 +148,6 @@ fi
 : "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
 : "${OCI_REGION:?Defina OCI_REGION.}"
 
-validate_commands oci jq
+validate_commands oci jq date
 configure_oci_cli
 schedule_certificate_deletion

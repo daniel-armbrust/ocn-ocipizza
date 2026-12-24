@@ -55,14 +55,15 @@ Durante cada invocação, a Function:
 
 1. carrega as configurações do ambiente de produção ou homologação;
 2. obtém no OCI Vault a conta ACME correspondente;
-3. procura o certificado ativo no OCI Certificates;
-4. encerra sem alterações quando o certificado ainda está válido;
-5. cria uma nova ordem no Let's Encrypt quando o certificado não existe ou
+3. procura o certificado ativo ou com exclusão pendente no OCI Certificates;
+4. cancela a exclusão pendente quando necessário, preservando o mesmo OCID;
+5. encerra sem alterações quando o certificado ainda está válido;
+6. cria uma nova ordem no Let's Encrypt quando o certificado não existe ou
    precisa ser renovado;
-6. publica os desafios DNS-01 no OCI DNS e aguarda sua propagação;
-7. valida os desafios e finaliza a emissão junto ao Let's Encrypt;
-8. cria o certificado inicial ou importa uma nova versão no OCI Certificates;
-9. remove os registros TXT temporários criados para a validação.
+7. publica os desafios DNS-01 no OCI DNS e aguarda sua propagação;
+8. valida os desafios e finaliza a emissão junto ao Let's Encrypt;
+9. cria o certificado inicial ou importa uma nova versão no OCI Certificates;
+10. remove os registros TXT temporários criados para a validação.
 
 A Function não recebe um payload de negócio. A decisão de criar, renovar ou
 manter o certificado é feita com base nas configurações e no estado atual dos

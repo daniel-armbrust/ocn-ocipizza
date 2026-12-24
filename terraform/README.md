@@ -124,7 +124,8 @@ O módulo `certificates/` define nomes regionais para os certificados de
 produção e staging que serão criados e renovados pela Function
 `fn-certificate-renewer`. Os PEMs e as chaves privadas não passam pelo Terraform.
 Durante o destroy, o módulo verifica associações e agenda a exclusão dos
-certificados livres, evitando recursos órfãos no tenancy.
+certificados livres para a primeira data permitida pelo OCI Certificates
+(pelo menos um dia depois), evitando recursos órfãos no tenancy.
 
 ### Certificados públicos
 
