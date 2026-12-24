@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     # Nome do certificado importado no OCI Certificates.
     oci_certificate_name: str = 'ocipizza-public-tls'
 
+    # Nome do certificado equivalente mantido na segunda região.
+    oci_secondary_certificate_name: str
+
+    # Região do certificado equivalente mantido pela mesma Function.
+    oci_secondary_region: str
+
     # OCID do Secret no OCI Vault que armazena a conta ACME.
     oci_acme_account_secret_id: str
 

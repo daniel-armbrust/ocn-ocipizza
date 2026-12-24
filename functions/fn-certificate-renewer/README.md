@@ -62,7 +62,8 @@ Durante cada invocação, a Function:
    precisa ser renovado;
 7. publica os desafios DNS-01 no OCI DNS e aguarda sua propagação;
 8. valida os desafios e finaliza a emissão junto ao Let's Encrypt;
-9. cria o certificado inicial ou importa uma nova versão no OCI Certificates;
+9. cria o certificado inicial ou importa uma nova versão nos certificados
+   regionais de GRU e VCP;
 10. remove os registros TXT temporários criados para a validação.
 
 A Function não recebe um payload de negócio. A decisão de criar, renovar ou
@@ -82,9 +83,10 @@ OCID do certificado armazenado no OCI Certificates para referenciar o
 certificado TLS utilizado pela aplicação OCI Pizza.
 
 Quando a Function cria uma nova versão do certificado, ela mantém o mesmo
-recurso e OCID no OCI Certificates. Dessa forma, a referência configurada no
-OCI Native Ingress continua apontando para o certificado correto, enquanto o
-serviço de Certificates passa a disponibilizar a versão mais recente.
+recurso e OCID no OCI Certificates de cada região. A Function executada em GRU
+publica a mesma versão nos certificados de GRU e VCP. Dessa forma, cada OCI
+Native Ingress continua apontando para o certificado regional correto, enquanto
+ambos passam a disponibilizar a versão mais recente.
 
 ## Ambientes
 

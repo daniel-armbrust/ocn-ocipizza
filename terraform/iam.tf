@@ -48,14 +48,14 @@ resource "oci_identity_dynamic_group" "certificate_renewer" {
   matching_rule  = "ALL {resource.type = 'fnfunc', resource.compartment.id = '${var.compartment_id}'}"
 }
 
-# Permite à Function obter as contas ACME no Vault, publicar o challenge
-# DNS-01 e criar ou renovar os certificados importados no OCI Certificates.
+# Permite à Function de GRU obter a conta ACME, publicar o challenge DNS-01 e
+# criar ou renovar os certificados importados em GRU e VCP.
 resource "oci_identity_policy" "certificate_renewer" {
   provider = oci.gru
 
   compartment_id = var.tenancy_id
   name           = "ocipizza-certificate-renewer"
-  description    = "Permissões das Functions responsáveis pelos certificados Let's Encrypt."
+  description    = "Permissões para administrar os certificados Let's Encrypt nas duas regiões."
 
   statements = [
     "Allow dynamic-group id ${oci_identity_dynamic_group.certificate_renewer.id} to read secret-bundles in compartment id ${var.compartment_id}",

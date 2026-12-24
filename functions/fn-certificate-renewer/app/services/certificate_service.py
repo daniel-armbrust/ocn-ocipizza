@@ -3,11 +3,7 @@
 #
 
 from datetime import datetime, timedelta, timezone
-import logging
-import re
 from typing import Any
-
-import oci
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -16,7 +12,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
 from app.config.settings import Settings
-from app.dependencies.oci_credentials import get_oci_credentials
 from app.models.certificate_renewal_result import CertificateRenewalResult
 
 from app.services.acme_account_service import (
@@ -34,8 +29,10 @@ from app.services.dns_service import (
     get_dns_service
 )
 
-
-logger = logging.getLogger(__name__)
+from app.services.oci_certificates_service import (
+    OciCertificatesService,
+    get_oci_certificates_service
+)
 
 
 class CertificateService:
@@ -44,31 +41,34 @@ class CertificateService:
     def __init__(
             self,
             settings: Settings,
-            oci_certificates_client: Any,
+            certificate_store: OciCertificatesService,
             acme_account_service: AcmeAccountService,
             acme_service: AcmeService,
-            dns_service: DnsService
+            dns_service: DnsService,
+            secondary_certificate_store: OciCertificatesService
     ) -> None:
         """
         Inicializa o serviço com configurações e cliente OCI.
 
         Args:
             settings: Configurações validadas da Function.
-            oci_certificates_client: Cliente do OCI Certificates injetado para
-                permitir testes e evitar criação de clientes em cada operação.
+            certificate_store: Serviço que gerencia o certificado primário.
             acme_account_service: Serviço responsável por obter e validar a
                 conta ACME armazenada no OCI Vault.
             acme_service: Serviço responsável por criar a ordem ACME e seus
                 desafios DNS-01.
             dns_service: Serviço responsável por publicar e remover os
                 registros TXT temporários no OCI DNS.
+            secondary_certificate_store: Serviço que gerencia o certificado
+                equivalente na segunda região.
         """
 
         self.settings = settings
-        self.oci_certificates_client = oci_certificates_client
+        self.certificate_store = certificate_store
         self.acme_account_service = acme_account_service
         self.acme_service = acme_service
         self.dns_service = dns_service
+        self.secondary_certificate_store = secondary_certificate_store
 
     def renew(self) -> CertificateRenewalResult:
         """
@@ -95,19 +95,35 @@ class CertificateService:
         if not self.settings.certificate_domain.strip():
             raise ValueError('Um domínio deve ser configurado.')
 
-        # Busca o certificado atual para avaliar sua validade e seu estado.
-        certificate = self._find_certificate()
+        # Busca os certificados regionais para avaliar validade e estado.
+        certificate = self.certificate_store.find()
+        secondary_certificate = self.secondary_certificate_store.find()
 
-        # Na primeira execução, cria o certificado no OCI Certificates.
-        if certificate is None:
+        force_renewal = False
+
+        # Preserva os certificados e seus OCIDs quando a exclusão foi agendada.
+        if (certificate is not None) and (certificate.lifecycle_state == 'PENDING_DELETION'):
+            certificate = self.certificate_store.cancel_deletion(certificate)
+            force_renewal = True
+
+        if (secondary_certificate is not None) and (secondary_certificate.lifecycle_state == 'PENDING_DELETION'):
+            secondary_certificate = self.secondary_certificate_store.cancel_deletion(secondary_certificate)
+            force_renewal = True
+
+        # Na primeira execução, cria os certificados regionais.
+        if certificate is None and secondary_certificate is None:
             return self._create_certificate()
 
-        # Preserva o certificado e seu OCID quando a exclusão foi agendada.
-        if certificate.lifecycle_state == 'PENDING_DELETION':
-            certificate = self._cancel_certificate_deletion(certificate)
-            return self._renew_certificate(certificate)
-
-        renewal_is_required = self._renewal_is_required(certificate)
+        renewal_is_required = (
+            force_renewal
+            or certificate is None
+            or secondary_certificate is None
+            or self._renewal_is_required(certificate)
+            or (
+                secondary_certificate is not None
+                and self._renewal_is_required(secondary_certificate)
+            )
+        )
 
         if not renewal_is_required:
             expires_at = getattr(certificate, 'time_of_expiry', None)
@@ -120,8 +136,8 @@ class CertificateService:
                 expires_at=expires_at
             )
 
-        # O certificado ativo está na janela de renovação.
-        return self._renew_certificate(certificate)
+        # Pelo menos um certificado está na janela de renovação ou ausente.
+        return self._renew_certificate(certificate, secondary_certificate)
 
     def _create_certificate(self) -> CertificateRenewalResult:
         """
@@ -138,12 +154,19 @@ class CertificateService:
 
         return self._issue_certificate(None, 'created')
 
-    def _renew_certificate(self, certificate: Any) -> CertificateRenewalResult:
+    def _renew_certificate(
+            self,
+            certificate: Any | None,
+            secondary_certificate: Any | None = None
+    ) -> CertificateRenewalResult:
         """
         Renova um certificado existente no OCI Certificates.
 
         Args:
-            certificate: Certificado existente que precisa ser renovado.
+            certificate: Certificado primário existente ou `None` quando ele
+                precisa ser criado.
+            secondary_certificate: Certificado da segunda região, quando
+                configurado.
 
         Returns:
             Resultado da renovação do certificado.
@@ -154,46 +177,13 @@ class CertificateService:
                 atualização da versão.
         """
 
-        return self._issue_certificate(certificate, 'renewed')
-
-    def _cancel_certificate_deletion(self, certificate: Any) -> Any:
-        """
-        Cancela a exclusão pendente e retorna o certificado restaurado.
-
-        Args:
-            certificate: Certificado que está no estado `PENDING_DELETION`.
-
-        Returns:
-            Certificado restaurado pelo OCI Certificates.
-
-        Raises:
-            RuntimeError: Quando o OCI não consegue cancelar a exclusão.
-        """
-
-        try:
-            self.oci_certificates_client.cancel_certificate_deletion(
-                certificate_id=certificate.id
-            )
-            response = self.oci_certificates_client.get_certificate(
-                certificate_id=certificate.id
-            )
-        except oci.exceptions.ServiceError as error:
-            # TODO: Enviar um e-mail quando o cancelamento da exclusão falhar.
-            logger.exception(
-                'Falha ao cancelar a exclusão pendente do certificado %s.',
-                self.settings.oci_certificate_name
-            )
-
-            raise RuntimeError(
-                'Não foi possível cancelar a exclusão pendente do certificado.'
-            ) from error
-
-        return response.data
+        return self._issue_certificate(certificate, 'renewed', secondary_certificate)
 
     def _issue_certificate(
             self,
             current_certificate: Any | None,
-            status: str
+            status: str,
+            secondary_certificate: Any | None = None
     ) -> CertificateRenewalResult:
         """
         Obtém o certificado via ACME e armazena sua versão no OCI Certificates.
@@ -202,6 +192,7 @@ class CertificateService:
             current_certificate: Certificado existente que será atualizado ou
                 `None` na primeira emissão.
             status: Status a retornar, `created` ou `renewed`.
+            secondary_certificate: Certificado equivalente da segunda região.
 
         Returns:
             Resultado da criação ou renovação do certificado.
@@ -244,9 +235,14 @@ class CertificateService:
 
             # Cria o certificado inicial ou uma nova versão do certificado
             # existente, mantendo o mesmo OCID durante as renovações.
-            certificate = self._publish_certificate(
+            certificate = self.certificate_store.publish(
                 order_context,
                 current_certificate
+            )
+
+            self.secondary_certificate_store.publish(
+                order_context,
+                secondary_certificate
             )
         finally:
             # Remove os TXT criados mesmo quando uma etapa da emissão falha.
@@ -315,167 +311,6 @@ class CertificateService:
         # solicitar a emissão ao serviço ACME.
         return certificate_key_pem, csr.public_bytes(serialization.Encoding.PEM)
 
-    def _publish_certificate(
-            self,
-            order_context: dict[str, Any],
-            current_certificate: Any | None
-    ) -> Any:
-        """
-        Cria ou atualiza o certificado importado no OCI Certificates.
-
-        Args:
-            order_context: Contexto com o certificado ACME e sua chave privada.
-            current_certificate: Certificado existente ou `None` para criação.
-
-        Returns:
-            Certificado retornado pelo OCI Certificates.
-
-        Raises:
-            ValueError: Quando a resposta ACME não contém uma cadeia PEM
-                válida.
-            oci.exceptions.ServiceError: Quando o OCI Certificates rejeita a
-                operação.
-        """
-
-        fullchain_pem = getattr(order_context['order'], 'fullchain_pem', None)
-
-        if not isinstance(fullchain_pem, str) or not fullchain_pem:
-            raise ValueError(
-                'A ordem ACME não contém o certificado emitido em PEM.'
-            )
-
-        certificate_pem, cert_chain_pem = self._split_certificate_chain(
-            fullchain_pem
-        )
-        private_key_pem = order_context['certificate_key'].decode('utf-8')
-
-        if current_certificate is None:
-            certificate_config = (
-                oci.certificates_management.models
-                .CreateCertificateByImportingConfigDetails(
-                    version_name=self._version_name(),
-                    certificate_pem=certificate_pem,
-                    cert_chain_pem=cert_chain_pem,
-                    private_key_pem=private_key_pem
-                )
-            )
-            details = oci.certificates_management.models.CreateCertificateDetails(
-                name=self.settings.oci_certificate_name,
-                compartment_id=self.settings.oci_compartment_id,
-                certificate_config=certificate_config
-            )
-            response = self.oci_certificates_client.create_certificate(details)
-        else:
-            certificate_config = (
-                oci.certificates_management.models
-                .UpdateCertificateByImportingConfigDetails(
-                    version_name=self._version_name(),
-                    stage='CURRENT',
-                    certificate_pem=certificate_pem,
-                    cert_chain_pem=cert_chain_pem,
-                    private_key_pem=private_key_pem
-                )
-            )
-            details = oci.certificates_management.models.UpdateCertificateDetails(
-                certificate_config=certificate_config
-            )
-            response = self.oci_certificates_client.update_certificate(
-                current_certificate.id,
-                details
-            )
-
-        return response.data
-
-    def _split_certificate_chain(self, fullchain_pem: str) -> tuple[str, str]:
-        """
-        Separa o certificado final da cadeia PEM emitida pela ACME.
-
-        Args:
-            fullchain_pem: Cadeia completa retornada pelo Let's Encrypt.
-
-        Returns:
-            Certificado final e cadeia intermediária em PEM.
-
-        Raises:
-            ValueError: Quando a cadeia não contém certificado e intermediária.
-        """
-
-        certificates = re.findall(
-            r'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----',
-            fullchain_pem,
-            flags=re.DOTALL
-        )
-
-        if len(certificates) < 2:
-            raise ValueError(
-                'A cadeia ACME deve conter o certificado e pelo menos uma '
-                'certificação intermediária.'
-            )
-
-        return certificates[0], '\n'.join(certificates[1:])
-
-    def _version_name(self) -> str:
-        """
-        Gera um nome exclusivo para a nova versão do certificado.
-        """
-
-        return datetime.now(timezone.utc).strftime('acme-%Y%m%d%H%M%S')
-
-    def _find_certificate(self) -> Any | None:
-        """
-        Localiza e retorna, pelo nome configurado, o certificado ativo ou com
-        exclusão pendente no serviço OCI Certificates.
-
-        Returns:
-            Certificado ativo ou com exclusão pendente, ou `None` quando não
-            existir.
-
-        Raises:
-            RuntimeError: Quando a consulta falha ou mais de um certificado
-                elegível é encontrado.
-        """
-
-        # Consulta os certificados do compartment pelo nome configurado.
-        try:
-            response = self.oci_certificates_client.list_certificates(
-                compartment_id=self.settings.oci_compartment_id,
-                name=self.settings.oci_certificate_name
-            )
-        except oci.exceptions.ServiceError as error:
-            # TODO: Enviar um e-mail quando a consulta ao certificado falhar.
-            logger.exception(
-                'Falha ao consultar o certificado %s no OCI Certificates.',
-                self.settings.oci_certificate_name
-            )
-
-            raise RuntimeError(
-                'Não foi possível consultar o certificado no OCI Certificates.'
-            ) from error
-
-        # Constrói a lista com os certificados retornados pelo OCI que podem
-        # ser atualizados ou restaurados antes da renovação.
-        certificates = [
-            certificate
-            for certificate in response.data.items
-            if certificate.lifecycle_state in {
-                'ACTIVE',
-                'PENDING_DELETION'
-            }
-        ]
-
-        # Para o nome configurado, não é esperado existir mais de um
-        # certificado elegível.
-        # TODO: Enviar um e-mail de alerta quando houver mais de um certificado
-        # elegível com o mesmo nome configurado.
-        if len(certificates) > 1:
-            raise RuntimeError(
-                'Mais de um certificado elegível foi encontrado com o nome '
-                f'{self.settings.oci_certificate_name}.'
-            )
-
-        # Retorna o certificado elegível ou None quando ele não existe.
-        return certificates[0] if certificates else None
-
     def _renewal_is_required(self, certificate: Any) -> bool:
         """
         Determina se o certificado precisa ser emitido novamente.
@@ -498,7 +333,7 @@ class CertificateService:
         renewal_deadline = datetime.now(timezone.utc) + timedelta(
             days=self.settings.renew_before_days
         )
-        
+
         return expires_at <= renewal_deadline
 
 
@@ -518,11 +353,18 @@ def get_certificate_service(
         RuntimeError: Quando o Resource Principal não está disponível.
     """
 
-    config, signer = get_oci_credentials()
+    # O serviço principal gerencia o certificado na região em que a Function
+    # está sendo executada.
+    certificate_store = get_oci_certificates_service(
+        settings,
+        settings.oci_certificate_name
+    )
 
-    oci_certificates_client = oci.certificates_management.CertificatesManagementClient(
-        config=config,
-        signer=signer
+    # Cria o serviço que gerencia o certificado na região secundária.
+    secondary_certificate_store = get_oci_certificates_service(
+        settings,
+        settings.oci_secondary_certificate_name,
+        settings.oci_secondary_region
     )
 
     # Serviço que lê e valida a conta ACME armazenada no OCI Vault.
@@ -536,8 +378,9 @@ def get_certificate_service(
 
     return CertificateService(
         settings,
-        oci_certificates_client,
+        certificate_store,
         acme_account_service,
         acme_service,
-        dns_service
+        dns_service,
+        secondary_certificate_store
     )

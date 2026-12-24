@@ -116,16 +116,18 @@ module "functions_vcp" {
     oci = oci.vcp
   }
 
-  compartment_id             = var.compartment_id
-  region_key                 = "vcp"
-  function_env               = "production"
-  subnet_ids                 = [module.vcn_services_vcp.subnet_ids.services]
-  oci_dns_zone_id            = module.dns_public.zone_id
-  oci_acme_account_secret_id = module.vault_gru.acme_account_secret_id
-  oci_certificate_name       = module.certificates_vcp.certificate_names.production
-  certificate_domain         = "www.ocipizza.com.br"
-  acme_email                 = var.operations_contact_email
-  acme_directory_url         = var.acme_directory_url
+  compartment_id                 = var.compartment_id
+  region_key                     = "vcp"
+  function_env                   = "production"
+  subnet_ids                     = [module.vcn_services_vcp.subnet_ids.services]
+  oci_dns_zone_id                = module.dns_public.zone_id
+  oci_acme_account_secret_id     = module.vault_gru.acme_account_secret_id
+  oci_certificate_name           = module.certificates_vcp.certificate_names.production
+  oci_secondary_certificate_name = module.certificates_gru.certificate_names.production
+  oci_secondary_region           = local.regions.gru
+  certificate_domain             = "www.ocipizza.com.br"
+  acme_email                     = var.operations_contact_email
+  acme_directory_url             = var.acme_directory_url
 }
 
 module "functions_staging_vcp" {
@@ -135,16 +137,18 @@ module "functions_staging_vcp" {
     oci = oci.vcp
   }
 
-  compartment_id             = var.compartment_id
-  region_key                 = "vcp"
-  function_env               = "staging"
-  subnet_ids                 = [module.vcn_services_vcp.subnet_ids.services]
-  oci_dns_zone_id            = module.dns_public.zone_id
-  oci_acme_account_secret_id = module.vault_gru.acme_staging_account_secret_id
-  oci_certificate_name       = module.certificates_vcp.certificate_names.staging
-  certificate_domain         = "homol.ocipizza.com.br"
-  acme_email                 = var.operations_contact_email
-  acme_directory_url         = var.acme_staging_directory_url
+  compartment_id                 = var.compartment_id
+  region_key                     = "vcp"
+  function_env                   = "staging"
+  subnet_ids                     = [module.vcn_services_vcp.subnet_ids.services]
+  oci_dns_zone_id                = module.dns_public.zone_id
+  oci_acme_account_secret_id     = module.vault_gru.acme_staging_account_secret_id
+  oci_certificate_name           = module.certificates_vcp.certificate_names.staging
+  oci_secondary_certificate_name = module.certificates_gru.certificate_names.staging
+  oci_secondary_region           = local.regions.gru
+  certificate_domain             = "homol.ocipizza.com.br"
+  acme_email                     = var.operations_contact_email
+  acme_directory_url             = var.acme_staging_directory_url
 }
 
 # Ciclo de vida dos certificados públicos de produção e staging armazenados

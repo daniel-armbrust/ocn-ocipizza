@@ -67,6 +67,16 @@ variable "oci_certificate_name" {
   type        = string
 }
 
+variable "oci_secondary_certificate_name" {
+  description = "Nome do certificado equivalente mantido na segunda região."
+  type        = string
+}
+
+variable "oci_secondary_region" {
+  description = "Região do certificado equivalente mantido pela Function."
+  type        = string
+}
+
 variable "certificate_domain" {
   description = "Domínio DNS protegido pelo certificado."
   type        = string
