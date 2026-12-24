@@ -382,24 +382,9 @@ output "logging_vcp_log_group_id" {
   value       = module.logging_vcp.log_group_id
 }
 
-output "functions_vcp_application_id" {
-  description = "OCID da Application de produção do OCI Functions em Vinhedo."
-  value       = module.functions_vcp.application_id
-}
-
-output "functions_staging_vcp_application_id" {
-  description = "OCID da Application da Function de renovação em staging em Vinhedo."
-  value       = module.functions_staging_vcp.application_id
-}
-
 output "certificate_names_vcp" {
   description = "Nomes dos certificados públicos administrados pela Function em Vinhedo."
   value       = module.certificates_vcp.certificate_names
-}
-
-output "functions_vcp_invocation_log_id" {
-  description = "OCID do Service Log de invocação do OCI Functions em Vinhedo."
-  value       = module.logging_vcp.functions_log_id
 }
 
 output "drg_gru_id" {

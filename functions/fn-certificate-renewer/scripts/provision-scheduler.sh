@@ -85,8 +85,15 @@ import sys
 
 payload = json.load(sys.stdin)
 schedule_name = sys.argv[1]
+items = payload.get("data", []) if isinstance(payload, dict) else payload
 
-for schedule in payload.get("data", []):
+if not isinstance(items, list):
+    items = []
+
+for schedule in items:
+    if not isinstance(schedule, dict):
+        continue
+
     display_name = schedule.get("display-name", schedule.get("displayName"))
     lifecycle_state = schedule.get("lifecycle-state", schedule.get("lifecycleState"))
     if display_name != schedule_name:

@@ -102,14 +102,13 @@ permite ingresso e egresso IPv4 para todos os protocolos; nenhum NSG é usado
 para o OCI Cache. As VCNs e subnets de serviços utilizam somente IPv4 para
 manter compatibilidade com os private endpoints do OCI DevOps.
 
-As Applications `ocipizza-functions-gru` e `ocipizza-functions-vcp` utilizam
-as subnets privadas `services` das respectivas VCNs-SERVICES como contexto de
-rede compartilhado para as Functions. O Terraform cria as Applications e o
-repositório privado `ocipizza/fn-certificate-renewer` no OCIR, enquanto a
-pipeline será responsável por criar e configurar as Functions a partir da
-imagem publicada. O OCI Logging mantém um Service Log regional
-`log-ocipizza-functions`, com a categoria `invoke`, em cada Log Group para
-registrar as execuções da Application correspondente.
+As Applications `fn-certificate-renewer` de produção e staging são criadas
+somente em GRU, utilizando a subnet privada `services` da VCN-SERVICES como
+contexto de rede compartilhado. O Terraform também cria o repositório privado
+`ocipizza/fn-certificate-renewer` no OCIR, enquanto a pipeline será responsável
+por criar e configurar as Functions a partir da imagem publicada. A Function
+executada em GRU publica os certificados correspondentes em GRU e VCP. O OCI
+Logging mantém Service Logs de invocação das Applications em GRU.
 
 O dynamic group `ocipizza-certificate-renewer` contempla as Functions do
 compartment e permite que a `fn-certificate-renewer` consulte as contas ACME
@@ -128,6 +127,32 @@ PEMs e as chaves privadas não passam pelo Terraform.
 Durante o destroy, o módulo verifica associações e agenda a exclusão dos
 certificados livres para a primeira data permitida pelo OCI Certificates
 (pelo menos um dia depois), evitando recursos órfãos no tenancy.
+
+## Scripts do Compute Firewall
+
+O diretório `compute-firewall/scripts/` contém os scripts executados durante a
+inicialização das instâncias do firewall. Arquivos de configuração, como
+`squid.conf`, ficam em `compute-firewall/config/`.
+
+### `configure-firewall.sh`
+
+O script é enviado como `user_data` e executado pelo cloud-init. A instância
+possui uma única VNIC privada, localizada na sub-rede do firewall.
+
+Durante a inicialização, o script:
+
+- desabilita o `firewalld` com `systemctl --now disable firewalld`;
+- coloca o SELinux em modo `permissive` durante a execução e configura
+  `SELINUX=disabled` em `/etc/selinux/config`, efetivando a desativação completa
+  no próximo boot;
+- aplica uma regra IPv4 `MASQUERADE` na interface que possui a rota default;
+- grava as regras em `/etc/sysconfig/iptables`;
+- instala o próprio script em `/etc/rc.local` para reaplicar o NAT depois de
+  cada reboot.
+
+O script não configura VNICs secundárias, roteamento entre interfaces,
+encaminhamento IPv6 ou NAT IPv6, pois a arquitetura utiliza somente uma VNIC no
+firewall.
 
 ### Certificados públicos
 
