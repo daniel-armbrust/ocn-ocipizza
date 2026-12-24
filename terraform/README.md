@@ -126,6 +126,35 @@ produção e staging que serão criados e renovados pela Function
 Durante o destroy, o módulo verifica associações e agenda a exclusão dos
 certificados livres, evitando recursos órfãos no tenancy.
 
+### Certificados públicos
+
+O Terraform não cria nem renova os certificados, porque a importação exigiria
+enviar o certificado, a cadeia e a chave privada ao provider e armazenaria
+material criptográfico sensível no state. A Function `fn-certificate-renewer`
+é responsável por criar certificados do tipo `IMPORTED` e publicar novas
+versões por meio do SDK oficial da OCI.
+
+O módulo mantém somente os nomes determinísticos dos certificados e recursos
+`terraform_data` que executam a limpeza durante o `terraform destroy` por meio
+do script `certificates/scripts/delete-certificates.sh`:
+
+- `ocipizza-public-tls-production-gru`;
+- `ocipizza-public-tls-staging-gru`;
+- `ocipizza-public-tls-production-vcp`;
+- `ocipizza-public-tls-staging-vcp`.
+
+O script procura o certificado pelo nome na região correspondente. Se o
+certificado não existir ou já estiver pendente de exclusão, a operação termina
+com sucesso. Se houver associações, o destroy é interrompido para impedir a
+remoção de um certificado ainda utilizado.
+
+Quando o certificado estiver livre, o script agenda sua exclusão no OCI
+Certificates. Sem uma data explícita, o serviço aplica o período padrão de
+retenção de 30 dias, permitindo cancelar a exclusão durante esse intervalo.
+
+Nenhum PEM, chave privada ou conteúdo do certificado é recebido pelo módulo,
+registrado em output ou armazenado no state do Terraform.
+
 O OCI Cache cria automaticamente a Security List `redis-security-list` fora
 do controle do Terraform. Para evitar inconsistências no state, o módulo
 executa `oci-cache/scripts/delete-seclist.sh` após a criação do cluster. O
@@ -159,6 +188,33 @@ Cada cluster possui apenas um nó para reduzir o custo do ambiente didático.
 Essa escolha mantém a replicação entre GRU e VCP, mas não fornece redundância
 dentro de cada região. Para workloads de produção, a OCI recomenda pelo menos
 três nós por cluster.
+
+## Traffic Management
+
+O módulo `traffic-management/` cria as Steering Policies públicas da aplicação
+OCI Pizza.
+
+São criadas duas políticas `FAILOVER`:
+
+- `www.ocipizza.com.br`, para produção;
+- `homol.ocipizza.com.br`, para homologação.
+
+Neste estágio, cada política possui somente o Load Balancer de GRU como
+resposta elegível. O tráfego já passa pela Steering Policy, mas ainda não há
+um destino secundário para o failover. Quando os Load Balancers de VCP
+estiverem prontos, eles poderão ser adicionados como respostas secundárias sem
+alterar o domínio público.
+
+As políticas são anexadas à zona DNS pública e retornam registros `A` com os
+IPs públicos reservados dos Load Balancers de GRU. Os registros regionais
+`lb-gru.ocipizza.com.br` e `lb-homol-gru.ocipizza.com.br` permanecem sob
+responsabilidade do módulo `dns/public-zone`.
+
+Os domínios `www.ocipizza.com.br` e `homol.ocipizza.com.br` não são criados
+como `RRSet` tradicional no módulo `dns/public-zone`. Como estão anexados às
+Steering Policies, as próprias policies constroem as respostas DNS desses
+domínios. Por isso, eles aparecem em **Attached Domains** do Traffic Management
+e não na lista comum de registros da zona DNS.
 
 A replicação não fornece failover automático. Em um desastre regional, o
 secondary de VCP deve ser convertido operacionalmente em standalone antes de

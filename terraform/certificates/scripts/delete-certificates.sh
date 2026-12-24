@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
-# Registra o ciclo de vida e agenda a exclusão de certificados externos.
+# A Function fn-certificate-renewer cria os certificados; este script remove
+# os certificados gerados por esse pipeline durante o destroy do Terraform.
 
 set -euo pipefail
 
@@ -42,7 +43,7 @@ oci_cli() {
 resolve_certificate() {
   local certificates_json
   local certificate_count
-  
+
   local certificate_items_query='[
     (.data // [] | flatten[] | select(type == "object"))
     | select(."lifecycle-state" != "DELETED")
@@ -135,7 +136,7 @@ if [[ ! "$CERTIFICATE_NAME" =~ ^[a-zA-Z0-9._-]+$ ]]; then
 fi
 
 if [[ "$ACTION" == "apply" ]]; then
-  echo "Ciclo de vida do certificado $CERTIFICATE_NAME registrado no Terraform."
+  echo "Ciclo de exclusão do certificado $CERTIFICATE_NAME registrado no Terraform."
   exit 0
 fi
 

@@ -11,7 +11,7 @@ resource "terraform_data" "certificate_lifecycle" {
     certificate_name = each.value
     compartment_id   = var.compartment_id
     region           = var.region
-    script           = "${path.module}/scripts/certificate-lifecycle.sh"
+    script           = "${path.module}/scripts/delete-certificates.sh"
   }
 
   provisioner "local-exec" {

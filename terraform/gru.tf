@@ -200,6 +200,46 @@ module "certificates_gru" {
   region_key     = "gru"
 }
 
+# Zona DNS pública global da aplicação OCI Pizza.
+module "dns_public" {
+  source = "./dns/public-zone"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id = var.compartment_id
+
+  # Email Delivery está desativado. Ao reativar os módulos regionais, restaure:
+  # gru = module.email_delivery_gru.dkim_record
+  # vcp = module.email_delivery_vcp.dkim_record
+  email_dkim_records = {}
+
+  load_balancer_public_ips = {
+    gru       = module.public_ip_load_balancer_gru.public_ip_address
+    homol_gru = module.public_ip_load_balancer_homol_gru.public_ip_address
+    vcp       = module.public_ip_load_balancer_vcp.public_ip_address
+    homol_vcp = module.public_ip_load_balancer_homol_vcp.public_ip_address
+  }
+}
+
+# Steering Policies públicas. Inicialmente, cada domínio possui somente o
+# Load Balancer correspondente de GRU como destino elegível.
+module "traffic_management_gru" {
+  source = "./traffic-management"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id           = var.compartment_id
+  public_zone_id           = module.dns_public.zone_id
+  production_gru_public_ip = module.public_ip_load_balancer_gru.public_ip_address
+  staging_gru_public_ip    = module.public_ip_load_balancer_homol_gru.public_ip_address
+  production_domain        = "www.ocipizza.com.br"
+  staging_domain           = "homol.ocipizza.com.br"
+}
+
 # VCN isolada que simula a origem do ambiente on-premises em GRU.
 # module "vcn_onpremises_gru" {
 #   source = "./vcn-onpremises"
