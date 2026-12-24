@@ -2,19 +2,16 @@
 
 set -euo pipefail
 
-ACTION="${1:-apply}"
-SCHEDULE_NAME="${2:-}"
+SCHEDULE_NAME="${1:-}"
 OCI_OPTIONS=()
 
-# Valida os argumentos e os comandos necessários para administrar o schedule.
+# Valida os argumentos e os comandos necessários para remover o schedule.
 validate_prerequisites() {
   if ! command -v oci >/dev/null 2>&1; then
     echo "O comando oci é obrigatório." >&2
     exit 1
   fi
 
-  # Permite reutilizar a variável usada pelo Terraform quando o OCID específico
-  # da OCI CLI não tiver sido informado explicitamente.
   OCI_COMPARTMENT_ID="${OCI_COMPARTMENT_ID:-${TF_VAR_compartment_id:-${COMPARTMENT_ID:-}}}"
   : "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
   : "${OCI_REGION:?Defina OCI_REGION.}"
@@ -58,7 +55,7 @@ find_schedule_id() {
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_NAME}" \
     --all \
-    --query 'data[0].id' \
+    --query 'data[0].id || `NONE`' \
     --raw-output 2>&1)"
   command_status=$?
   set -e
@@ -87,27 +84,20 @@ delete_schedule() {
   echo "Schedule ${SCHEDULE_NAME} removido."
 }
 
-validate_action() {
-  if [[ ! "${ACTION}" =~ ^(apply|destroy)$ ]]; then
-    echo "Ação inválida: ${ACTION}. Use apply ou destroy." >&2
-    exit 1
+# Localiza e remove o schedule criado anteriormente pelo pipeline.
+main() {
+  local schedule_id
+
+  validate_prerequisites
+  configure_oci_cli
+  schedule_id="$(find_schedule_id)"
+
+  if [[ -z "${schedule_id}" || "${schedule_id}" == "NONE" || "${schedule_id}" == "null" ]]; then
+    echo "Schedule ${SCHEDULE_NAME} não encontrado; nenhuma exclusão necessária."
+    return 0
   fi
+
+  delete_schedule "${schedule_id}"
 }
 
-if [[ "${ACTION}" == "apply" ]]; then
-  echo "Ciclo de vida do schedule ${SCHEDULE_NAME} registrado no Terraform."
-  exit 0
-fi
-
-validate_action
-validate_prerequisites
-configure_oci_cli
-
-schedule_id="$(find_schedule_id)"
-
-if [[ -z "${schedule_id}" ]]; then
-  echo "Schedule ${SCHEDULE_NAME} não encontrado; nenhuma exclusão necessária."
-  exit 0
-fi
-
-delete_schedule "${schedule_id}"
+main "$@"

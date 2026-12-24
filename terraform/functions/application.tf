@@ -12,4 +12,11 @@ resource "oci_functions_application" "this" {
   shape          = "GENERIC_X86"
   subnet_ids     = var.subnet_ids
   config         = local.application_config
+
+  # As Functions são criadas pelo OCI DevOps e precisam ser removidas antes
+  # da Application durante o terraform destroy.
+  provisioner "local-exec" {
+    when    = destroy
+    command = "${path.module}/scripts/delete-functions.sh ${self.id}"
+  }
 }
