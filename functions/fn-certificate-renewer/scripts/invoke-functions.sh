@@ -81,10 +81,10 @@ find_function_id() {
     --application-id "${application_id}" \
     --display-name "${FUNCTION_DISPLAY_NAME}" \
     --all \
-    --query 'data[0].id || `NONE`' \
+    --query 'data[0].id || data.items[0].id || `NONE`' \
     --raw-output)"
 
-  if [[ "${function_id}" == "NONE" ]]; then
+  if [[ -z "${function_id}" || "${function_id}" == "NONE" ]]; then
     echo "Function ${FUNCTION_DISPLAY_NAME} não encontrada na Application ${application_id}." >&2
     exit 1
   fi
