@@ -25,8 +25,8 @@ steps:
       : "${FUNCTION_REGION:?FUNCTION_REGION não foi informado}"
       : "${OCI_AUTH_MODE:?OCI_AUTH_MODE não foi informado}"
 
-      if [[ ! -x "${INVOKE_SCRIPT}" ]]; then
-        echo "Script de invocação não encontrado ou sem permissão de execução: ${INVOKE_SCRIPT}" >&2
+      if [[ ! -f "${INVOKE_SCRIPT}" ]]; then
+        echo "Script de invocação não encontrado: ${INVOKE_SCRIPT}" >&2
         exit 1
       fi
 
