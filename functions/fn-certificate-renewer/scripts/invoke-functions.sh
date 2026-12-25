@@ -61,7 +61,7 @@ find_application_id() {
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${application_name}" \
     --all \
-    --query 'data.items[0].id || `NONE`' \
+    --query 'data[0].id || `NONE`' \
     --raw-output)"
 
   if [[ "${application_id}" == "NONE" ]]; then
@@ -81,7 +81,7 @@ find_function_id() {
     --application-id "${application_id}" \
     --display-name "${FUNCTION_DISPLAY_NAME}" \
     --all \
-    --query 'data.items[0].id || `NONE`' \
+    --query 'data[0].id || `NONE`' \
     --raw-output)"
 
   if [[ "${function_id}" == "NONE" ]]; then
