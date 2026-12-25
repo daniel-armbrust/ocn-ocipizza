@@ -61,7 +61,7 @@ find_application_id() {
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${application_name}" \
     --all \
-    --query 'data[0].id || `NONE`' \
+    --query 'data.items[0].id || `NONE`' \
     --raw-output)"
 
   if [[ "${application_id}" == "NONE" ]]; then
@@ -81,7 +81,7 @@ find_function_id() {
     --application-id "${application_id}" \
     --display-name "${FUNCTION_DISPLAY_NAME}" \
     --all \
-    --query 'data[0].id || `NONE`' \
+    --query 'data.items[0].id || `NONE`' \
     --raw-output)"
 
   if [[ "${function_id}" == "NONE" ]]; then
@@ -100,7 +100,7 @@ invoke_function() {
   application_id="$(find_application_id)"
   function_id="$(find_function_id "${application_id}")"
 
-  echo "Invocando ${FUNCTION_DISPLAY_NAME} de ${FUNCTION_ENV}: ${function_id}"
+  echo "Invocando ${FUNCTION_DISPLAY_NAME} de ${FUNCTION_ENV}: ${function_id}" >&2
   oci_cli fn function invoke \
     --function-id "${function_id}" \
     --fn-invoke-type "${FUNCTION_INVOKE_TYPE}" \

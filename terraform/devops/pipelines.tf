@@ -246,6 +246,7 @@ module "ocipizza_pipeline" {
 
   # Tempo máximo permitido para cada stage de build.
   stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
+  certificate_renewer_region         = var.certificate_renewer_region
 }
 
 # Cria o pipeline de limpeza dos recursos Kubernetes da aplicação.

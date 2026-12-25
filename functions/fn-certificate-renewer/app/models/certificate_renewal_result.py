@@ -15,6 +15,8 @@ class CertificateRenewalResult(BaseModel):
 
     status: Literal['created', 'renewed', 'skipped']
     certificate_name: str
+    certificate_id: str
+    secondary_certificate_id: str
     changed: bool
     message: str
     expires_at: datetime | None = None

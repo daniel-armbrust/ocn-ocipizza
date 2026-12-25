@@ -139,6 +139,10 @@ resource "oci_devops_build_pipeline_stage" "deploy_ocipizza" {
     items {
       id = module.bootstrap.delivery_service_stage_id
     }
+
+    items {
+      id = module.fn_certificate_renewer.certificate_stage_id
+    }
   }
 
   deploy_pipeline_id             = oci_devops_deploy_pipeline.ocipizza.id

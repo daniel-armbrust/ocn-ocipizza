@@ -1,0 +1,50 @@
+# Executa as Functions que gerenciam os certificados TLS da aplicação.
+
+version: 0.1
+component: build
+timeoutInSeconds: 1200
+shell: bash
+failImmediatelyOnError: true
+
+env:
+  exportedVariables:
+    - CERTIFICATE_PROD_GRU_ID
+    - CERTIFICATE_PROD_VCP_ID
+    - CERTIFICATE_HOMOL_GRU_ID
+    - CERTIFICATE_HOMOL_VCP_ID
+
+steps:
+  - type: Command
+    name: "Gerar certificados TLS de produção e homologação"
+    command: |
+      set -euo pipefail
+
+      INVOKE_SCRIPT="${OCI_PRIMARY_SOURCE_DIR}/functions/fn-certificate-renewer/scripts/invoke-functions.sh"
+
+      : "${COMPARTMENT_ID:?COMPARTMENT_ID não foi informado}"
+      : "${FUNCTION_REGION:?FUNCTION_REGION não foi informado}"
+      : "${OCI_AUTH_MODE:?OCI_AUTH_MODE não foi informado}"
+
+      if [[ ! -x "${INVOKE_SCRIPT}" ]]; then
+        echo "Script de invocação não encontrado ou sem permissão de execução: ${INVOKE_SCRIPT}" >&2
+        exit 1
+      fi
+
+      export OCI_COMPARTMENT_ID="${COMPARTMENT_ID}"
+      export OCI_REGION="${FUNCTION_REGION}"
+      export FUNCTION_INVOKE_TYPE="sync"
+
+      read_certificate_id() {
+        python3.11 -c \
+          'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"
+      }
+
+      echo "Gerando o certificado de homologação..."
+      staging_result="$(OCI_AUTH_MODE="${OCI_AUTH_MODE}" bash "${INVOKE_SCRIPT}" staging)"
+      export CERTIFICATE_HOMOL_GRU_ID="$(read_certificate_id certificate_id <<<"${staging_result}")"
+      export CERTIFICATE_HOMOL_VCP_ID="$(read_certificate_id secondary_certificate_id <<<"${staging_result}")"
+
+      echo "Gerando o certificado de produção..."
+      production_result="$(OCI_AUTH_MODE="${OCI_AUTH_MODE}" bash "${INVOKE_SCRIPT}" production)"
+      export CERTIFICATE_PROD_GRU_ID="$(read_certificate_id certificate_id <<<"${production_result}")"
+      export CERTIFICATE_PROD_VCP_ID="$(read_certificate_id secondary_certificate_id <<<"${production_result}")"

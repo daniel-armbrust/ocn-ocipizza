@@ -131,6 +131,8 @@ class CertificateService:
             return CertificateRenewalResult(
                 status='skipped',
                 certificate_name=self.settings.oci_certificate_name,
+                certificate_id=certificate.id,
+                secondary_certificate_id=secondary_certificate.id,
                 changed=False,
                 message='O certificado ainda está dentro da validade.',
                 expires_at=expires_at
@@ -240,7 +242,7 @@ class CertificateService:
                 current_certificate
             )
 
-            self.secondary_certificate_store.publish(
+            secondary_certificate = self.secondary_certificate_store.publish(
                 order_context,
                 secondary_certificate
             )
@@ -252,6 +254,8 @@ class CertificateService:
         return CertificateRenewalResult(
             status=status,
             certificate_name=self.settings.oci_certificate_name,
+            certificate_id=certificate.id,
+            secondary_certificate_id=secondary_certificate.id,
             changed=True,
             message=(
                 'Certificado criado no OCI Certificates.'

@@ -52,6 +52,11 @@ variable "stage_execution_timeout_in_seconds" {
   type        = number
 }
 
+variable "certificate_stage_id" {
+  description = "OCID do stage que cria ou renova os certificados antes do render do Ingress."
+  type        = string
+}
+
 variable "manifest_repository_id" {
   description = "OCID do Artifact Registry que armazena os manifests Kubernetes renderizados."
   type        = string

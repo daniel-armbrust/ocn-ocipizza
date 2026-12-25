@@ -11,6 +11,8 @@ metadata:
     oci-native-ingress.oraclecloud.com/healthcheck-interval-milliseconds: "${OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS}"
     oci-native-ingress.oraclecloud.com/healthcheck-timeout-milliseconds: "${OCI_NATIVE_INGRESS_HEALTHCHECK_TIMEOUT_MILLISECONDS}"
     oci-native-ingress.oraclecloud.com/healthcheck-retries: "${OCI_NATIVE_INGRESS_HEALTHCHECK_RETRIES}"
+    oci-native-ingress.oraclecloud.com/certificate-ocid: "${OCI_NATIVE_INGRESS_CERTIFICATE_OCID}"
+    oci-native-ingress.oraclecloud.com/https-listener-port: "443"
 spec:
   ingressClassName: ${OCI_NATIVE_INGRESS_CLASS_NAME}
   rules:

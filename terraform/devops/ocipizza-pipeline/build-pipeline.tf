@@ -28,6 +28,12 @@ resource "oci_devops_build_pipeline" "this" {
     }
 
     items {
+      name          = "FUNCTION_REGION"
+      default_value = var.certificate_renewer_region
+      description   = "Região da Function que gera os certificados TLS."
+    }
+
+    items {
       name          = "NOSQL_COMPARTMENT_ID"
       default_value = var.compartment_id
       description   = "OCID do compartment que contém as tabelas OCI NoSQL."

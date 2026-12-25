@@ -88,6 +88,12 @@ publica a mesma versão nos certificados de GRU e VCP. Dessa forma, cada OCI
 Native Ingress continua apontando para o certificado regional correto, enquanto
 ambos passam a disponibilizar a versão mais recente.
 
+No pipeline principal, o stage definido em `invoke_build_spec.yaml` aguarda as
+invocações síncronas de produção e homologação. Depois, ele exporta os OCIDs
+dos certificados de GRU e VCP para o stage que renderiza os manifestos do OCI
+Native Ingress. Assim, o Ingress só é publicado depois que os certificados
+estão disponíveis e referencia o certificado regional correto.
+
 ## Ambientes
 
 As Functions de produção e homologação devem utilizar configurações separadas,

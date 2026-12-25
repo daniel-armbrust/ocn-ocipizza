@@ -222,6 +222,11 @@ variable "oci_auth_mode" {
   default     = "instance_principal"
 }
 
+variable "certificate_renewer_region" {
+  description = "Região da Function que gera e renova os certificados TLS."
+  type        = string
+}
+
 variable "manifest_repository_id" {
   description = "OCID do Artifact Registry que armazena os manifests Kubernetes renderizados."
   type        = string

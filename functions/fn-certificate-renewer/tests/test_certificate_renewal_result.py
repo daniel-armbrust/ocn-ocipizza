@@ -7,6 +7,8 @@ def test_certificate_renewal_result_represents_skipped_operation():
     result = CertificateRenewalResult(
         status='skipped',
         certificate_name='ocipizza-public-tls',
+        certificate_id='ocid1.certificate.primary',
+        secondary_certificate_id='ocid1.certificate.secondary',
         changed=False,
         message='O certificado ainda está dentro da validade.'
     )

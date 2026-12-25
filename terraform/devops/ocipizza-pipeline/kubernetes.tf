@@ -19,6 +19,7 @@ module "kubernetes" {
   manifest_repository_id             = var.manifest_repository_id
   deploy_pipeline_id                 = oci_devops_deploy_pipeline.ocipizza.id
   oke_gru_deploy_environment_id      = var.oke_gru_deploy_environment_id
+  certificate_stage_id               = module.fn_certificate_renewer.certificate_stage_id
 
   /* Stages de homologação desabilitados temporariamente por limite de recursos.
   service_homol_stage_ids = {

@@ -99,6 +99,10 @@ resource "oci_devops_build_pipeline_stage" "ingress" {
     items {
       id = oci_devops_build_pipeline_stage.secrets[each.key].id
     }
+
+    items {
+      id = var.certificate_stage_id
+    }
   }
 
   build_source_collection {
