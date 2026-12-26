@@ -227,6 +227,11 @@ variable "certificate_renewer_region" {
   type        = string
 }
 
+variable "certificate_renewer_build_pipeline_id" {
+  description = "OCID do Build Pipeline que constrói e provisiona a Function de certificados."
+  type        = string
+}
+
 variable "manifest_repository_id" {
   description = "OCID do Artifact Registry que armazena os manifests Kubernetes renderizados."
   type        = string

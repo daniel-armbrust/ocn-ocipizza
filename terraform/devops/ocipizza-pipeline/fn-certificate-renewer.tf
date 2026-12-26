@@ -1,8 +1,8 @@
 # devops/ocipizza-pipeline/fn-certificate-renewer.tf
 #
 
-# Adiciona ao pipeline principal o stage que gera os certificados antes do
-# deployment da aplicação.
+# Adiciona ao pipeline principal o stage que executa o pipeline da Function,
+# aguarda seu provisionamento e gera os certificados antes do deployment.
 module "fn_certificate_renewer" {
   source = "./fn-certificate-renewer"
 

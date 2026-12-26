@@ -245,8 +245,9 @@ module "ocipizza_pipeline" {
   ingress_targets = var.kubernetes_ingress_targets
 
   # Tempo máximo permitido para cada stage de build.
-  stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
-  certificate_renewer_region         = var.certificate_renewer_region
+  stage_execution_timeout_in_seconds    = var.stage_execution_timeout_in_seconds
+  certificate_renewer_region            = var.certificate_renewer_region
+  certificate_renewer_build_pipeline_id = module.fn_certificate_renewer_pipeline.build_pipeline_id
 }
 
 # Cria o pipeline de limpeza dos recursos Kubernetes da aplicação.

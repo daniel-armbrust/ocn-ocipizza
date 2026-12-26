@@ -39,6 +39,44 @@ steps:
           'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"
       }
 
+      echo "Executando o pipeline fn-certificate-renewer..."
+      build_run_id="$(oci \
+        --region "${FUNCTION_REGION}" \
+        --auth "${OCI_AUTH_MODE}" \
+        devops build-run create \
+        --build-pipeline-id "${CERTIFICATE_PIPELINE_ID}" \
+        --display-name "ocipizza-fn-certificate-renewer-${OCI_BUILD_RUN_ID}" \
+        --query 'data.id' \
+        --raw-output)"
+
+      : "${build_run_id:?O pipeline fn-certificate-renewer não retornou o OCID da execução}"
+      echo "Execução do pipeline iniciada: ${build_run_id}"
+
+      while true; do
+        lifecycle_state="$(oci \
+          --region "${FUNCTION_REGION}" \
+          --auth "${OCI_AUTH_MODE}" \
+          devops build-run get \
+          --build-run-id "${build_run_id}" \
+          --query 'data."lifecycle-state"' \
+          --raw-output)"
+
+        case "${lifecycle_state}" in
+          SUCCEEDED)
+            echo "Pipeline fn-certificate-renewer concluído com sucesso."
+            break
+            ;;
+          FAILED|CANCELED|CANCELING|FAULTED)
+            echo "Pipeline fn-certificate-renewer terminou com estado ${lifecycle_state}." >&2
+            exit 1
+            ;;
+          *)
+            echo "Pipeline fn-certificate-renewer em estado ${lifecycle_state}; aguardando..."
+            sleep 10
+            ;;
+        esac
+      done
+
       echo "Gerando o certificado de homologação..."
       staging_result="$(OCI_AUTH_MODE="${OCI_AUTH_MODE}" bash "${INVOKE_SCRIPT}" staging)"
       export CERTIFICATE_HOMOL_GRU_ID="$(read_certificate_id certificate_id <<<"${staging_result}")"

@@ -34,6 +34,12 @@ resource "oci_devops_build_pipeline" "this" {
     }
 
     items {
+      name          = "CERTIFICATE_PIPELINE_ID"
+      default_value = var.certificate_renewer_build_pipeline_id
+      description   = "OCID do pipeline que constrói e provisiona a Function de certificados."
+    }
+
+    items {
       name          = "NOSQL_COMPARTMENT_ID"
       default_value = var.compartment_id
       description   = "OCID do compartment que contém as tabelas OCI NoSQL."

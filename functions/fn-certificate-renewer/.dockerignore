@@ -48,5 +48,5 @@ build/
 # Arquivos usados somente pelo OCI DevOps e pela documentação do projeto
 AGENTS.md
 README.md
-build_spec.yaml
+build-specs/
 scripts/

@@ -1,7 +1,7 @@
 # devops/ocipizza-pipeline/fn-certificate-renewer/build-pipeline.tf
 #
 
-# Executa as Functions de produção e homologação antes do deployment da aplicação.
+# Executa o pipeline da Function e invoca produção e homologação em sequência.
 resource "oci_devops_build_pipeline_stage" "invoke" {
   build_pipeline_id         = var.build_pipeline_id
   build_pipeline_stage_type = "BUILD"
@@ -25,7 +25,7 @@ resource "oci_devops_build_pipeline_stage" "invoke" {
   }
 
   primary_build_source = "ocipizza-source"
-  build_spec_file      = "functions/fn-certificate-renewer/invoke_build_spec.yaml"
+  build_spec_file      = "functions/fn-certificate-renewer/build-specs/invoke_build_spec.yaml"
   image                = var.build_runner_image
 
   build_runner_shape_config {
