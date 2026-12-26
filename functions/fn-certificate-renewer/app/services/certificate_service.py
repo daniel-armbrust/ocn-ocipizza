@@ -130,7 +130,7 @@ class CertificateService:
 
             return CertificateRenewalResult(
                 status='skipped',
-                certificate_name=self.settings.oci_certificate_name,
+                certificate_name=self.certificate_store.certificate_name,
                 certificate_id=certificate.id,
                 secondary_certificate_id=secondary_certificate.id,
                 changed=False,
@@ -253,7 +253,7 @@ class CertificateService:
 
         return CertificateRenewalResult(
             status=status,
-            certificate_name=self.settings.oci_certificate_name,
+            certificate_name=self.certificate_store.certificate_name,
             certificate_id=certificate.id,
             secondary_certificate_id=secondary_certificate.id,
             changed=True,

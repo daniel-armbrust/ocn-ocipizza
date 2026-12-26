@@ -43,7 +43,7 @@ class OciCertificatesService:
 
     def find(self) -> Any | None:
         """
-        Localiza um certificado ativo ou com exclusão pendente pelo nome.
+        Localiza um certificado reutilizável ou escolhe um novo nome disponível.
 
         Returns:
             Certificado elegível ou `None` quando ele não existe.
@@ -52,39 +52,62 @@ class OciCertificatesService:
             RuntimeError: Quando a consulta falha ou encontra duplicidade.
         """
 
+        base_name = self.certificate_name
+
         try:
-            response = self.oci_certificates_client.list_certificates(
-                compartment_id=self.settings.oci_compartment_id,
-                name=self.certificate_name
+            response = oci.pagination.list_call_get_all_results(
+                self.oci_certificates_client.list_certificates,
+                compartment_id=self.settings.oci_compartment_id
             )
         except oci.exceptions.ServiceError as error:
             # TODO: Enviar um e-mail quando a consulta ao certificado falhar.
             logger.exception(
-                'Falha ao consultar o certificado %s no OCI Certificates.',
-                self.certificate_name
+                'Falha ao consultar certificados no OCI Certificates.'
             )
 
             raise RuntimeError(
-                'Não foi possível consultar o certificado no OCI Certificates.'
+                'Não foi possível consultar certificados no OCI Certificates.'
             ) from error
 
-        certificates = [
-            certificate
+        certificates_by_name = {
+            certificate.name: certificate
             for certificate in response.data.items
-            if certificate.lifecycle_state in {
-                'ACTIVE',
-                'PENDING_DELETION'
-            }
-        ]
+            if certificate.name.startswith(base_name)
+        }
 
-        if len(certificates) > 1:
-            # TODO: Enviar um e-mail de alerta quando houver duplicidade.
-            raise RuntimeError(
-                'Mais de um certificado elegível foi encontrado com o nome '
-                f'{self.certificate_name}.'
-            )
+        first_available_name = None
 
-        return certificates[0] if certificates else None
+        for suffix in range(100):
+            candidate_name = base_name if suffix == 0 else f'{base_name}-{suffix}'
+            certificate = certificates_by_name.get(candidate_name)
+
+            if certificate is None:
+                if first_available_name is None:
+                    first_available_name = candidate_name
+                continue
+
+            lifecycle_state = certificate.lifecycle_state
+
+            if lifecycle_state == 'DELETED':
+                # O OCI mantém nomes excluídos temporariamente; tente o próximo.
+                continue
+
+            if lifecycle_state not in {'ACTIVE', 'PENDING_DELETION'}:
+                raise RuntimeError(
+                    f'O certificado {candidate_name} está no estado '
+                    f'{lifecycle_state}; aguarde a conclusão dessa operação.'
+                )
+
+            self.certificate_name = candidate_name
+            return certificate
+
+        if first_available_name is not None:
+            self.certificate_name = first_available_name
+            return None
+
+        raise RuntimeError(
+            f'Não há nomes disponíveis para o certificado {base_name}.'
+        )
 
     def cancel_deletion(self, certificate: Any) -> Any:
         """
