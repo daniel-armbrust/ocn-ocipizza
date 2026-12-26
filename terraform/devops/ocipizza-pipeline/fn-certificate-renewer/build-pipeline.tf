@@ -39,5 +39,6 @@ resource "oci_devops_build_pipeline_stage" "invoke" {
     subnet_id            = var.private_subnet_id
   }
 
-  stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
+  # O stage aguarda o pipeline filho completo, incluindo build e provisionamento.
+  stage_execution_timeout_in_seconds = max(var.stage_execution_timeout_in_seconds, 3600)
 }
