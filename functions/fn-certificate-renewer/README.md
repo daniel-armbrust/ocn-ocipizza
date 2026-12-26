@@ -66,6 +66,13 @@ Durante cada invocação, a Function:
    regionais de GRU e VCP;
 10. remove os registros TXT temporários criados para a validação.
 
+Quando o OCI Certificates mantém o nome-base em `DELETED`, esse nome não pode
+ser reutilizado imediatamente. Nesse caso, a Function procura certificados
+versionados, como `nome-1` e `nome-2`, e reutiliza o primeiro que estiver ativo.
+Se não houver uma versão reutilizável, escolhe o próximo sufixo disponível e
+cria o certificado com esse novo nome. Assim, uma execução agendada não cria
+um novo certificado a cada semana nem abandona uma versão ativa já existente.
+
 A Function não recebe um payload de negócio. A decisão de criar, renovar ou
 manter o certificado é feita com base nas configurações e no estado atual dos
 recursos OCI.
@@ -87,6 +94,14 @@ recurso e OCID no OCI Certificates de cada região. A Function executada em GRU
 publica a mesma versão nos certificados de GRU e VCP. Dessa forma, cada OCI
 Native Ingress continua apontando para o certificado regional correto, enquanto
 ambos passam a disponibilizar a versão mais recente.
+
+Se for necessário criar um novo nome porque o certificado anterior está em
+`DELETED`, o OCID será diferente. Essa situação ocorre apenas quando não há
+nenhum certificado versionado ativo para reutilizar e exige que o pipeline que
+administra os manifestos do OCI Native Ingress receba o novo OCID. Nas
+execuções semanais do Resource Scheduler, a Function reutiliza o certificado
+versionado ativo e importa somente uma nova versão, preservando o OCID usado
+pelo Ingress.
 
 No pipeline principal, o stage definido em `invoke_build_spec.yaml` aguarda as
 invocações síncronas de produção e homologação. Depois, ele exporta os OCIDs

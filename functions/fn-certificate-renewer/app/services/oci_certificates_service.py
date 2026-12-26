@@ -71,7 +71,7 @@ class OciCertificatesService:
 
         certificates_by_name = {
             certificate.name: certificate
-            for certificate in response.data.items
+            for certificate in response.data
             if certificate.name.startswith(base_name)
         }
 
@@ -99,6 +99,7 @@ class OciCertificatesService:
                 )
 
             self.certificate_name = candidate_name
+
             return certificate
 
         if first_available_name is not None:
