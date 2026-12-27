@@ -176,6 +176,12 @@ apply_target() {
         --namespace "${kubernetes_namespace}" \
         --ignore-not-found=true
 
+      # Remove o nome intermediário usado quando HTTP e HTTPS compartilhavam
+      # um único recurso.
+      kubectl delete ingress "ocipizza-ingress-${environment}" \
+        --namespace "${kubernetes_namespace}" \
+        --ignore-not-found=true
+
       kubectl apply --filename "${manifest}"
 
       # Confirma que os objetos essenciais foram criados com os nomes esperados.
@@ -186,7 +192,10 @@ apply_target() {
       kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
         --namespace "${kubernetes_namespace}" >/dev/null
 
-      kubectl get ingress "ocipizza-ingress-${environment}" \
+      kubectl get ingress "ocipizza-http-ingress-${environment}" \
+        --namespace "${kubernetes_namespace}" >/dev/null
+
+      kubectl get ingress "ocipizza-https-ingress-${environment}" \
         --namespace "${kubernetes_namespace}" >/dev/null
 
       echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."

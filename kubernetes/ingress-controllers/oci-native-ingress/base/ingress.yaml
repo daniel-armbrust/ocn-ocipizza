@@ -3,7 +3,7 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: ocipizza-ingress
+  name: ocipizza-http-ingress
 spec:
   ingressClassName: ocipizza-native-ingress
 
@@ -12,23 +12,3 @@ spec:
       name: frontend-service
       port:
         name: http
-
-  rules:
-    - host: ocipizza.local
-      http:
-        paths:
-          - path: /admin
-            pathType: Prefix
-            backend:
-              service:
-                name: admin-service
-                port:
-                  name: http
-
-          - path: /kitchen
-            pathType: Prefix
-            backend:
-              service:
-                name: admin-service
-                port:
-                  name: http

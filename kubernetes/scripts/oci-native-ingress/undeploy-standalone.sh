@@ -175,7 +175,7 @@ delete_ingress() {
 remove_controller() {
   local target="$1"
   local cluster_id REGION_NAME auth_mode kubeconfig application_namespace
-  local ingress_name ingress_class ingress_parameters other_environment
+  local ingress_name https_ingress_name ingress_class ingress_parameters other_environment
 
   cluster_id="$(target_value "${target}" CLUSTER_ID)"
 
@@ -208,7 +208,8 @@ remove_controller() {
   chmod 600 -- "${kubeconfig}"
 
   application_namespace="ocipizza-${OKE_INGRESS_ENVIRONMENT}"
-  ingress_name="ocipizza-ingress-${OKE_INGRESS_ENVIRONMENT}"
+  ingress_name="ocipizza-http-ingress-${OKE_INGRESS_ENVIRONMENT}"
+  https_ingress_name="ocipizza-https-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_class="ocipizza-native-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_parameters="ocipizza-ingress-parameters-${OKE_INGRESS_ENVIRONMENT}"
 
@@ -220,6 +221,8 @@ remove_controller() {
       >/dev/null 2>&1; then
     delete_ingress "${kubeconfig}" "${target}" \
       "${application_namespace}" "${ingress_name}"
+    delete_ingress "${kubeconfig}" "${target}" \
+      "${application_namespace}" "${https_ingress_name}"
   else
     echo "Namespace ${application_namespace} não existe no cluster ${target}; Ingress já removido."
   fi
