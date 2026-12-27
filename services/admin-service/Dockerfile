@@ -42,5 +42,5 @@ USER app:app
 # Porta interna utilizada pelo FastAPI/Uvicorn.
 EXPOSE 8000
 
-# Inicia a aplicação FastAPI.
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# Inicia a aplicação FastAPI confiando no HTTPS encaminhado pelo Ingress em produção.
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=*"]

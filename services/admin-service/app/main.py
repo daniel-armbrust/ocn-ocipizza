@@ -66,6 +66,33 @@ app.add_middleware(
     csrf_secret=settings.csrf_secret_key
 )
 
+# Redireciona o tráfego HTTP público para HTTPS somente em produção.
+@app.middleware('http')
+async def redirect_http_to_https(request: Request, call_next):
+    """
+    Redireciona requisições HTTP para a mesma URL em HTTPS em produção.
+
+    Args:
+        request: Requisição recebida pelo serviço.
+        call_next: Função que encaminha a requisição para o próximo middleware.
+
+    Returns:
+        Resposta de redirecionamento ou resposta gerada pela aplicação.
+    """
+
+    if (
+        settings.app_env == 'production'
+        and request.url.path != '/health'
+        and request.url.scheme == 'http'
+    ):
+        secure_url = request.url.replace(scheme='https')
+        return RedirectResponse(
+            url=str(secure_url),
+            status_code=status.HTTP_307_TEMPORARY_REDIRECT
+        )
+
+    return await call_next(request)
+
 # Disponibiliza os arquivos estáticos utilizados pelo frontend,
 # incluindo JavaScript, CSS e imagens locais.
 app.mount(

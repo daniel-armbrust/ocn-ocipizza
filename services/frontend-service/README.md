@@ -87,6 +87,12 @@ podem ser definidas em `.env`.
 | `LOG_LEVEL` | Não | Nível de logging; padrão `INFO`. |
 | `OCI_LOG_ID` | Fora de desenvolvimento | OCID do Custom Log utilizado pelo OCI Logging. |
 
+Em produção, o serviço redireciona requisições HTTP para HTTPS. O esquema
+original é identificado pelo cabeçalho encaminhado pelo OCI Native Ingress;
+no desenvolvimento local, o redirecionamento permanece desativado para
+permitir o acesso HTTP pelo Docker Compose. A rota `/health` não é
+redirecionada para preservar os health checks do Load Balancer.
+
 No `docker-compose.yaml`, o serviço é publicado em:
 
 ```text

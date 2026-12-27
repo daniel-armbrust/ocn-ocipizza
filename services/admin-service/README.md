@@ -179,6 +179,12 @@ As configurações são lidas de variáveis de ambiente. Consulte
 | `JWT_JWKS_URL` | Endpoint das chaves públicas do `user-service`. |
 | `HTTP_CLIENT_TIMEOUT` | Timeout das chamadas aos microsserviços. |
 
+Em produção, o serviço redireciona requisições HTTP para HTTPS. O esquema
+original é identificado pelo cabeçalho encaminhado pelo OCI Native Ingress;
+no desenvolvimento local, o redirecionamento permanece desativado para
+permitir o acesso HTTP pelo Docker Compose. A rota `/health` não é
+redirecionada para preservar os health checks do Load Balancer.
+
 As chaves de sessão, CSRF e credenciais de produção devem ser fornecidas por
 um mecanismo seguro de configuração e nunca versionadas no repositório.
 
