@@ -148,6 +148,7 @@ update_schedule() {
     --resources "$(function_resource_json)" \
     --recurrence-type CRON \
     --recurrence-details "${SCHEDULE_CRON}" \
+    --force \
     --query 'data.id' \
     --raw-output
 
