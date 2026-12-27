@@ -22,6 +22,12 @@ resource "oci_devops_build_pipeline" "this" {
     }
 
     items {
+      name          = "OCI_DEVOPS_AUTH_MODE"
+      default_value = var.devops_oci_auth_mode
+      description   = "Modo de autenticação OCI usado pelo pipeline para acessar a API do OCI DevOps."
+    }
+
+    items {
       name          = "COMPARTMENT_ID"
       default_value = var.compartment_id
       description   = "OCID do compartment que contém os recursos usados pelos bootstraps."

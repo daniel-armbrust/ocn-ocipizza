@@ -479,23 +479,31 @@ module "devops_gru" {
   mysql_primary_host                            = module.mysql_gru.endpoint.ip
   mysql_admin_credentials_secret_id             = module.vault_gru.mysql_admin_credentials_secret_id
   mysql_replication_credentials_secret_id       = module.vault_gru.mysql_replication_credentials_secret_id
+  
   user_service_database_credentials_secret_id   = module.vault_gru.user_service_database_credentials_secret_id
   user_service_jwt_private_key_secret_id_gru    = module.vault_gru.user_service_jwt_private_key_secret_ids["prod"]
+  
   notification_topic_id                         = module.notifications_gru.topic_id
   notification_queue_id_gru                     = module.queue_gru.queue_id
+  
   github_pat_secret_id                          = module.vault_gru.github_pat_secret_id
   private_subnet_id                             = module.vcn_services_gru.subnet_ids.services
   objectstorage_namespace                       = data.oci_objectstorage_namespace.ocipizza.namespace
   manifest_repository_id                        = module.artifact_registry_gru.repository_id
   frontend_service_container_repository_url     = module.ocir_gru.frontend_service_repository_url
   vault_id                                      = module.vault_gru.vault_id
+  
   certificate_renewer_production_application_id = module.functions_certificate_renewer_production_gru.application_id
   certificate_renewer_staging_application_id    = module.functions_certificate_renewer_staging_gru.application_id
   certificate_renewer_region                    = local.regions.gru
-  oci_auth_mode                                 = var.devops_oci_auth_mode
+  
+  oci_auth_mode                                 = var.oci_auth_mode
+  
   kubernetes_ingress_targets                    = local.kubernetes_ingress_targets
   oke_gru_cluster_id                            = module.oke_gru.cluster_id
   oke_vcp_cluster_id                            = module.oke_vcp.cluster_id
+  oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
+  oke_vcp_deploy_environment_subnet_id = module.vcn_services_vcp.subnet_ids.services
 
   admin_service_log_id_gru        = module.logging_gru.log_ids["log-admin-service"]
   frontend_service_log_id_gru     = module.logging_gru.log_ids["log-frontend-service"]
@@ -505,9 +513,6 @@ module "devops_gru" {
   order_service_log_id_gru        = module.logging_gru.log_ids["log-order-service"]
   pizza_service_log_id_gru        = module.logging_gru.log_ids["log-pizza-service"]
   user_service_log_id_gru         = module.logging_gru.log_ids["log-user-service"]
-
-  oke_gru_deploy_environment_subnet_id = module.vcn_services_gru.subnet_ids.services
-  oke_vcp_deploy_environment_subnet_id = module.vcn_services_vcp.subnet_ids.services
 
   depends_on = [
     oci_identity_policy.ocipizza_devops,

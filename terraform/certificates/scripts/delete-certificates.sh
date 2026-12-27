@@ -92,7 +92,7 @@ validate_certificate_has_no_associations() {
   fi
 }
 
-# Agenda a exclusão do certificado externo para a primeira data permitida pelo OCI.
+# Agenda a exclusão do certificado externo para dez dias no futuro.
 schedule_certificate_deletion() {
   local certificate_json
   local certificate_id
@@ -125,7 +125,10 @@ schedule_certificate_deletion() {
   esac
 
   validate_certificate_has_no_associations "$certificate_id"
-  time_of_deletion="$(date -u -d '+1 day' '+%Y-%m-%dT%H:%M:%SZ')"
+
+  # O OCI Certificates exige uma data futura; usamos dez dias para permitir
+  # o cancelamento da exclusão antes que o certificado seja removido.
+  time_of_deletion="$(date -u -d '+10 days' '+%Y-%m-%dT%H:%M:%SZ')"
 
   oci_cli certs-mgmt certificate schedule-deletion \
     --certificate-id "$certificate_id" \

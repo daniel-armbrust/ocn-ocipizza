@@ -85,7 +85,12 @@ import sys
 
 payload = json.load(sys.stdin)
 schedule_name = sys.argv[1]
-items = payload.get("data", []) if isinstance(payload, dict) else payload
+
+if isinstance(payload, dict):
+    data = payload.get("data", [])
+    items = data.get("items", []) if isinstance(data, dict) else data
+else:
+    items = payload
 
 if not isinstance(items, list):
     items = []

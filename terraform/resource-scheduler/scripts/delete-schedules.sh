@@ -12,6 +12,11 @@ validate_prerequisites() {
     exit 1
   fi
 
+  if [[ -z "${SCHEDULE_NAME}" ]]; then
+    echo "Informe o nome do schedule." >&2
+    exit 1
+  fi
+
   OCI_COMPARTMENT_ID="${OCI_COMPARTMENT_ID:-${TF_VAR_compartment_id:-${COMPARTMENT_ID:-}}}"
   : "${OCI_COMPARTMENT_ID:?Defina OCI_COMPARTMENT_ID ou TF_VAR_compartment_id.}"
   : "${OCI_REGION:?Defina OCI_REGION.}"
@@ -44,9 +49,8 @@ oci_cli() {
   oci "${OCI_OPTIONS[@]}" "$@"
 }
 
-# Localiza o schedule pelo nome e retorna seu OCID quando ele existir.
-find_schedule_id() {
-  local schedule_id
+# Localiza todos os schedules não excluídos que possuem o nome informado.
+find_schedule_ids() {
   local command_output
   local command_status
 
@@ -55,7 +59,7 @@ find_schedule_id() {
     --compartment-id "${OCI_COMPARTMENT_ID}" \
     --display-name "${SCHEDULE_NAME}" \
     --all \
-    --query 'data.items[0].id || `NONE`' \
+    --query 'join(`\n`, data.items[?"lifecycle-state" != `DELETED`].id)' \
     --raw-output 2>&1)"
   command_status=$?
   set -e
@@ -69,8 +73,7 @@ find_schedule_id() {
     return "${command_status}"
   fi
 
-  schedule_id="${command_output}"
-  printf '%s' "${schedule_id}"
+  printf '%s\n' "${command_output}"
 }
 
 # Remove o schedule externo quando ele existir.
@@ -86,18 +89,22 @@ delete_schedule() {
 
 # Localiza e remove o schedule criado anteriormente pelo pipeline.
 main() {
+  local schedule_ids
   local schedule_id
 
   validate_prerequisites
   configure_oci_cli
-  schedule_id="$(find_schedule_id)"
+  schedule_ids="$(find_schedule_ids)"
 
-  if [[ -z "${schedule_id}" || "${schedule_id}" == "NONE" || "${schedule_id}" == "null" ]]; then
+  if [[ -z "${schedule_ids}" ]]; then
     echo "Schedule ${SCHEDULE_NAME} não encontrado; nenhuma exclusão necessária."
     return 0
   fi
 
-  delete_schedule "${schedule_id}"
+  while IFS= read -r schedule_id; do
+    [[ -z "${schedule_id}" ]] && continue
+    delete_schedule "${schedule_id}"
+  done <<< "${schedule_ids}"
 }
 
 main "$@"

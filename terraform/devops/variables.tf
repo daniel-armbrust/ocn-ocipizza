@@ -152,6 +152,12 @@ variable "oci_auth_mode" {
   default     = "instance_principal"
 }
 
+variable "devops_oci_auth_mode" {
+  description = "Modo de autenticação OCI usado pelo pipeline para acessar a API do OCI DevOps."
+  type        = string
+  default     = "resource_principal"
+}
+
 variable "kubernetes_ingress_targets" {
   description = "Parâmetros regionais usados pelos stages de namespaces e OCI Native Ingress."
   type = map(object({

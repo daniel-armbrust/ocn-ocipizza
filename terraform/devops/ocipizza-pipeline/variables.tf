@@ -222,6 +222,12 @@ variable "oci_auth_mode" {
   default     = "instance_principal"
 }
 
+variable "devops_oci_auth_mode" {
+  description = "Modo de autenticação OCI usado pelo pipeline para acessar a API do OCI DevOps."
+  type        = string
+  default     = "resource_principal"
+}
+
 variable "certificate_renewer_region" {
   description = "Região da Function que gera e renova os certificados TLS."
   type        = string

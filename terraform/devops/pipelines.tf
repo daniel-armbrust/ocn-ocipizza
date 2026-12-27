@@ -164,7 +164,7 @@ module "fn_certificate_renewer_pipeline" {
   production_application_id          = var.certificate_renewer_production_application_id
   staging_application_id             = var.certificate_renewer_staging_application_id
   function_region                    = var.certificate_renewer_region
-  oci_auth_mode                      = var.oci_auth_mode
+  oci_auth_mode                      = var.devops_oci_auth_mode
   stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
 }
 
@@ -239,6 +239,7 @@ module "ocipizza_pipeline" {
 
   # Configurações de autenticação e armazenamento dos manifestos.
   oci_auth_mode          = var.oci_auth_mode
+  devops_oci_auth_mode   = var.devops_oci_auth_mode
   manifest_repository_id = var.manifest_repository_id
 
   # Clusters e parâmetros dos ambientes atendidos pelo Ingress.
