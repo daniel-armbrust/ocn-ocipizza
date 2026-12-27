@@ -164,6 +164,18 @@ apply_target() {
 
       echo "IngressClassParameters aplicado no namespace ${kubernetes_namespace} (${target})."
     else
+      # Remove o Ingress HTTP separado usado anteriormente. HTTP e HTTPS agora
+      # são configurados no mesmo recurso para que o OCI Native Ingress
+      # mantenha os dois listeners no mesmo Load Balancer.
+      kubectl delete ingress "ocipizza-application-http-ingress-${environment}" \
+        --namespace "${kubernetes_namespace}" \
+        --ignore-not-found=true
+
+      # Remove o nome anterior do Ingress antes de criar o recurso padronizado.
+      kubectl delete ingress "ocipizza-application-ingress-${environment}" \
+        --namespace "${kubernetes_namespace}" \
+        --ignore-not-found=true
+
       kubectl apply --filename "${manifest}"
 
       # Confirma que os objetos essenciais foram criados com os nomes esperados.
@@ -174,7 +186,7 @@ apply_target() {
       kubectl get ingressclassparameters "${ingress_class_parameters_name}" \
         --namespace "${kubernetes_namespace}" >/dev/null
 
-      kubectl get ingress "ocipizza-application-ingress-${environment}" \
+      kubectl get ingress "ocipizza-ingress-${environment}" \
         --namespace "${kubernetes_namespace}" >/dev/null
 
       echo "Ingress aplicado no namespace ${kubernetes_namespace} (${target})."

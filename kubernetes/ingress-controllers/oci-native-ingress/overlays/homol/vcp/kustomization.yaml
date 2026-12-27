@@ -8,7 +8,6 @@ nameSuffix: -homol
 
 resources:
   - ../../../base
-  - ingress-http.yaml
 
 patches:
   - path: ingressclassparameters.yaml

@@ -208,7 +208,7 @@ remove_controller() {
   chmod 600 -- "${kubeconfig}"
 
   application_namespace="ocipizza-${OKE_INGRESS_ENVIRONMENT}"
-  ingress_name="ocipizza-application-ingress-${OKE_INGRESS_ENVIRONMENT}"
+  ingress_name="ocipizza-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_class="ocipizza-native-ingress-${OKE_INGRESS_ENVIRONMENT}"
   ingress_parameters="ocipizza-ingress-parameters-${OKE_INGRESS_ENVIRONMENT}"
 
