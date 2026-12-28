@@ -39,37 +39,36 @@ oci_cli() {
   oci "${OCI_OPTIONS[@]}" "$@"
 }
 
-# Localiza um único certificado reutilizável pelo nome configurado.
-resolve_certificate() {
+# Localiza o certificado base e suas variantes numéricas não excluídas.
+resolve_certificates() {
   local certificates_json
-  local certificate_count
 
-  local certificate_items_query='[
-    (.data // [] | flatten[] | select(type == "object"))
+  local certificate_items_query='
+    [(.data.items // .data // [] | flatten[] | select(type == "object"))
     | select(."lifecycle-state" != "DELETED")
+    | select(
+        .name == $certificate_name
+        or (
+          (.name | startswith($certificate_name + "-"))
+          and ((.name[(($certificate_name | length) + 1):]) | test("^[0-9]+$"))
+        )
+      )
   ]'
 
   certificates_json="$(oci_cli certs-mgmt certificate list \
     --compartment-id "$OCI_COMPARTMENT_ID" \
-    --name "$CERTIFICATE_NAME" \
     --all \
     --output json)"
 
-  certificate_count="$(jq "$certificate_items_query | length" \
-    <<<"$certificates_json")"
-
-  if ((certificate_count > 1)); then
-    echo "Mais de um certificado ativo foi encontrado com o nome $CERTIFICATE_NAME." >&2
-    return 1
-  fi
-
-  jq -c "$certificate_items_query | .[0] // empty" \
+  jq -cr --arg certificate_name "$CERTIFICATE_NAME" \
+    "$certificate_items_query | .[]" \
     <<<"$certificates_json"
 }
 
 # Confirma que o certificado não possui associações antes da exclusão.
 validate_certificate_has_no_associations() {
   local certificate_id="$1"
+  local certificate_name="$2"
   local associations_json
   local association_count
 
@@ -87,54 +86,59 @@ validate_certificate_has_no_associations() {
   ' <<<"$associations_json")"
 
   if ((association_count > 0)); then
-    echo "O certificado $CERTIFICATE_NAME possui $association_count associação(ões); remova-as antes do destroy." >&2
+    echo "O certificado $certificate_name possui $association_count associação(ões); remova-as antes do destroy." >&2
     return 1
   fi
 }
 
-# Agenda a exclusão do certificado externo para dez dias no futuro.
+# Agenda a exclusão do certificado base e de suas variantes para dez dias no futuro.
 schedule_certificate_deletion() {
+  local -a certificate_items
   local certificate_json
   local certificate_id
+  local certificate_name
   local lifecycle_state
   local time_of_deletion
 
-  certificate_json="$(resolve_certificate)"
+  mapfile -t certificate_items < <(resolve_certificates)
 
-  if [[ -z "$certificate_json" ]]; then
-    echo "Certificado $CERTIFICATE_NAME não encontrado; nenhuma exclusão necessária."
+  if ((${#certificate_items[@]} == 0)); then
+    echo "Nenhum certificado de $CERTIFICATE_NAME foi encontrado; nenhuma exclusão necessária."
     return 0
   fi
-
-  certificate_id="$(jq -r '.id' <<<"$certificate_json")"
-  lifecycle_state="$(jq -r '."lifecycle-state"' <<<"$certificate_json")"
-
-  case "$lifecycle_state" in
-    PENDING_DELETION|SCHEDULING_DELETION|DELETING)
-      echo "A exclusão do certificado $CERTIFICATE_NAME já está agendada."
-      return 0
-      ;;
-
-    ACTIVE|FAILED)
-      ;;
-
-    *)
-      echo "O certificado $CERTIFICATE_NAME está no estado $lifecycle_state e não pode ser excluído com segurança." >&2
-      return 1
-      ;;
-  esac
-
-  validate_certificate_has_no_associations "$certificate_id"
 
   # O OCI Certificates exige uma data futura; usamos dez dias para permitir
   # o cancelamento da exclusão antes que o certificado seja removido.
   time_of_deletion="$(date -u -d '+10 days' '+%Y-%m-%dT%H:%M:%SZ')"
 
-  oci_cli certs-mgmt certificate schedule-deletion \
-    --certificate-id "$certificate_id" \
-    --time-of-deletion "$time_of_deletion" >/dev/null
+  for certificate_json in "${certificate_items[@]}"; do
+    certificate_id="$(jq -r '.id' <<<"$certificate_json")"
+    certificate_name="$(jq -r '.name' <<<"$certificate_json")"
+    lifecycle_state="$(jq -r '."lifecycle-state"' <<<"$certificate_json")"
 
-  echo "Exclusão do certificado $CERTIFICATE_NAME agendada para $time_of_deletion no OCI Certificates."
+    case "$lifecycle_state" in
+      PENDING_DELETION|SCHEDULING_DELETION|DELETING)
+        echo "A exclusão do certificado $certificate_name já está agendada."
+        continue
+        ;;
+
+      ACTIVE|FAILED)
+        ;;
+
+      *)
+        echo "O certificado $certificate_name está no estado $lifecycle_state e não pode ser excluído com segurança." >&2
+        return 1
+        ;;
+    esac
+
+    validate_certificate_has_no_associations "$certificate_id" "$certificate_name"
+
+    oci_cli certs-mgmt certificate schedule-deletion \
+      --certificate-id "$certificate_id" \
+      --time-of-deletion "$time_of_deletion" >/dev/null
+
+    echo "Exclusão do certificado $certificate_name agendada para $time_of_deletion no OCI Certificates."
+  done
 }
 
 if [[ ! "$ACTION" =~ ^(apply|destroy)$ ]]; then
