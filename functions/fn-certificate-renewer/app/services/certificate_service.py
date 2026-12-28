@@ -126,7 +126,7 @@ class CertificateService:
         )
 
         if not renewal_is_required:
-            expires_at = getattr(certificate, 'time_of_expiry', None)
+            expires_at = self._certificate_expiry(certificate)
 
             return CertificateRenewalResult(
                 status='skipped',
@@ -262,7 +262,7 @@ class CertificateService:
                 if status == 'created'
                 else 'Certificado renovado no OCI Certificates.'
             ),
-            expires_at=getattr(certificate, 'time_of_expiry', None)
+            expires_at=self._certificate_expiry(certificate)
         )
 
     def _create_csr(self) -> tuple[bytes, bytes]:
@@ -326,7 +326,7 @@ class CertificateService:
             `True` quando a renovação deve ser executada.
         """
 
-        expires_at = getattr(certificate, 'time_of_expiry', None)
+        expires_at = self._certificate_expiry(certificate)
 
         if expires_at is None:
             return True
@@ -339,6 +339,42 @@ class CertificateService:
         )
 
         return expires_at <= renewal_deadline
+
+    @staticmethod
+    def _certificate_expiry(certificate: Any) -> Any | None:
+        """
+        Retorna a data de expiração informada pelo resumo do OCI Certificates.
+
+        A operação `list_certificates` retorna a validade dentro de
+        `current_version_summary.validity`, enquanto uma resposta detalhada
+        pode expor a data diretamente. Os dois formatos são aceitos para que
+        a decisão de renovação seja consistente.
+
+        Args:
+            certificate: Resumo ou recurso detalhado do certificado.
+
+        Returns:
+            Data de expiração ou `None` quando o OCI não a informa.
+        """
+
+        expires_at = getattr(certificate, 'time_of_expiry', None)
+
+        if expires_at is not None:
+            return expires_at
+
+        version_summary = getattr(
+            certificate,
+            'current_version_summary',
+            None
+        )
+        
+        validity = getattr(version_summary, 'validity', None)
+
+        return getattr(
+            validity,
+            'time_of_validity_not_after',
+            None
+        )
 
 
 def get_certificate_service(
