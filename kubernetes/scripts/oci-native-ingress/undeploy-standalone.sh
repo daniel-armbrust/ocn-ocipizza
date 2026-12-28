@@ -125,6 +125,15 @@ delete_ingress() {
     return 0
   fi
 
+  # O recurso pode ser removido exatamente no momento em que o timeout do
+  # kubectl é reportado. Nesse caso, a ausência do Ingress já confirma o
+  # estado desejado e não há finalizer para diagnosticar ou remover.
+  if ! KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
+      --namespace "${application_namespace}" >/dev/null 2>&1; then
+    echo "Ingress ${ingress_name} já foi removido do cluster ${target}."
+    return 0
+  fi
+
   local load_balancer_status
 
   load_balancer_status="$(KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
