@@ -146,10 +146,18 @@ delete_ingress() {
   # para liberar um Ingress órfão que não consegue mais ser reconciliado.
   if [[ -z "${load_balancer_status}" ]]; then
     echo "Nenhum Load Balancer foi registrado; removendo o finalizer do Ingress órfão."
-    KUBECONFIG="${kubeconfig}" kubectl patch ingress "${ingress_name}" \
-      --namespace "${application_namespace}" \
-      --type=merge \
-      --patch='{"metadata":{"finalizers":[]}}'
+    if ! KUBECONFIG="${kubeconfig}" kubectl patch ingress "${ingress_name}" \
+        --namespace "${application_namespace}" \
+        --type=merge \
+        --patch='{"metadata":{"finalizers":[]}}'; then
+      # O controlador pode concluir a exclusão entre o get acima e o patch.
+      if ! KUBECONFIG="${kubeconfig}" kubectl get ingress "${ingress_name}" \
+          --namespace "${application_namespace}" >/dev/null 2>&1; then
+        echo "Ingress ${ingress_name} já foi removido."
+        return 0
+      fi
+      return 1
+    fi
 
     if ! KUBECONFIG="${kubeconfig}" kubectl delete ingress "${ingress_name}" \
         --namespace "${application_namespace}" \
