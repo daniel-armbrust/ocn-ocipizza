@@ -15,6 +15,11 @@ metadata:
     oci-native-ingress.oraclecloud.com/https-listener-port: "443"
 spec:
   ingressClassName: ${OCI_NATIVE_INGRESS_CLASS_NAME}
+  defaultBackend:
+    service:
+      name: frontend-service
+      port:
+        name: https
   rules:
     - host: ${OCI_NATIVE_INGRESS_HOST}
       http:
@@ -25,11 +30,11 @@ spec:
               service:
                 name: admin-service
                 port:
-                  name: http
+                  name: https
           - path: /kitchen
             pathType: Prefix
             backend:
               service:
                 name: admin-service
                 port:
-                  name: http
+                  name: https

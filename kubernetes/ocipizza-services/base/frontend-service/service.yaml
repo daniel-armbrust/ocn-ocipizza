@@ -29,3 +29,10 @@ spec:
       port: 8000
       targetPort: http
       protocol: TCP
+
+    # A porta 443 identifica o backend HTTPS para o OCI Native Ingress. O
+    # tráfego entre o Load Balancer e o Pod permanece HTTP nesta aplicação.
+    - name: https
+      port: 443
+      targetPort: http
+      protocol: TCP
