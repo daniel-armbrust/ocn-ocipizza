@@ -146,5 +146,7 @@ resource "oci_devops_build_pipeline_stage" "deploy_ocipizza" {
   }
 
   deploy_pipeline_id             = oci_devops_deploy_pipeline.ocipizza.id
+  # O trigger precisa transmitir BUILDRUN_HASH para localizar os artefatos
+  # publicados pela execução atual do Build Pipeline.
   is_pass_all_parameters_enabled = true
 }
