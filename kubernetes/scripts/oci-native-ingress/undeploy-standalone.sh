@@ -189,6 +189,24 @@ delete_ingress() {
   return 1
 }
 
+# Remove a associação da policy WAF antes de excluir a IngressClass e o Load Balancer.
+detach_waf_policy() {
+  local kubeconfig="$1"
+  local target="$2"
+  local ingress_class="$3"
+
+  if ! KUBECONFIG="${kubeconfig}" kubectl get ingressclass "${ingress_class}" \
+      >/dev/null 2>&1; then
+    echo "IngressClass ${ingress_class} não existe no cluster ${target}; WAF já desassociado."
+    return 0
+  fi
+
+  echo "Removendo a associação WAF da IngressClass ${ingress_class}..."
+  KUBECONFIG="${kubeconfig}" kubectl annotate ingressclass "${ingress_class}" \
+    'oci-native-ingress.oraclecloud.com/waf-policy-ocid-' \
+    --overwrite
+}
+
 remove_controller() {
   local target="$1"
   local cluster_id REGION_NAME auth_mode kubeconfig application_namespace
@@ -248,6 +266,8 @@ remove_controller() {
   # são removidos automaticamente durante helm uninstall.
   if KUBECONFIG="${kubeconfig}" kubectl get ingressclass "${ingress_class}" \
       >/dev/null 2>&1; then
+    detach_waf_policy "${kubeconfig}" "${target}" "${ingress_class}"
+
     KUBECONFIG="${kubeconfig}" kubectl delete ingressclass "${ingress_class}" \
       --wait=true \
       --timeout="${DELETE_TIMEOUT}"
