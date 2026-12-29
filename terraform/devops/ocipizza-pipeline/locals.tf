@@ -11,6 +11,7 @@ locals {
     OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID           = "OCID da sub-rede usada pelo Load Balancer."
     OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID        = "OCID do endereço público reservado do Load Balancer."
     OCI_NATIVE_INGRESS_POLICY                            = "Política de distribuição de tráfego do Load Balancer."
+    OCI_NATIVE_INGRESS_WAF_POLICY_OCID                   = "OCID da política WAF regional aplicada ao Load Balancer."
     OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT                = "Porta HTTP publicada pelo Load Balancer."
     OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT  = "Tempo de inatividade do listener, em segundos."
     OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS = "Intervalo do health check, em milissegundos."
@@ -29,6 +30,7 @@ locals {
       OCI_NATIVE_INGRESS_LOAD_BALANCER_SUBNET_ID           = config.oci_native_ingress_load_balancer_subnet_id
       OCI_NATIVE_INGRESS_RESERVED_PUBLIC_ADDRESS_ID        = config.oci_native_ingress_reserved_public_address_id
       OCI_NATIVE_INGRESS_POLICY                            = config.oci_native_ingress_policy
+      OCI_NATIVE_INGRESS_WAF_POLICY_OCID                   = config.oci_native_ingress_waf_policy_ocid
       OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT                = config.oci_native_ingress_http_listener_port
       OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT  = config.oci_native_ingress_listener_connection_idle_timeout
       OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS = config.oci_native_ingress_healthcheck_interval_milliseconds

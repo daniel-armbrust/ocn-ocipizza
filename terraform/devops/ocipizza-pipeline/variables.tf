@@ -251,6 +251,7 @@ variable "ingress_targets" {
     oci_native_ingress_load_balancer_subnet_id           = string
     oci_native_ingress_reserved_public_address_id        = string
     oci_native_ingress_policy                            = string
+    oci_native_ingress_waf_policy_ocid                   = string
     oci_native_ingress_http_listener_port                = string
     oci_native_ingress_listener_connection_idle_timeout  = string
     oci_native_ingress_healthcheck_interval_milliseconds = string

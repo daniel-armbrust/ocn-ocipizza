@@ -26,6 +26,7 @@ locals {
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_gru.public_ip_id
       oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
+      oci_native_ingress_waf_policy_ocid                   = module.waf_gru.policy_id
       oci_native_ingress_http_listener_port                = "80"
       oci_native_ingress_listener_connection_idle_timeout  = "60"
       oci_native_ingress_healthcheck_interval_milliseconds = "10000"
@@ -43,6 +44,7 @@ locals {
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_vcp.public_ip_id
       oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
+      oci_native_ingress_waf_policy_ocid                   = module.waf_vcp.policy_id
       oci_native_ingress_http_listener_port                = "80"
       oci_native_ingress_listener_connection_idle_timeout  = "60"
       oci_native_ingress_healthcheck_interval_milliseconds = "10000"
@@ -60,6 +62,7 @@ locals {
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_gru.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_homol_gru.public_ip_id
       oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
+      oci_native_ingress_waf_policy_ocid                   = module.waf_gru.policy_id
       oci_native_ingress_http_listener_port                = "80"
       oci_native_ingress_listener_connection_idle_timeout  = "60"
       oci_native_ingress_healthcheck_interval_milliseconds = "10000"
@@ -77,6 +80,7 @@ locals {
       oci_native_ingress_load_balancer_subnet_id           = module.vcn_oke_vcp.subnet_ids.loadbalancer
       oci_native_ingress_reserved_public_address_id        = module.public_ip_load_balancer_homol_vcp.public_ip_id
       oci_native_ingress_policy                            = "LEAST_CONNECTIONS"
+      oci_native_ingress_waf_policy_ocid                   = module.waf_vcp.policy_id
       oci_native_ingress_http_listener_port                = "80"
       oci_native_ingress_listener_connection_idle_timeout  = "60"
       oci_native_ingress_healthcheck_interval_milliseconds = "10000"

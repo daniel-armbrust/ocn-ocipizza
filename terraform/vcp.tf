@@ -107,6 +107,18 @@ module "vcn_services_vcp" {
   drg_id         = module.drg_vcp.drg_id
 }
 
+# Política WAF regional que bloqueia o endpoint público /health em VCP.
+module "waf_vcp" {
+  source = "./waf"
+
+  providers = {
+    oci = oci.vcp
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "vcp"
+}
+
 # Ciclo de vida dos certificados públicos de produção e staging armazenados
 # no OCI Certificates em Vinhedo.
 module "certificates_vcp" {

@@ -23,6 +23,13 @@ Os principais componentes são:
 - IAM dos workloads, do OCI DevOps e dos serviços gerenciados;
 - OCI Notifications, projeto OCI DevOps e conexão externa com o GitHub.
 
+O módulo `waf/` cria uma política regional do OCI Web Application Firewall
+para GRU e VCP. A política permite as demais rotas e bloqueia requisições cujo
+caminho começa por `/health`, retornando HTTP 404 antes do encaminhamento aos
+pods. O OCI Native Ingress associa a política ao Load Balancer por meio da
+anotação `oci-native-ingress.oraclecloud.com/waf-policy-ocid` na
+`IngressClass`.
+
 As tabelas `remote-peering-drg-rt` possuem rotas estáticas para todas as VCNs
 locais, sempre com o attachment da VCN-FIREWALL regional como próximo salto.
 Isso submete à inspeção o tráfego recebido pelo RPC antes de encaminhá-lo ao

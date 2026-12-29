@@ -124,6 +124,18 @@ module "vcn_services_gru" {
   drg_id         = module.drg_gru.drg_id
 }
 
+# Política WAF regional que bloqueia o endpoint público /health em GRU.
+module "waf_gru" {
+  source = "./waf"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "gru"
+}
+
 # Application de produção do OCI Functions executada na subnet privada da
 # VCN-SERVICES em São Paulo. A Application de staging é criada separadamente.
 module "functions_certificate_renewer_production_gru" {
@@ -492,11 +504,11 @@ module "devops_gru" {
   manifest_repository_id                        = module.artifact_registry_gru.repository_id
   frontend_service_container_repository_url     = module.ocir_gru.frontend_service_repository_url
   vault_id                                      = module.vault_gru.vault_id
-  
+
   certificate_renewer_production_application_id = module.functions_certificate_renewer_production_gru.application_id
   certificate_renewer_staging_application_id    = module.functions_certificate_renewer_staging_gru.application_id
   certificate_renewer_region                    = local.regions.gru
-  
+
   oci_auth_mode                                 = var.oci_auth_mode
   
   kubernetes_ingress_targets                    = local.kubernetes_ingress_targets
