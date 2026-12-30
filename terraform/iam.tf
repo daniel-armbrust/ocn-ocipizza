@@ -162,6 +162,9 @@ resource "oci_identity_policy" "ocipizza_devops" {
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage devops-family in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage functions-family in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage resource-schedule-family in compartment id ${var.compartment_id}",
+    # Permite ao Build Pipeline localizar a policy WAF regional pelo nome antes
+    # de renderizar os manifests do OCI Native Ingress.
+    "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to read waf-family in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage repos in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to manage generic-artifacts in compartment id ${var.compartment_id}",
     "Allow dynamic-group id ${oci_identity_dynamic_group.ocipizza_devops.id} to read all-artifacts in compartment id ${var.compartment_id}",

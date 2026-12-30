@@ -81,7 +81,13 @@ waf_policy_ocid() {
   local policy_id
 
   region_key="${region_key,,}"
-  compartment_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
+  # A policy WAF é criada no compartment principal da aplicação pelo módulo
+  # Terraform `waf`; ele pode ser diferente do compartment do Load Balancer.
+  compartment_id="${COMPARTMENT_ID:-}"
+  if [[ -z "${compartment_id}" ]]; then
+    echo "Parâmetro obrigatório não informado: COMPARTMENT_ID" >&2
+    exit 1
+  fi
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
 
   case "${region_key}" in
@@ -104,12 +110,10 @@ waf_policy_ocid() {
   # Localiza o OCID da política WAF.
   policy_id="$(oci waf web-app-firewall-policy list \
     --compartment-id "${compartment_id}" \
-    --display-name "${policy_name}" \
-    --lifecycle-state ACTIVE \
     --region "${region}" \
     --auth "${auth_mode}" \
     --all \
-    --query 'data[0].id' \
+    --query "data[?\"display-name\" == \`${policy_name}\` && \"lifecycle-state\" == \`ACTIVE\`].id | [0]" \
     --raw-output)"
 
   if [[ -z "${policy_id}" || "${policy_id}" == "null" ]]; then
