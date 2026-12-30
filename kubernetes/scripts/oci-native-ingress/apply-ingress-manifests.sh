@@ -216,6 +216,20 @@ apply_target() {
   done
 
   kubectl kustomize "${overlay}" > "${manifest}"
+
+  # O artefato deve carregar a policy WAF na IngressClass. Sem essa anotação,
+  # o Deployment Pipeline cria o Load Balancer, mas não consegue associá-lo ao WAF.
+  if ! awk '
+    $0 ~ /kind:[[:space:]]*IngressClass[[:space:]]*$/ { in_class = 1 }
+    in_class && $0 ~ /oci-native-ingress\.oraclecloud\.com\/waf-policy-ocid:/ {
+      if ($0 !~ /:[[:space:]]*$/) found = 1
+    }
+    in_class && $0 ~ /^---[[:space:]]*$/ { in_class = 0 }
+    END { exit found ? 0 : 1 }
+  ' "${manifest}"; then
+    echo "Erro: o manifesto ${target} não contém um OCID WAF na IngressClass." >&2
+    exit 1
+  fi
   
   if [[ "${RENDER_ONLY}" != "true" ]]; then
     if [[ "${APPLY_PARAMETERS_ONLY}" == "true" ]]; then

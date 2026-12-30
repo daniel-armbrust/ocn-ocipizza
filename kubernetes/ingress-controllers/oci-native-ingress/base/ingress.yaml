@@ -6,9 +6,3 @@ metadata:
   name: ocipizza-http-ingress
 spec:
   ingressClassName: ocipizza-native-ingress
-
-  defaultBackend:
-    service:
-      name: frontend-service
-      port:
-        name: http
