@@ -107,14 +107,33 @@ waf_policy_ocid() {
 
   policy_name="ocipizza-waf-${region_key}"
   
-  # Localiza o OCID da política WAF.
-  policy_id="$(oci waf web-app-firewall-policy list \
+  # Lista as policies da região sem filtros do OCI CLI. A seleção local evita
+  # diferenças de sintaxe entre versões do CLI para campos com hífen.
+  local policies_json
+  policies_json="$(oci waf web-app-firewall-policy list \
     --compartment-id "${compartment_id}" \
     --region "${region}" \
     --auth "${auth_mode}" \
     --all \
-    --query "data[?\"display-name\" == \`${policy_name}\` && \"lifecycle-state\" == \`ACTIVE\`].id | [0]" \
-    --raw-output)"
+    --output json)"
+
+  # Retorna somente o OCID da policy com o nome esperado e estado ACTIVE.
+  policy_id="$(python3 -c '
+import json
+import sys
+
+expected_name = sys.argv[1]
+payload = json.load(sys.stdin)
+items = payload.get("data", {}).get("items", [])
+
+for policy in items:
+    if (
+        policy.get("display-name") == expected_name
+        and policy.get("lifecycle-state") == "ACTIVE"
+    ):
+        print(policy["id"])
+        break
+' "${policy_name}" <<<"${policies_json}")"
 
   if [[ -z "${policy_id}" || "${policy_id}" == "null" ]]; then
     echo "Política WAF ${policy_name} não encontrada na região ${region}." >&2
