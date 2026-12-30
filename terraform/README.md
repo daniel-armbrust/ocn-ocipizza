@@ -30,6 +30,15 @@ pods. O OCI Native Ingress associa a política ao Load Balancer por meio da
 anotação `oci-native-ingress.oraclecloud.com/waf-policy-ocid` na
 `IngressClass`.
 
+Os OCIDs das políticas WAF não são parâmetros do OCI DevOps. Durante a
+renderização dos manifests, o script
+`kubernetes/scripts/oci-native-ingress/apply-ingress-manifests.sh` consulta a
+política regional pelo nome `ocipizza-waf-gru` ou `ocipizza-waf-vcp` e injeta o
+OCID na `IngressClass`. Essa decisão evita propagar quatro parâmetros extras ao
+Deployment Pipeline, que precisa receber todos os parâmetros para resolver o
+`BUILDRUN_HASH`. TODO: revisar esta estratégia se o OCI DevOps passar a
+permitir a exclusão seletiva de parâmetros no trigger.
+
 As tabelas `remote-peering-drg-rt` possuem rotas estáticas para todas as VCNs
 locais, sempre com o attachment da VCN-FIREWALL regional como próximo salto.
 Isso submete à inspeção o tráfego recebido pelo RPC antes de encaminhá-lo ao

@@ -132,6 +132,26 @@ Essa infraestrutura local existe justamente para imitar os fluxos essenciais
 da OCI e permitir que a aplicação seja executada localmente com o mesmo modelo
 de integração utilizado no ambiente OCI.
 
+### OCI Web Application Firewall
+
+O OCI Native Ingress associa a política regional do OCI Web Application
+Firewall ao Load Balancer por meio da anotação
+`oci-native-ingress.oraclecloud.com/waf-policy-ocid` na `IngressClass`. As
+políticas são criadas pelo Terraform com os nomes `ocipizza-waf-gru` e
+`ocipizza-waf-vcp`.
+
+O pipeline não recebe os OCIDs dessas políticas como parâmetros. Durante a
+renderização dos manifests, o script
+`kubernetes/scripts/oci-native-ingress/apply-ingress-manifests.sh` consulta o
+OCI WAF na região do destino, localiza a política pelo nome regional e injeta
+seu OCID no manifesto. Essa abordagem evita que quatro parâmetros adicionais
+sejam propagados ao Deployment Pipeline pelo trigger, que precisa transmitir
+os parâmetros para resolver o `BUILDRUN_HASH`.
+
+TODO: revisar essa estratégia caso o OCI DevOps passe a permitir a exclusão
+seletiva de parâmetros no trigger. Se isso ocorrer, os OCIDs poderão voltar a
+ser parâmetros explícitos sem afetar os demais valores do pipeline.
+
 ## Execução local
 
 O ambiente local deve ser executado a partir da raiz do repositório usando o

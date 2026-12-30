@@ -23,7 +23,8 @@ APPLY_PARAMETERS_ONLY="${APPLY_PARAMETERS_ONLY:-false}"
 EXCLUDE_PARAMETERS_FROM_OUTPUT="${EXCLUDE_PARAMETERS_FROM_OUTPUT:-true}"
 OKE_INGRESS_TARGET="${OKE_INGRESS_TARGET:-}"
 
-# O Build Spec fornece os parâmetros dos quatro destinos da pipeline.
+# O Build Spec fornece os parâmetros dos quatro destinos da pipeline. A
+# política WAF é descoberta nesta etapa pelo nome regional.
 SOURCE_DIR="${OCI_PRIMARY_SOURCE_DIR}/kubernetes/ingress-controllers/oci-native-ingress"
 KUSTOMIZE_SOURCE="${OCI_WORKSPACE_DIR}/oci-native-ingress-kustomize"
 OUTPUT_MANIFEST="${OCI_WORKSPACE_DIR}/oci-native-ingress-${OKE_INGRESS_ENVIRONMENT}.yaml"
@@ -65,6 +66,50 @@ target_value() {
   fi
 
   printf '%s' "${!variable_name}"
+}
+
+# Localiza o OCID da política WAF regional pelo nome padronizado no OCI.
+# A política não é recebida como parâmetro do pipeline, pois o trigger do OCI
+# DevOps transmite todos os parâmetros quando BUILDRUN_HASH é necessário.
+waf_policy_ocid() {
+  local target="$1"
+  local region_key="${target%%_*}"
+  local compartment_id
+  local auth_mode
+  local region
+  local policy_name
+  local policy_id
+
+  region_key="${region_key,,}"
+  compartment_id="$(target_value "${target}" OCI_NATIVE_INGRESS_LOAD_BALANCER_COMPARTMENT_ID)"
+  auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
+
+  case "${region_key}" in
+    gru) region="sa-saopaulo-1" ;;
+    vcp) region="sa-vinhedo-1" ;;
+    *)
+      echo "Região inválida para localizar a política WAF: ${region_key}." >&2
+      exit 1
+      ;;
+  esac
+
+  policy_name="ocipizza-waf-${region_key}"
+  policy_id="$(oci waf web-app-firewall-policy list \
+    --compartment-id "${compartment_id}" \
+    --display-name "${policy_name}" \
+    --lifecycle-state ACTIVE \
+    --region "${region}" \
+    --auth "${auth_mode}" \
+    --all \
+    --query 'data[0].id' \
+    --raw-output)"
+
+  if [[ -z "${policy_id}" || "${policy_id}" == "null" ]]; then
+    echo "Política WAF ${policy_name} não encontrada na região ${region}." >&2
+    exit 1
+  fi
+
+  printf '%s' "${policy_id}"
 }
 
 # Retorna o OCID do certificado gerado para o ambiente e a região do destino.
@@ -119,7 +164,9 @@ apply_target() {
   export OCI_NATIVE_INGRESS_CLASS_NAME="${ingress_class_name}"
   export OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME="${ingress_class_parameters_name}"
   export OCI_NATIVE_INGRESS_POLICY="$(target_value "${target}" OCI_NATIVE_INGRESS_POLICY)"
-  export OCI_NATIVE_INGRESS_WAF_POLICY_OCID="$(target_value "${target}" OCI_NATIVE_INGRESS_WAF_POLICY_OCID)"
+  # Resolve a política regional pelo nome para não propagá-la ao Deployment
+  # Pipeline como parâmetro adicional do trigger.
+  export OCI_NATIVE_INGRESS_WAF_POLICY_OCID="$(waf_policy_ocid "${target}")"
   export OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT="$(target_value "${target}" OCI_NATIVE_INGRESS_HTTP_LISTENER_PORT)"
   export OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT="$(target_value "${target}" OCI_NATIVE_INGRESS_LISTENER_CONNECTION_IDLE_TIMEOUT)"
   export OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS="$(target_value "${target}" OCI_NATIVE_INGRESS_HEALTHCHECK_INTERVAL_MILLISECONDS)"
