@@ -85,8 +85,14 @@ waf_policy_ocid() {
   auth_mode="$(target_value "${target}" OCI_AUTH_MODE)"
 
   case "${region_key}" in
-    gru) region="sa-saopaulo-1" ;;
-    vcp) region="sa-vinhedo-1" ;;
+    gru) 
+      region="sa-saopaulo-1" 
+      ;;
+
+    vcp) 
+      region="sa-vinhedo-1" 
+      ;;
+
     *)
       echo "Região inválida para localizar a política WAF: ${region_key}." >&2
       exit 1
@@ -94,6 +100,8 @@ waf_policy_ocid() {
   esac
 
   policy_name="ocipizza-waf-${region_key}"
+  
+  # Localiza o OCID da política WAF.
   policy_id="$(oci waf web-app-firewall-policy list \
     --compartment-id "${compartment_id}" \
     --display-name "${policy_name}" \
@@ -117,11 +125,25 @@ certificate_ocid() {
   local target="$1"
 
   case "${target}" in
-    GRU_PROD) printf '%s' "${CERTIFICATE_PROD_GRU_ID:-}" ;;
-    VCP_PROD) printf '%s' "${CERTIFICATE_PROD_VCP_ID:-}" ;;
-    GRU_HOMOL) printf '%s' "${CERTIFICATE_HOMOL_GRU_ID:-}" ;;
-    VCP_HOMOL) printf '%s' "${CERTIFICATE_HOMOL_VCP_ID:-}" ;;
-    *) echo "Destino de certificado inválido: ${target}" >&2; exit 1 ;;
+    GRU_PROD) 
+      printf '%s' "${CERTIFICATE_PROD_GRU_ID:-}" 
+      ;;
+
+    VCP_PROD) 
+      printf '%s' "${CERTIFICATE_PROD_VCP_ID:-}" 
+      ;;
+
+    GRU_HOMOL) 
+      printf '%s' "${CERTIFICATE_HOMOL_GRU_ID:-}" 
+      ;;
+
+    VCP_HOMOL) 
+      printf '%s' "${CERTIFICATE_HOMOL_VCP_ID:-}" 
+      ;;
+
+    *) 
+      echo "Destino de certificado inválido: ${target}" >&2; exit 1 
+      ;;
   esac
 }
 
@@ -158,12 +180,14 @@ apply_target() {
   if [[ "${RENDER_ONLY}" != "true" && -z "${KUBECONFIG:-}" ]]; then
     export KUBECONFIG="${KUBECONFIG_DIR}/${target}"
   fi
+
   export REGION_KEY="${region_key}"
   export KUBERNETES_NAMESPACE="${kubernetes_namespace}"
   export OCI_NATIVE_INGRESS_HOST="${ingress_host}"
   export OCI_NATIVE_INGRESS_CLASS_NAME="${ingress_class_name}"
   export OCI_NATIVE_INGRESS_CLASS_PARAMETERS_NAME="${ingress_class_parameters_name}"
   export OCI_NATIVE_INGRESS_POLICY="$(target_value "${target}" OCI_NATIVE_INGRESS_POLICY)"
+  
   # Resolve a política regional pelo nome para não propagá-la ao Deployment
   # Pipeline como parâmetro adicional do trigger.
   export OCI_NATIVE_INGRESS_WAF_POLICY_OCID="$(waf_policy_ocid "${target}")"
@@ -293,6 +317,7 @@ for target in "${targets[@]}"; do
     OUTPUT_MANIFEST="${OCI_WORKSPACE_DIR}/oci-native-ingress-${target}.yaml"
     rm -f -- "${OUTPUT_MANIFEST}"
   fi
+  
   apply_target "${target}"
 done
 
