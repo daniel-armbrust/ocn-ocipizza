@@ -268,5 +268,7 @@ module "ocipizza_cleanup_pipeline" {
     }
   }
 
-  stage_execution_timeout_in_seconds = var.stage_execution_timeout_in_seconds
+  # O cleanup completo deve terminar em no máximo 15 minutos, em conjunto
+  # com o timeout definido no Build Spec do pipeline.
+  stage_execution_timeout_in_seconds = 900
 }
