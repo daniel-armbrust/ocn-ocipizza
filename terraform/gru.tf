@@ -226,10 +226,11 @@ module "dns_public" {
 
   compartment_id = var.compartment_id
 
-  # Email Delivery está desativado. Ao reativar os módulos regionais, restaure:
-  # gru = module.email_delivery_gru.dkim_record
-  # vcp = module.email_delivery_vcp.dkim_record
-  email_dkim_records = {}
+  # Publica os registros DKIM gerados pelos módulos regionais do Email Delivery.
+  email_dkim_records = {
+    gru = module.email_delivery_gru.dkim_record
+    vcp = module.email_delivery_vcp.dkim_record
+  }
 
   load_balancer_public_ips = {
     gru       = module.public_ip_load_balancer_gru.public_ip_address
@@ -398,18 +399,17 @@ module "public_ip_load_balancer_homol_gru" {
   environment    = "homol"
 }
 
-# Email Delivery temporariamente desativado. Para reativar, restaure este
-# módulo e os registros DKIM comentados em dns.tf.
-# module "email_delivery_gru" {
-#   source = "./email-delivery"
-#
-#   providers = {
-#     oci = oci.gru
-#   }
-#
-#   compartment_id = var.compartment_id
-#   region_key      = "gru"
-# }
+# OCI Email Delivery regional em GRU.
+module "email_delivery_gru" {
+  source = "./email-delivery"
+
+  providers = {
+    oci = oci.gru
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "gru"
+}
 
 # Fila OCI Queue de notificações em São Paulo.
 module "queue_gru" {

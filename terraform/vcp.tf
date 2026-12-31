@@ -230,18 +230,17 @@ module "logging_vcp" {
   region_key     = "vcp"
 }
 
-# Email Delivery temporariamente desativado. Para reativar, restaure este
-# módulo e os registros DKIM comentados em dns.tf.
-# module "email_delivery_vcp" {
-#   source = "./email-delivery"
-#
-#   providers = {
-#     oci = oci.vcp
-#   }
-#
-#   compartment_id = var.compartment_id
-#   region_key      = "vcp"
-# }
+# OCI Email Delivery regional em VCP.
+module "email_delivery_vcp" {
+  source = "./email-delivery"
+
+  providers = {
+    oci = oci.vcp
+  }
+
+  compartment_id = var.compartment_id
+  region_key     = "vcp"
+}
 
 # Fila OCI Queue de notificações em Vinhedo.
 module "queue_vcp" {
