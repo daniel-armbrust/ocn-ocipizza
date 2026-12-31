@@ -568,6 +568,14 @@ O namespace único da tenancy é consultado uma vez no root module, em
 valor é usado tanto pelos buckets e sua replicação quanto para compor a URL do
 repositório OCIR consumida pela build pipeline.
 
+O bucket `pizza-images` de GRU é a origem da replicação assíncrona para VCP. O
+bucket de VCP permanece somente leitura e não deve receber exclusões diretas.
+Durante um `terraform destroy`, `objectstorage/scripts/delete-objects.sh`
+lista os objetos da origem, remove cada um individualmente em GRU e aguarda a
+replicação das exclusões para VCP. A dependência explícita com a policy de
+replicação garante que essa limpeza ocorra antes da remoção da policy e dos
+buckets.
+
 Os outputs `ocir_pizza_service_repository_id`,
 `ocir_pizza_service_repository_namespace` e
 `ocir_pizza_service_repository_url` fornecem os valores necessários para a
